@@ -1,4 +1,6 @@
 import { System1InputError } from '../contracts/error.js'
+import { decideOperation } from '../contracts/decide.js'
+import { locateOperation } from '../contracts/locate.js'
 import { operationIdPattern } from '../contracts/operation.js'
 import type {
   OperationDefinition,
@@ -66,7 +68,7 @@ export class OperationRegistry {
     this.assertActive()
     const owner = this.get(operation)
     if (!owner) throw new System1InputError(`Operation is not registered: ${operation.id}`)
-    if (implementation.version !== operation.version)
+    if (implementation.version !== owner.definition.version)
       throw new System1InputError(`Incompatible implementation major version for ${operation.id}.`)
     if (!id.trim() || typeof implementation.timeoutMs !== 'function' || typeof implementation.execute !== 'function')
       throw new System1InputError('An implementation needs a provider ID and timeoutMs and execute methods.')
@@ -75,7 +77,7 @@ export class OperationRegistry {
     const entry = {
       provider: {
         version: implementation.version,
-        ...deploymentResolver(implementation, operation.inputKinds.map(({ id }) => id)),
+        ...deploymentResolver(implementation, owner.definition.inputKinds.map(({ id }) => id)),
         timeoutMs: implementation.timeoutMs.bind(implementation),
         execute: implementation.execute.bind(implementation),
       },
@@ -95,7 +97,13 @@ export class OperationRegistry {
 
   get<I, O, C>(definition: OperationDefinition<I, O, C>): OperationRegistration<I, O, C> | undefined {
     const stored = this.operations.get(definition.id)
-    if (stored?.definition !== definition as unknown) return undefined
+    if (!stored) return undefined
+    if (stored.definition !== definition as unknown) {
+      // Desktop hot reload can give a provider another copy of a built-in definition.
+      // Keep the host's authoritative definition; custom operations still need their exact descriptor.
+      const builtin = stored.definition === decideOperation as unknown || stored.definition === locateOperation as unknown
+      if (!builtin || stored.definition.version !== definition.version) return undefined
+    }
     return stored as unknown as OperationRegistration<I, O, C>
   }
 
