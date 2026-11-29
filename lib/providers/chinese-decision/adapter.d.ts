@@ -9,7 +9,5 @@ export interface ChineseDecisionOptions {
     fetch?: typeof fetch;
 }
 export declare function createChineseDecisionProvider(options?: ChineseDecisionOptions): import("../../contracts/provider.js").DecideImplementation & import("../decision-implementation.js").DecisionTransport;
-export declare function createChineseDecisionImplementation(options: Omit<ChineseDecisionOptions, 'model'> & {
-    model?: string;
-}, aliases?: readonly string[]): import("../../contracts/provider.js").DecideImplementation & import("../decision-implementation.js").DecisionTransport;
+export declare function createChineseDecisionDesktopProvider(options: Omit<ChineseDecisionOptions, 'model'>): import("../../contracts/provider.js").DecideImplementation & import("../decision-implementation.js").DecisionTransport;
 //# sourceMappingURL=adapter.d.ts.map

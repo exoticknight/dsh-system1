@@ -1,11 +1,12 @@
 import { decideOperation } from '../../contracts/decide.js'
 import { System1ProviderError } from '../../contracts/error.js'
-import type { ModelCapabilities } from '../../contracts/provider.js'
+import type { ModelCapabilities, ProviderModel } from '../../contracts/provider.js'
 import { findProviderModel } from '../models.js'
 import { createSystemOneDecisionImplementation } from '../systemone.js'
 import {
   CHINESE_DECISION_DEFAULT_BASE_URL,
   CHINESE_DECISION_DEFAULT_TIMEOUT_MS,
+  CHINESE_DECISION_DESKTOP_MODEL,
   CHINESE_DECISION_MODELS,
 } from './models.js'
 import type { ChineseDecisionModel } from './models.js'
@@ -32,15 +33,24 @@ export interface ChineseDecisionOptions {
 }
 
 export function createChineseDecisionProvider(options: ChineseDecisionOptions = {}) {
-  return createChineseDecisionImplementation(options)
+  const model = options.model ?? CHINESE_DECISION_MODELS[0].id
+  return createImplementation(options, { id: model }, true)
 }
 
-export function createChineseDecisionImplementation(
-  options: Omit<ChineseDecisionOptions, 'model'> & { model?: string },
-  aliases?: readonly string[],
+export function createChineseDecisionDesktopProvider(options: Omit<ChineseDecisionOptions, 'model'>) {
+  // Accept routes saved by the old desktop UI; all now follow the server.
+  return createImplementation(options, {
+    id: CHINESE_DECISION_DESKTOP_MODEL,
+    aliases: ['chinese-decision-auto', ...CHINESE_DECISION_MODELS.map(({ id }) => id)],
+  }, false)
+}
+
+function createImplementation(
+  options: Omit<ChineseDecisionOptions, 'model'>,
+  model: ProviderModel,
+  pinned: boolean,
 ) {
-  const model = options.model ?? CHINESE_DECISION_MODELS[0].id
-  const models = [{ id: model, ...(aliases ? { aliases } : {}) }]
+  const models = [model]
   return createSystemOneDecisionImplementation(models, {
     providerName: PROVIDER_NAME,
     defaultBaseURL: options.baseURL ?? CHINESE_DECISION_DEFAULT_BASE_URL,
@@ -50,17 +60,17 @@ export function createChineseDecisionImplementation(
     apiKeyRequired: false,
     capabilities,
     resolveModel: (model) => findProviderModel(models, model),
-    // The local server serves the loaded checkpoint, regardless of the request's model field.
-    selectResponseModel: ({ model: executed }) => {
-      if (executed !== model)
-        throw new System1ProviderError({
-          code: 'invalid_response',
-          message: aliases?.length
-            ? `${PROVIDER_NAME} did not report the last detected checkpoint (${model}). Wait for the model list to refresh.`
-            : `${PROVIDER_NAME} did not report the configured checkpoint (${model}). Check the server model and the provider settings.`,
-        })
-      return executed
-    },
+    // The local server chooses which checkpoint to use when it starts.
+    ...(pinned ? {
+      selectResponseModel: ({ model: executed }) => {
+        if (executed !== model.id)
+          throw new System1ProviderError({
+            code: 'invalid_response',
+            message: `${PROVIDER_NAME} did not report the configured checkpoint (${model.id}). Check the server model and the provider settings.`,
+          })
+        return executed
+      },
+    } : { requestModel: () => undefined }),
     serializeRequest: (request) => {
       // Direct transport callers do not pass through the operation's capability gate.
       const limitation = decideOperation.checkCapabilities(request, capabilities)

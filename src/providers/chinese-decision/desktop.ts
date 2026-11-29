@@ -1,19 +1,11 @@
 import type { Context, Volatile } from '@deepseek-ai/cordis'
 import Schema from '@deepseek-ai/schemastery'
 import { decideOperation } from '../../index.js'
-import { createChineseDecisionImplementation } from './adapter.js'
+import { createChineseDecisionDesktopProvider } from './adapter.js'
 import { configFields } from './config-fields.js'
 import { inject } from './index.js'
-import { CHINESE_DECISION_AUTO_MODEL } from './models.js'
 
 export { inject }
-
-declare module '@deepseek-ai/cordis' {
-  // Emitted by the Loader on the owning fiber after it commits volatile values.
-  interface Events {
-    'loader/volatile-update'(paths: readonly (readonly string[])[]): void
-  }
-}
 
 type RuntimeConfig = {
   id: string
@@ -27,92 +19,10 @@ export const Config = Schema.object({
   timeoutMs: configFields.timeoutMs.volatile(),
 })
 
-const intervalMs = 10_000
-const probeTimeoutMs = 2_500
-
 export function apply(ctx: Context, config: RuntimeConfig) {
-  ctx.effect(() => {
-    let endpoint: { url: string; lifetime: AbortController } | undefined
-    let model: string | undefined
-    let unregister: (() => void) | undefined
-    let consecutiveProbeFailures = 0
-    let reportedRegistrationError = false
-    let timer: ReturnType<typeof setTimeout> | undefined
-
-    function stopEndpoint() {
-      endpoint?.lifetime.abort()
-      clearTimeout(timer)
-      unregister?.()
-      unregister = undefined
-      model = undefined
-      consecutiveProbeFailures = 0
-      reportedRegistrationError = false
-    }
-
-    async function refresh(current: NonNullable<typeof endpoint>) {
-      const { url, lifetime } = current
-      const detection = await detectModel(url, lifetime.signal)
-      if (lifetime.signal.aborted) return
-      consecutiveProbeFailures = detection === undefined ? consecutiveProbeFailures + 1 : 0
-      // Don't retire (and cancel requests on) a known model for one transient miss.
-      const next = detection === undefined && consecutiveProbeFailures === 1 ? model : detection ?? undefined
-      if (next !== model) {
-        unregister?.()
-        unregister = undefined
-        model = undefined
-        if (next) {
-          try {
-            unregister = ctx.system1.registerImplementation(decideOperation, config.id,
-              createChineseDecisionImplementation({
-                baseURL: url,
-                model: next,
-                resolveTimeoutMs: () => config.timeoutMs.get(),
-              }, [CHINESE_DECISION_AUTO_MODEL]))
-            model = next
-            reportedRegistrationError = false
-          } catch {
-            if (!reportedRegistrationError) ctx.logger.warn('Could not register the detected Chinese Decision model; retrying.')
-            reportedRegistrationError = true
-          }
-        }
-      }
-      timer = setTimeout(() => { void refresh(current) }, intervalMs)
-      timer.unref()
-    }
-
-    function updateEndpoint() {
-      const url = config.baseURL.get().trim().replace(/\/+$/u, '')
-      if (url === endpoint?.url) return
-      stopEndpoint()
-      endpoint = { url, lifetime: new AbortController() }
-      void refresh(endpoint)
-    }
-
-    const stop = ctx.on('loader/volatile-update', updateEndpoint)
-    updateEndpoint()
-    return () => {
-      stop()
-      stopEndpoint()
-    }
-  })
-}
-
-async function detectModel(baseURL: string, signal: AbortSignal): Promise<string | null | undefined> {
-  try {
-    const response = await fetch(`${baseURL}/health`, {
-      redirect: 'error',
-      signal: AbortSignal.any([signal, AbortSignal.timeout(probeTimeoutMs)]),
-      headers: { accept: 'application/json' },
-    })
-    if (!response.ok) {
-      await response.body?.cancel()
-      return undefined
-    }
-    const health = await response.json()
-    if (health?.status !== 'ok' || typeof health.model !== 'string') return undefined
-    // The upstream uses the same decision wire protocol across pure checkpoint sizes.
-    return /^chinese-decision-[0-9]+(?:\.[0-9]+)?b$/u.test(health.model) ? health.model : null
-  } catch {
-    return undefined
-  }
+  ctx.effect(() => ctx.system1.registerImplementation(decideOperation, config.id,
+    createChineseDecisionDesktopProvider({
+      resolveBaseURL: () => config.baseURL.get(),
+      resolveTimeoutMs: () => config.timeoutMs.get(),
+    })))
 }

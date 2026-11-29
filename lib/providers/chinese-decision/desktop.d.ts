@@ -2,11 +2,6 @@ import type { Context, Volatile } from '@deepseek-ai/cordis';
 import Schema from '@deepseek-ai/schemastery';
 import { inject } from './index.js';
 export { inject };
-declare module '@deepseek-ai/cordis' {
-    interface Events {
-        'loader/volatile-update'(paths: readonly (readonly string[])[]): void;
-    }
-}
 type RuntimeConfig = {
     id: string;
     baseURL: Volatile<string>;

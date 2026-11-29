@@ -10,7 +10,7 @@ import {
 } from 'react'
 import type { ChangeEvent, ReactNode } from 'react'
 import type { Context } from '@deepseek-ai/cordis'
-import { CHINESE_DECISION_AUTO_MODEL, CHINESE_DECISION_DEFAULT_BASE_URL, CHINESE_DECISION_DESKTOP_MODULE } from '../providers/chinese-decision/models.js'
+import { CHINESE_DECISION_DESKTOP_MODEL, CHINESE_DECISION_DEFAULT_BASE_URL, CHINESE_DECISION_DESKTOP_MODULE } from '../providers/chinese-decision/models.js'
 import { LIQUID_BASE_URL } from '../providers/liquid/models.js'
 import type { OperationCatalogEntry } from '../contracts/operation.js'
 import { projectCatalog, settingsRemote } from '../settings-wire.js'
@@ -153,10 +153,8 @@ const en = {
   layaSummary: 'Configure the Laya endpoint and optional API Key.',
   chineseDecisionSummary: 'Connect a self-hosted Chinese Decision server.',
   chineseDecisionEndpoint: 'Service base URL',
-  chineseDecisionEndpointHint: 'Save the server base URL to detect its running model automatically. No API key is required.',
+  chineseDecisionEndpointHint: 'Enter the server base URL. DSH uses the model deployed there. No API key is required.',
   chineseDecisionTimeoutHint: 'Milliseconds. Defaults to 10,000; increase it for larger checkpoints or batches.',
-  chineseDecisionPinnedModel: '{model} · Pinned',
-  chineseDecisionModelUndetected: 'No model detected yet. Check that Chinese Decision is running at the saved address. DSH will retry automatically.',
   liquidSummary: 'Configure Liquid AI and its API Key.',
   liquidEndpoint: 'Liquid AI API base URL',
   liquidEndpointHint: 'Include /decisions in the base URL. The plugin appends /v1/systemone.',
@@ -283,10 +281,8 @@ const zh = {
   layaSummary: '配置 Laya 接口地址和可选 API Key。',
   chineseDecisionSummary: '接入自托管的 Chinese Decision 服务。',
   chineseDecisionEndpoint: '服务根地址',
-  chineseDecisionEndpointHint: '填写服务根地址并保存，DSH 会自动识别正在运行的模型。无需 API Key。',
+  chineseDecisionEndpointHint: '填写服务根地址。DSH 使用该地址部署的模型，无需 API Key。',
   chineseDecisionTimeoutHint: '单位为毫秒，默认 10,000；较大模型或多题请求可以适当加长。',
-  chineseDecisionPinnedModel: '{model} · 固定',
-  chineseDecisionModelUndetected: '尚未识别到模型。请确认 Chinese Decision 正在已保存的地址运行；DSH 会自动重试。',
   liquidSummary: '配置 Liquid AI 服务和 API Key。',
   liquidEndpoint: 'Liquid AI API 根地址',
   liquidEndpointHint: '根地址包含 /decisions；插件会自动拼接 /v1/systemone。',
@@ -684,6 +680,7 @@ function providerLabel(t: Copy, id: string) {
 }
 
 function modelLabel(t: Copy, provider: string, id: string) {
+  if (id === CHINESE_DECISION_DESKTOP_MODEL) return t('providerChineseDecision')
   const key = provider === 'laya' && Object.hasOwn(LAYA_MODEL_LABELS, id) ? LAYA_MODEL_LABELS[id] : undefined
   return key ? `${t(key)} (${id})` : id
 }
@@ -791,8 +788,7 @@ function ProviderModelList(props: {
     view.status !== 'ready' && h('p', { role: 'status', style: settingsHintStyle },
       t(view.status === 'loading' ? 'loading' : 'directoryUnavailable')),
     view.status === 'ready' && !models?.size && h('p', { style: settingsHintStyle },
-      t(!instanceId ? 'providerInstanceUnavailable' : provider.id === 'chinese-decision'
-        ? 'chineseDecisionModelUndetected' : 'providerModelsUnavailable')),
+      t(instanceId ? 'providerModelsUnavailable' : 'providerInstanceUnavailable')),
     ...[...models ?? []].map(([id, usage]) => {
       const labels = usage.flatMap(({ entry, positions }) => {
         const operation = operationTitle(ctx, entry)
@@ -802,8 +798,7 @@ function ProviderModelList(props: {
           : t('modelRouteFallback', { operation, index: position.index })))
       })
       return h('section', { key: id, style: directoryCardStyle },
-        h('h5', { style: sectionTitleStyle }, provider.id === 'chinese-decision' ? t('providerChineseDecision')
-          : id ? modelLabel(t, provider.id, id) : t('chooseDeployment')),
+        h('h5', { style: sectionTitleStyle }, id ? modelLabel(t, provider.id, id) : t('chooseDeployment')),
         h('ul', { style: catalogListStyle, 'aria-label': t('declaredSupport') },
           ...usage.map(({ entry, inputs }) => h('li', { key: entry.id },
             operationTitle(ctx, entry),
@@ -988,19 +983,15 @@ function modelSelectors(
       : []),
     ...entry.providers.map(({ id }) => ({ id, label: providerLabel(t, id) })),
   ]
-  const detectedOption = (model: typeof models[number]) =>
-    model.aliases?.includes(CHINESE_DECISION_AUTO_MODEL) ? CHINESE_DECISION_AUTO_MODEL : model.id
-  const modelOptions = models.map((model) => ({
-    id: detectedOption(model),
-    label: detectedOption(model) === CHINESE_DECISION_AUTO_MODEL ? t('providerChineseDecision')
-      : modelLabel(t, row.provider, model.id),
-  }))
-  if (row.model && !modelOptions.some(({ id }) => id === row.model)) {
-    const pinned = row.provider === 'chinese-decision' && row.model.startsWith('chinese-decision-')
-    const label = row.model === CHINESE_DECISION_AUTO_MODEL ? t('providerChineseDecision')
-      : pinned ? t('chineseDecisionPinnedModel', { model: t('providerChineseDecision') }) : row.model
-    modelOptions.unshift({ id: row.model, label: supported ? label : `${label} · ${t('unavailableModel')}` })
-  }
+  const legacyChineseRoute = models.some(({ id, aliases }) =>
+    id === CHINESE_DECISION_DESKTOP_MODEL && aliases?.includes(row.model))
+  const selectedModel = legacyChineseRoute ? CHINESE_DECISION_DESKTOP_MODEL : row.model
+  const modelOptions = [
+    ...(selectedModel && !models.some(({ id }) => id === selectedModel)
+      ? [{ id: selectedModel, label: supported ? selectedModel : `${selectedModel} · ${t('unavailableModel')}` }]
+      : []),
+    ...models.map(({ id }) => ({ id, label: modelLabel(t, row.provider, id) })),
+  ]
   return [
     h(Dropdown, {
       key: 'provider',
@@ -1013,8 +1004,7 @@ function modelSelectors(
       invalid,
       onChange: (provider: string) => {
         const next = entry.providers.find((candidate) => candidate.id === provider)?.models
-        const first = next?.kind === 'fixed' ? next.models[0] : undefined
-        onChange({ provider, model: first ? detectedOption(first) : '' })
+        onChange({ provider, model: next?.kind === 'fixed' ? next.models[0]?.id ?? '' : '' })
       },
     }),
     info?.models.kind === 'deployment' ? h('input', {
@@ -1033,7 +1023,7 @@ function modelSelectors(
       key: 'model',
       id: `${idPrefix}-model`,
       label: t(modelField),
-      value: row.model,
+      value: selectedModel,
       placeholder: t('fallbackChooseModel'),
       options: modelOptions,
       disabled: disabled || !info,
