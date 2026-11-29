@@ -14,9 +14,16 @@ export { CHINESE_DECISION_MODELS, type ChineseDecisionModel } from './models.js'
 
 export interface Config {
   id: string
-  baseURL: string | Volatile<string>
-  timeoutMs: number | Volatile<number>
+  baseURL: string
+  timeoutMs: number
   model?: ChineseDecisionModel
+}
+
+interface RuntimeConfig {
+  id: string
+  baseURL: Volatile<string>
+  timeoutMs: Volatile<number>
+  model: ChineseDecisionModel
 }
 
 export const inject = ['system1']
@@ -28,7 +35,7 @@ export const Config = Schema.object({
     .default(CHINESE_DECISION_MODELS[0].id),
 })
 
-export function apply(ctx: Context, config: Config) {
+export function apply(ctx: Context, config: Config | RuntimeConfig) {
   const provider = createChineseDecisionProvider({
     model: config.model ?? CHINESE_DECISION_MODELS[0].id,
     resolveBaseURL: () => readValue(config.baseURL),
