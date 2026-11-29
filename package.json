@@ -66,8 +66,12 @@
       "types": "./lib/providers/chinese-decision/index.d.ts",
       "import": "./lib/providers/chinese-decision/index.js"
     },
-    "./providers/chinese-decision/locale/*.json": "./locale/providers/chinese-decision/*.json",
-    "./providers/chinese-decision/icon": "./assets/provider-icons/chinese-decision.svg",
+    "./providers/chinese-decision/desktop": {
+      "types": "./lib/providers/chinese-decision/desktop.d.ts",
+      "import": "./lib/providers/chinese-decision/desktop.js"
+    },
+    "./providers/chinese-decision/desktop/locale/*.json": "./locale/providers/chinese-decision/*.json",
+    "./providers/chinese-decision/desktop/icon": "./assets/provider-icons/chinese-decision.svg",
     "./providers/meragpt": {
       "types": "./lib/providers/meragpt/index.d.ts",
       "import": "./lib/providers/meragpt/index.js"

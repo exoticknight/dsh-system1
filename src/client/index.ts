@@ -10,7 +10,7 @@ import {
 } from 'react'
 import type { ChangeEvent, ReactNode } from 'react'
 import type { Context } from '@deepseek-ai/cordis'
-import { CHINESE_DECISION_DEFAULT_BASE_URL, CHINESE_DECISION_MODELS } from '../providers/chinese-decision/models.js'
+import { CHINESE_DECISION_DEFAULT_BASE_URL, CHINESE_DECISION_DESKTOP_MODULE, CHINESE_DECISION_MODELS } from '../providers/chinese-decision/models.js'
 import { LIQUID_BASE_URL } from '../providers/liquid/models.js'
 import type { OperationCatalogEntry } from '../contracts/operation.js'
 import { projectCatalog, settingsRemote } from '../settings-wire.js'
@@ -342,7 +342,6 @@ type ProviderSettings = {
   label: keyof typeof en
   summary: keyof typeof en
   keyHint?: keyof typeof en
-  checkpoints?: readonly { id: string }[]
   endpointLabel: keyof typeof en
   endpointHint: keyof typeof en
   timeoutHint: keyof typeof en
@@ -394,7 +393,6 @@ const PROVIDERS: ReadonlyArray<ProviderSettings> = [
     endpointHint: 'chineseDecisionEndpointHint',
     timeoutHint: 'chineseDecisionTimeoutHint',
     baseURL: CHINESE_DECISION_DEFAULT_BASE_URL,
-    checkpoints: CHINESE_DECISION_MODELS,
   },
   {
     id: 'nace',
@@ -1131,7 +1129,8 @@ function ProviderSettingsDetail(props: BoundPageProps & { provider: ProviderSett
   const { scope, status } = useConfigScope(ctx, provider.rowId)
   const connectionHeading = useId()
   const view = useCatalog(ctx)
-  const instance = providerComponent(view.catalog?.providerComponents, provider.rowId, `${PACKAGE}/providers/${provider.id}`)
+  const moduleName = provider.id === 'chinese-decision' ? CHINESE_DECISION_DESKTOP_MODULE : `${PACKAGE}/providers/${provider.id}`
+  const instance = providerComponent(view.catalog?.providerComponents, provider.rowId, moduleName)
   const keyRef = view.status === 'ready' ? instance?.keyRef : undefined
   return h('div', { style: settingsPageStyle },
     h('section', { 'aria-labelledby': connectionHeading },
@@ -1177,14 +1176,15 @@ function ProviderSettingsForm(props: {
       if (ref === keyRef) void refresh()
     })
   }, [ctx, keyRef, refresh])
+  const localCheckpoint = provider.id === 'chinese-decision'
   const specs = useMemo(
     () => [
       endpointSpec,
       ...(provider.accountId ? [accountIdSpec] : []),
-      ...(provider.checkpoints ? [checkpointSpec] : []),
+      ...(localCheckpoint ? [checkpointSpec] : []),
       timeoutSpec,
     ],
-    [provider],
+    [provider, localCheckpoint],
   )
   const secrets = useMemo((): SettingsSecretSpec[] => provider.keyHint ? [{
     field: 'apiKey',
@@ -1245,7 +1245,7 @@ function ProviderSettingsForm(props: {
         onEdit: (text: string) => actions.edit(accountId.path, text),
         onReset: () => actions.resetField(accountId.path),
       }),
-      provider.checkpoints && checkpoint && h(SelectField, {
+      localCheckpoint && checkpoint && h(SelectField, {
         key: 'checkpoint',
         id: `dsh-system1-${provider.id}-checkpoint`,
         label: t('chineseDecisionCheckpoint'),
@@ -1261,7 +1261,7 @@ function ProviderSettingsForm(props: {
         label: t('chineseDecisionCheckpoint'),
         value: checkpoint.text,
         placeholder: t('fallbackChooseModel'),
-        options: provider.checkpoints.map(({ id }) => ({ id, label: id })),
+        options: CHINESE_DECISION_MODELS.map(({ id }) => ({ id, label: id })),
         disabled,
         invalid: checkpoint.invalid,
         onChange: (id: string) => actions.edit('model', id),

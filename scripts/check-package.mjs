@@ -90,7 +90,7 @@ if(value!=='a'||typeof typesafe.apply!=='function')throw new Error('Invalid Type
 if(!TYPESAFE_MODELS.some(({id})=>id==='jev-latest')||!LAYA_MODELS.some(({id})=>id==='auto'))throw new Error('Missing provider model catalog')
 if(typeof chineseDecision.apply!=='function'||typeof chineseDecision.createChineseDecisionProvider!=='function'||chineseDecision.CHINESE_DECISION_MODELS[0]?.id!=='chinese-decision-0.8b')throw new Error('Missing Chinese Decision opt-in provider entry')
 if(typeof liquid.apply!=='function'||typeof liquid.createLiquidProvider!=='function'||liquid.LIQUID_MODELS[0]?.id!=='d1.2')throw new Error('Missing Liquid AI provider entry')
-for(const provider of ['liquid','chinese-decision']) {
+for(const provider of ['liquid','chinese-decision/desktop']) {
   for(const entry of ['icon','locale/en.json','locale/zh.json']) {
     const url=import.meta.resolve('dsh-system1/providers/'+provider+'/'+entry)
     if(!existsSync(new URL(url)))throw new Error('Missing provider asset: '+provider+'/'+entry)

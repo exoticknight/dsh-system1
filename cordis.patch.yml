@@ -16,8 +16,10 @@
         apiKeyEnv: LAYA_API_KEY
         baseURL: http://127.0.0.1:8000
     - id: system1-chinese-decision
-      name: dsh-system1/providers/chinese-decision
+      name: dsh-system1/providers/chinese-decision/desktop
       disabled: true
+      config:
+        id: chinese-decision
     - id: system1-meragpt
       name: dsh-system1/providers/meragpt
       config:

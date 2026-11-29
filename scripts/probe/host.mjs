@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { targets } from './targets.mjs'
@@ -87,6 +87,7 @@ class SystemPromptStub extends Service {
   }
 }
 const ctx = new Context()
+ctx.reflect.provide('typert', { register: () => () => {} })
 await ctx.plugin(SystemPromptStub)
 await ctx.plugin(tools.default)
 const usesBatchExecutor = typeof ctx.tools.setExecutor === 'function'
@@ -109,19 +110,53 @@ try {
     .find(({ id }) => id === 'chinese-decision')?.models.models.map(({ id }) => id)
   assert.equal(chineseModels(), undefined)
   chineseDecision.disabled = false
-  chineseDecision.config = { model: 'chinese-decision-2b' }
-  await ctx.loader.root.update(compose())
-  await ctx.loader.await()
-  assert.deepEqual(chineseModels(), ['chinese-decision-2b'])
-  chineseDecision.config = { model: 'chinese-decision-4b' }
-  await ctx.loader.root.update(compose())
-  await ctx.loader.await()
-  assert.deepEqual(chineseModels(), ['chinese-decision-4b'])
-  chineseDecision.config = chineseDecisionURL ? { baseURL: chineseDecisionURL } : {}
   await ctx.loader.root.update(compose())
   await ctx.loader.await()
   assert.deepEqual(chineseModels(), ['chinese-decision-0.8b'])
+  const catalog = ctx.system1Settings.watch(new AbortController().signal)
+  try {
+    const { value } = await catalog.next()
+    assert.deepEqual(value.providerComponents?.find(({ rowId }) => rowId === chineseDecision.id), {
+      rowId: chineseDecision.id,
+      moduleName: chineseDecision.name,
+      providerId: 'chinese-decision',
+    })
+  } finally {
+    await catalog.return()
+  }
+
+  // Use the Host's SettingsForms validation/readback, with an in-memory profile
+  // editor to exercise the same mutations without touching the user's desktop.
+  const hostBaseRequire = createRequire(require.resolve('@deepseek-ai/dsh-base'))
+  const { SettingsForms } = await import(
+    pathToFileURL(hostBaseRequire.resolve('@deepseek-ai/dsh-settings')).href
+  )
+  const chineseEntry = () => [...ctx.loader.entries()]
+    .find((entry) => entry.options.id === chineseDecision.id)
+  ctx.reflect.provide('profileContext', { home: fileURLToPath(new URL('../../.scratch/fixture-profile/', import.meta.url)) })
+  ctx.reflect.provide('configEditor', {
+    entries: () => [chineseEntry()],
+    configuration: () => [{ entry: chineseEntry(), inherited: {}, override: chineseDecision.config ?? {} }],
+    async edit(_entry, mutate) {
+      chineseDecision.config = mutate(chineseDecision.config ?? {}, {})
+      await ctx.loader.root.update(compose())
+      await ctx.loader.await()
+    },
+  })
+  await ctx.plugin(SettingsForms)
+  const form = () => ctx.settings.describe().find(({ ns }) => ns === chineseDecision.id)
+  const setField = (key, value) => ({ op: 'set', path: [key], value })
+  for (const model of ['chinese-decision-2b', 'chinese-decision-4b', 'chinese-decision-0.8b']) {
+    await ctx.settings.mutate(chineseDecision.id, [setField('model', model)], form().revision)
+    assert.equal(form().value.model, model)
+    assert.deepEqual(chineseModels(), [model])
+  }
   if (chineseDecisionURL) {
+    await ctx.settings.mutate(chineseDecision.id, [
+      setField('baseURL', chineseDecisionURL), setField('timeoutMs', 15_000),
+    ], form().revision)
+    assert.equal(form().value.baseURL, chineseDecisionURL)
+    assert.equal(form().value.timeoutMs, 15_000)
     const result = await ctx.system1.decide({
       state: '�ͻ���ȷҪ���˻��ظ��ۿ',
       questions: { q: { type: 'noul', instructions: '�ͻ��Ƿ�Ҫ���˿' } },
@@ -242,7 +277,7 @@ try {
     }, null, 2))
   }
   console.log(
-    `Installed dsh ${manifest.version} loader mounted the service, all providers and the agent tool; the real tool registry accepted fallback output.`,
+    `Installed dsh ${manifest.version} loader mounted the service, all providers and the agent tool; Chinese Decision settings mutations and tool fallback output passed.`,
   )
   await ctx.loader.root.stop()
   assert.equal(ctx.get('system1'), undefined)
