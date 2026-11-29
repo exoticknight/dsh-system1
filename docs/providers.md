@@ -12,6 +12,7 @@
 | --- | --- | ---: | --- | --- |
 | `typesafe` | `jev-latest`、`jev-preview`、`jev-1.14.0`、`jev-1.13.0` | 800 ms | `https://api.typesafe.ai` | `TYPESAFE_API_KEY` |
 | `laya` | `auto`、`english`、`multilingual`、`typed-decisions` | 800 ms | `http://127.0.0.1:8000` | `LAYA_API_KEY`，可选 |
+| `chinese-decision` | `chinese-decision`（桌面，可选启用） | 10,000 ms | `http://127.0.0.1:8787` | 无 |
 | `meragpt` | `decider-1`、`decider-1.1` | 10,000 ms | `https://meragpt.com` | `MERAGPT_API_KEY` |
 | `liquid` | `d1.2`、`d1.2-ultra` | 10,000 ms | `https://api.liquid.ai/decisions` | `LIQUID_API_KEY` |
 | `nace` | `drex-max-v1.2`、`drex-max-finance`（托管） | 60,000 ms | `https://console.nace.ai` | `NACE_API_KEY` |
@@ -31,9 +32,11 @@ Laya 提供[官方本地 HTTP 服务](https://github.com/NandhaKishorM/laya)，�
 
 TypeSafe 的[公开部署说明](https://docs.typesafe.ai/introduction/quickstart)目前提供托管 API；[模型文档](https://docs.typesafe.ai/models)未提供可据此部署的 Jev 本地发行版。本项目通过真实托管调用验证 TypeSafe，不将本地协议模拟计作 Jev 本地推理。
 
-### Chinese Decision 0.8B（可选本地 provider）
+### Chinese Decision
 
-先用 [上游 CPU / GGUF 说明](https://github.com/yanqiangmiffy/chinese-decision#readme)启动 Chinese Decision 0.8B Q8_0 HTTP 服务，再显式挂载 `dsh-system1/providers/chinese-decision`。默认连接 `http://127.0.0.1:8787`，不改现有默认路由。调用时指定 `{ provider: 'chinese-decision', model: 'chinese-decision-0.8b' }`，完整示例见 [chinese-decision.mjs](../examples/chinese-decision.mjs)。
+按[上游部署说明](https://github.com/yanqiangmiffy/chinese-decision#readme)启动提供 `POST /v1/systemone` 的服务。在 DSH Tauri 的 **插件 → System One → 包含的组件** 中启用 **Chinese Decision**，保存服务根地址（默认 `http://127.0.0.1:8787`）。然后在 **操作 → 决策** 选择 **Chinese Decision** 作为主模型或备用。桌面只提供一个 `chinese-decision` 模型，服务端部署哪个检查点就用哪个；换权重后不用改路由。
+
+独立 Cordis 宿主可以显式挂载 `dsh-system1/providers/chinese-decision`。它默认使用 `chinese-decision-0.8b`；部署 2B 或 4B 时，把组件配置和调用中的 `model` 都设为对应的检查点 ID。见 [chinese-decision.mjs](../examples/chinese-decision.mjs)。
 
 支持文本 `noul`、`choice`、`score`。每次最多 64 题，choice／score 每题 2–26 项，score 档位描述使用字符串。每题连同共享 state 编译后的输入最多 16,384 tokens。默认超时 10 秒，批量题较多时按本机实测调大。建议先用实际中文样本做离线或影子评估，再决定是否用于生产路由。
 

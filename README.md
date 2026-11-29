@@ -2,7 +2,7 @@
 
 # dsh-system1
 
-**Structured decisions and evidence location for DSH agents and plugins.** Use `ctx.system1.decide()` or the `system1_decide` Agent tool to classify, filter, or score. Use [Locate](docs/locate.en.md) to highlight matching text or draw boxes over objects in one image, through `ctx.system1.locate()` or the opt-in `system1_locate` tool. System1 connects TypeSafe Jev, Cloudflare Clef, Nace Drex, meraGPT Decider 1.1, Liquid AI d1.2, self-hosted Laya, and compatible custom providers.
+**Structured decisions and evidence location for DSH agents and plugins.** Use `ctx.system1.decide()` or the `system1_decide` Agent tool to classify, filter, or score. Use [Locate](docs/locate.en.md) to highlight matching text or draw boxes over objects in one image, through `ctx.system1.locate()` or the opt-in `system1_locate` tool. System1 connects TypeSafe Jev, Cloudflare Clef, Nace Drex, meraGPT Decider 1.1, Liquid AI d1.2, self-hosted Laya and Chinese Decision, and compatible custom providers.
 
 [![CI](https://github.com/exoticknight/dsh-system1/actions/workflows/check.yml/badge.svg)](https://github.com/exoticknight/dsh-system1/actions/workflows/check.yml) [![npm version](https://img.shields.io/npm/v/dsh-system1)](https://www.npmjs.com/package/dsh-system1) [![License](https://img.shields.io/github/license/exoticknight/dsh-system1)](LICENSE) [![Maintained with RED](https://img.shields.io/badge/maintained_with-RED-C1121F)](https://github.com/exoticknight/red)
 
@@ -25,6 +25,7 @@ Choose a built-in provider or add one that implements the public provider contra
 | meraGPT (`meragpt`) | `decider-1`, `decider-1.1` | Hosted Decider 1.1; accepts PNG/JPEG/WebP and up to 32,768 tokens for state plus any one question. |
 | Liquid AI (`liquid`) | `d1.2`, `d1.2-ultra` | Hosted decision models; accept text, images, and WAV/MP3 audio. |
 | Laya (`laya`) | `auto`, `english`, `multilingual`, `typed-decisions` | Self-hosted [Laya server](https://github.com/NandhaKishorM/laya); text only; API key optional. |
+| [Chinese Decision](docs/providers.en.md#chinese-decision) (`chinese-decision`) | `chinese-decision` | Opt-in desktop component; uses your server’s checkpoint for text decisions; no API key. |
 | Custom | — | Any backend implementing the public provider contract. |
 
 See [provider setup](docs/providers.en.md) for credentials, endpoints, and limits. Both Liquid models passed [live text, image, and audio checks](docs/testing.en.md#liquid-ai-live-probe).
@@ -58,7 +59,7 @@ The dsh plugin command requires a profile; installing into one profile does not 
 
 The bundled patch mounts the service and built-in providers. In **System One** settings, open **Decision** or **Locate** to enable the operation and choose its primary model and ordered fallbacks. Open the provider component from DSH's **Components** list to see that instance's models and edit its endpoint, credentials, or timeout. Saving a disabled operation keeps its settings for next time.
 
-Decision defaults to TypeSafe `jev-latest`; unconfigured Locate starts off. Each attempt uses the request's `timeoutMs` when supplied, then the provider's configured timeout or its own default: 800 ms for TypeSafe, Laya, and Cloudflare; 10,000 ms for meraGPT and Liquid AI; 60,000 ms for Nace. Each fallback gets the full budget, so total request time can grow with the chain length. For connection and credential details, see [provider setup](docs/providers.en.md).
+Decision defaults to TypeSafe `jev-latest`; unconfigured Locate starts off. Each attempt uses the request's `timeoutMs` when supplied, then the provider's configured timeout or its own default: 800 ms for TypeSafe, Laya, and Cloudflare; 10,000 ms for meraGPT, Liquid AI, and Chinese Decision; 60,000 ms for Nace. Each fallback gets the full budget, so total request time can grow with the chain length. For connection and credential details, see [provider setup](docs/providers.en.md).
 
 The Web settings page and agent tool have been verified on DSH `0.2.3-alpha.2`. To run that host from npm, use Node.js 24.22.3 or later in the 24.x series, or 26.13.1 or later in the 26.x series. See [DSH runtime requirements](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.3-alpha.2/docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/guide.md).
 

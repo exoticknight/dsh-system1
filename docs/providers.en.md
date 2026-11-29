@@ -12,6 +12,7 @@ An enabled operation can use a per-call `model: { provider, model }` instead of 
 | --- | --- | ---: | --- | --- |
 | `typesafe` | `jev-latest`, `jev-preview`, `jev-1.14.0`, `jev-1.13.0` | 800 ms | `https://api.typesafe.ai` | `TYPESAFE_API_KEY` |
 | `laya` | `auto`, `english`, `multilingual`, `typed-decisions` | 800 ms | `http://127.0.0.1:8000` | Optional `LAYA_API_KEY` |
+| `chinese-decision` | `chinese-decision` (desktop, opt-in) | 10,000 ms | `http://127.0.0.1:8787` | None |
 | `meragpt` | `decider-1`, `decider-1.1` | 10,000 ms | `https://meragpt.com` | `MERAGPT_API_KEY` |
 | `liquid` | `d1.2`, `d1.2-ultra` | 10,000 ms | `https://api.liquid.ai/decisions` | `LIQUID_API_KEY` |
 | `nace` | `drex-max-v1.2`, `drex-max-finance` (hosted) | 60,000 ms | `https://console.nace.ai` | `NACE_API_KEY` |
@@ -31,9 +32,11 @@ Laya provides an [official local HTTP server](https://github.com/NandhaKishorM/l
 
 TypeSafe's [public setup instructions](https://docs.typesafe.ai/introduction/quickstart) describe a hosted API. Its [model documentation](https://docs.typesafe.ai/models) does not provide a deployable local Jev release. This project validates TypeSafe through real hosted calls and does not count protocol fixtures as local Jev inference.
 
-### Chinese Decision 0.8B (opt-in local provider)
+### Chinese Decision
 
-Start the [upstream Chinese Decision 0.8B Q8_0 CPU service](https://github.com/yanqiangmiffy/chinese-decision#readme), then mount `dsh-system1/providers/chinese-decision` explicitly. It connects to `http://127.0.0.1:8787` by default and leaves existing routes unchanged. Select `{ provider: 'chinese-decision', model: 'chinese-decision-0.8b' }` as in [chinese-decision.mjs](../examples/chinese-decision.mjs).
+Follow the [upstream deployment guide](https://github.com/yanqiangmiffy/chinese-decision#readme) to start a server that exposes `POST /v1/systemone`. In DSH Tauri, enable **Chinese Decision** under **Plugins → System One → Components**, then save the server base URL (default: `http://127.0.0.1:8787`). Choose **Chinese Decision** as a primary or fallback under **Operations → Decision**. The desktop exposes one `chinese-decision` model and uses whichever checkpoint the server loads. You can change weights without editing the route.
+
+In a standalone Cordis host, mount `dsh-system1/providers/chinese-decision` explicitly. It defaults to `chinese-decision-0.8b`. For a 2B or 4B deployment, set `model` in both the component config and the request to the matching checkpoint ID. See [chinese-decision.mjs](../examples/chinese-decision.mjs).
 
 The provider supports text `noul`, `choice`, and `score`: up to 64 questions per request and 2–26 choices or plain-text score levels per question. The compiled prompt for each question, including shared state, can contain up to 16,384 tokens. The default timeout is 10 seconds; measure heavier batches before increasing it. Evaluate on your own Chinese inputs offline or in shadow mode before routing production traffic.
 
