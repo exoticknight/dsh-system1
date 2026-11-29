@@ -4,8 +4,7 @@ import { decideOperation } from '../../index.js'
 import { createChineseDecisionImplementation } from './adapter.js'
 import { configFields } from './config-fields.js'
 import { inject } from './index.js'
-import { CHINESE_DECISION_AUTO_MODEL, CHINESE_DECISION_MODELS } from './models.js'
-import type { ChineseDecisionModel } from './models.js'
+import { CHINESE_DECISION_AUTO_MODEL } from './models.js'
 
 export { inject }
 
@@ -34,7 +33,7 @@ const probeTimeoutMs = 2_500
 export function apply(ctx: Context, config: RuntimeConfig) {
   ctx.effect(() => {
     let endpoint: { url: string; lifetime: AbortController } | undefined
-    let model: ChineseDecisionModel | undefined
+    let model: string | undefined
     let unregister: (() => void) | undefined
     let consecutiveProbeFailures = 0
     let reportedRegistrationError = false
@@ -98,7 +97,7 @@ export function apply(ctx: Context, config: RuntimeConfig) {
   })
 }
 
-async function detectModel(baseURL: string, signal: AbortSignal): Promise<ChineseDecisionModel | null | undefined> {
+async function detectModel(baseURL: string, signal: AbortSignal): Promise<string | null | undefined> {
   try {
     const response = await fetch(`${baseURL}/health`, {
       redirect: 'error',
@@ -111,7 +110,8 @@ async function detectModel(baseURL: string, signal: AbortSignal): Promise<Chines
     }
     const health = await response.json()
     if (health?.status !== 'ok' || typeof health.model !== 'string') return undefined
-    return CHINESE_DECISION_MODELS.find(({ id }) => id === health.model)?.id ?? null
+    // The upstream uses the same decision wire protocol across pure checkpoint sizes.
+    return /^chinese-decision-[0-9]+(?:\.[0-9]+)?b$/u.test(health.model) ? health.model : null
   } catch {
     return undefined
   }

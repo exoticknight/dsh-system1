@@ -155,9 +155,8 @@ const en = {
   chineseDecisionEndpoint: 'Service base URL',
   chineseDecisionEndpointHint: 'Save the server base URL to detect its running model automatically. No API key is required.',
   chineseDecisionTimeoutHint: 'Milliseconds. Defaults to 10,000; increase it for larger checkpoints or batches.',
-  chineseDecisionAutoModel: 'Detected model',
   chineseDecisionPinnedModel: '{model} · Pinned',
-  chineseDecisionModelUndetected: 'No model detected yet. Check that the saved address serves Chinese Decision 0.8B, 2B, or 4B. DSH will retry automatically.',
+  chineseDecisionModelUndetected: 'No model detected yet. Check that Chinese Decision is running at the saved address. DSH will retry automatically.',
   liquidSummary: 'Configure Liquid AI and its API Key.',
   liquidEndpoint: 'Liquid AI API base URL',
   liquidEndpointHint: 'Include /decisions in the base URL. The plugin appends /v1/systemone.',
@@ -286,9 +285,8 @@ const zh = {
   chineseDecisionEndpoint: '服务根地址',
   chineseDecisionEndpointHint: '填写服务根地址并保存，DSH 会自动识别正在运行的模型。无需 API Key。',
   chineseDecisionTimeoutHint: '单位为毫秒，默认 10,000；较大模型或多题请求可以适当加长。',
-  chineseDecisionAutoModel: '自动识别模型',
   chineseDecisionPinnedModel: '{model} · 固定',
-  chineseDecisionModelUndetected: '尚未识别到模型。请检查已保存的地址是否运行 Chinese Decision 0.8B、2B 或 4B；DSH 会自动重试。',
+  chineseDecisionModelUndetected: '尚未识别到模型。请确认 Chinese Decision 正在已保存的地址运行；DSH 会自动重试。',
   liquidSummary: '配置 Liquid AI 服务和 API Key。',
   liquidEndpoint: 'Liquid AI API 根地址',
   liquidEndpointHint: '根地址包含 /decisions；插件会自动拼接 /v1/systemone。',
@@ -804,7 +802,8 @@ function ProviderModelList(props: {
           : t('modelRouteFallback', { operation, index: position.index })))
       })
       return h('section', { key: id, style: directoryCardStyle },
-        h('h5', { style: sectionTitleStyle }, id ? modelLabel(t, provider.id, id) : t('chooseDeployment')),
+        h('h5', { style: sectionTitleStyle }, provider.id === 'chinese-decision' ? t('providerChineseDecision')
+          : id ? modelLabel(t, provider.id, id) : t('chooseDeployment')),
         h('ul', { style: catalogListStyle, 'aria-label': t('declaredSupport') },
           ...usage.map(({ entry, inputs }) => h('li', { key: entry.id },
             operationTitle(ctx, entry),
@@ -993,12 +992,13 @@ function modelSelectors(
     model.aliases?.includes(CHINESE_DECISION_AUTO_MODEL) ? CHINESE_DECISION_AUTO_MODEL : model.id
   const modelOptions = models.map((model) => ({
     id: detectedOption(model),
-    label: modelLabel(t, row.provider, model.id),
+    label: detectedOption(model) === CHINESE_DECISION_AUTO_MODEL ? t('providerChineseDecision')
+      : modelLabel(t, row.provider, model.id),
   }))
   if (row.model && !modelOptions.some(({ id }) => id === row.model)) {
-    const pinned = models.some((model) => model.id === row.model && detectedOption(model) !== model.id)
-    const label = row.model === CHINESE_DECISION_AUTO_MODEL ? t('chineseDecisionAutoModel')
-      : pinned ? t('chineseDecisionPinnedModel', { model: row.model }) : row.model
+    const pinned = row.provider === 'chinese-decision' && row.model.startsWith('chinese-decision-')
+    const label = row.model === CHINESE_DECISION_AUTO_MODEL ? t('providerChineseDecision')
+      : pinned ? t('chineseDecisionPinnedModel', { model: t('providerChineseDecision') }) : row.model
     modelOptions.unshift({ id: row.model, label: supported ? label : `${label} · ${t('unavailableModel')}` })
   }
   return [

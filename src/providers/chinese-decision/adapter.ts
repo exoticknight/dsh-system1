@@ -35,7 +35,10 @@ export function createChineseDecisionProvider(options: ChineseDecisionOptions = 
   return createChineseDecisionImplementation(options)
 }
 
-export function createChineseDecisionImplementation(options: ChineseDecisionOptions, aliases?: readonly string[]) {
+export function createChineseDecisionImplementation(
+  options: Omit<ChineseDecisionOptions, 'model'> & { model?: string },
+  aliases?: readonly string[],
+) {
   const model = options.model ?? CHINESE_DECISION_MODELS[0].id
   const models = [{ id: model, ...(aliases ? { aliases } : {}) }]
   return createSystemOneDecisionImplementation(models, {

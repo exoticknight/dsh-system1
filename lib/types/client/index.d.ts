@@ -89,7 +89,6 @@ declare const en: {
     chineseDecisionEndpoint: string;
     chineseDecisionEndpointHint: string;
     chineseDecisionTimeoutHint: string;
-    chineseDecisionAutoModel: string;
     chineseDecisionPinnedModel: string;
     chineseDecisionModelUndetected: string;
     liquidSummary: string;
