@@ -1,0 +1,1 @@
+{"version":3,"file":"models.d.ts","sourceRoot":"","sources":["../../../src/providers/chinese-decision/models.ts"],"names":[],"mappings":"AAEA,eAAO,MAAM,iCAAiC,0BAA0B,CAAA;AACxE,eAAO,MAAM,mCAAmC,QAAS,CAAA;AACzD,eAAO,MAAM,uBAAuB;iBAC5B,uBAAuB;;iBACvB,qBAAqB;;iBACrB,qBAAqB;EACgB,CAAA;AAE7C,MAAM,MAAM,oBAAoB,GAAG,OAAO,uBAAuB,CAAC,MAAM,CAAC,CAAC,IAAI,CAAC,CAAA"}

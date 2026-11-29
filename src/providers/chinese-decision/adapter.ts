@@ -1,17 +1,16 @@
 import { decideOperation } from '../../contracts/decide.js'
 import { System1ProviderError } from '../../contracts/error.js'
-import type { ModelCapabilities, ProviderModel } from '../../contracts/provider.js'
-import { invalidProviderResponse } from '../http.js'
+import type { ModelCapabilities } from '../../contracts/provider.js'
 import { findProviderModel } from '../models.js'
 import { createSystemOneDecisionImplementation } from '../systemone.js'
+import {
+  CHINESE_DECISION_DEFAULT_BASE_URL,
+  CHINESE_DECISION_DEFAULT_TIMEOUT_MS,
+  CHINESE_DECISION_MODELS,
+} from './models.js'
+import type { ChineseDecisionModel } from './models.js'
 
 const PROVIDER_NAME = 'Chinese Decision'
-export const CHINESE_DECISION_DEFAULT_BASE_URL = 'http://127.0.0.1:8787'
-export const CHINESE_DECISION_DEFAULT_TIMEOUT_MS = 10_000
-
-export const CHINESE_DECISION_MODELS = [
-  { id: 'chinese-decision-0.8b' },
-] as const satisfies readonly ProviderModel[]
 
 const capabilities: ModelCapabilities = {
   primitives: ['noul', 'choice', 'score'],
@@ -25,23 +24,33 @@ const capabilities: ModelCapabilities = {
 export interface ChineseDecisionOptions {
   baseURL?: string | undefined
   timeoutMs?: number | undefined
+  /** Checkpoint already loaded by this endpoint. Defaults to 0.8B. */
+  model?: ChineseDecisionModel
+  resolveBaseURL?: () => string | undefined
+  resolveTimeoutMs?: () => number | undefined
   fetch?: typeof fetch
 }
 
 export function createChineseDecisionProvider(options: ChineseDecisionOptions = {}) {
-  return createSystemOneDecisionImplementation(CHINESE_DECISION_MODELS, {
+  const model = options.model ?? CHINESE_DECISION_MODELS[0].id
+  const models = [{ id: model }]
+  return createSystemOneDecisionImplementation(models, {
     providerName: PROVIDER_NAME,
     defaultBaseURL: options.baseURL ?? CHINESE_DECISION_DEFAULT_BASE_URL,
-    timeoutMs: () => options.timeoutMs ?? CHINESE_DECISION_DEFAULT_TIMEOUT_MS,
+    ...(options.resolveBaseURL ? { resolveBaseURL: options.resolveBaseURL } : {}),
+    timeoutMs: () => options.resolveTimeoutMs?.() ?? options.timeoutMs ?? CHINESE_DECISION_DEFAULT_TIMEOUT_MS,
     resolveApiKey: () => undefined,
     apiKeyRequired: false,
     capabilities,
-    resolveModel: (model) => findProviderModel(CHINESE_DECISION_MODELS, model),
+    resolveModel: (model) => findProviderModel(models, model),
     // The local server serves the loaded checkpoint, regardless of the request's model field.
-    selectResponseModel: ({ model }) => {
-      if (model !== CHINESE_DECISION_MODELS[0].id)
-        throw invalidProviderResponse(PROVIDER_NAME)
-      return model
+    selectResponseModel: ({ model: executed }) => {
+      if (executed !== model)
+        throw new System1ProviderError({
+          code: 'invalid_response',
+          message: `${PROVIDER_NAME} did not report the configured checkpoint (${model}). Check the server model and the provider settings.`,
+        })
+      return executed
     },
     serializeRequest: (request) => {
       // Direct transport callers do not pass through the operation's capability gate.

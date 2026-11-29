@@ -7,9 +7,10 @@ import { findProviderModel } from '../../lib/providers/models.js'
 import { MERAGPT_MODELS } from '../../lib/providers/meragpt/models.js'
 if (!process.argv[2])
   throw new Error(
-    'Pass the absolute path of installed @deepseek-ai/dsh/package.json; optionally add --live-meragpt.',
+    'Pass the absolute path of installed @deepseek-ai/dsh/package.json; optionally add --live-meragpt or --chinese-decision-url=<local URL>.',
   )
 const liveMera = process.argv.includes('--live-meragpt')
+const chineseDecisionURL = process.argv.find((arg) => arg.startsWith('--chinese-decision-url='))?.slice('--chinese-decision-url='.length)
 if (liveMera && existsSync('.env.local')) process.loadEnvFile('.env.local')
 const host = pathToFileURL(realpathSync(process.argv[2]))
 const require = createRequire(host)
@@ -47,9 +48,11 @@ system1Entry.config = {
     { provider: '__host_probe_fallback__', model: 'backup' },
   ],
 }
-const entries = composeEntries([patches], (message) => {
+const compose = () => composeEntries([patches], (message) => {
   throw new Error(message)
 })
+const chineseDecision = patches[0].insert.find(({ id }) => id === 'system1-chinese-decision')
+assert.equal(chineseDecision?.disabled, true, 'Chinese Decision must be opt-in.')
 // Plugin page titles and descriptions, read the way DSH reads them.
 const baseUrl = pathToFileURL(process.cwd() + '/package.json').href
 for (const { name } of patches[0].insert) {
@@ -98,9 +101,36 @@ const fiber = await ctx.plugin(Loader, {
   baseUrl,
 })
 try {
-  await ctx.loader.root.update(entries)
+  await ctx.loader.root.update(compose())
   await ctx.loader.await()
   assert.ok(ctx.system1)
+  const chineseModels = () => ctx.system1.getCatalog().operations
+    .find(({ id }) => id === 'decide').providers
+    .find(({ id }) => id === 'chinese-decision')?.models.models.map(({ id }) => id)
+  assert.equal(chineseModels(), undefined)
+  chineseDecision.disabled = false
+  chineseDecision.config = { model: 'chinese-decision-2b' }
+  await ctx.loader.root.update(compose())
+  await ctx.loader.await()
+  assert.deepEqual(chineseModels(), ['chinese-decision-2b'])
+  chineseDecision.config = { model: 'chinese-decision-4b' }
+  await ctx.loader.root.update(compose())
+  await ctx.loader.await()
+  assert.deepEqual(chineseModels(), ['chinese-decision-4b'])
+  chineseDecision.config = chineseDecisionURL ? { baseURL: chineseDecisionURL } : {}
+  await ctx.loader.root.update(compose())
+  await ctx.loader.await()
+  assert.deepEqual(chineseModels(), ['chinese-decision-0.8b'])
+  if (chineseDecisionURL) {
+    const result = await ctx.system1.decide({
+      state: '�ͻ���ȷҪ���˻��ظ��ۿ',
+      questions: { q: { type: 'noul', instructions: '�ͻ��Ƿ�Ҫ���˿' } },
+      model: { provider: 'chinese-decision', model: 'chinese-decision-0.8b' },
+    })
+    assert.deepEqual(result.meta.executed, { provider: 'chinese-decision', model: 'chinese-decision-0.8b' }, JSON.stringify(result))
+    assert.equal(result.answers.q.status, 'ok', JSON.stringify(result))
+    console.log('Chinese Decision 0.8B returned a valid answer through the installed host.')
+  }
   const cancelled = await ctx.system1.decide({
     state: 'fixture',
     questions: { q: { type: 'noul', instructions: 'yes?' } },
@@ -110,7 +140,7 @@ try {
     cancelled.answers.q.status === 'error' ? cancelled.answers.q.error.code : undefined,
     'cancelled',
   )
-  for (const provider of ['typesafe', 'laya', 'nace', 'cloudflare', 'meragpt', 'liquid']) {
+  for (const provider of ['typesafe', 'laya', 'nace', 'cloudflare', 'meragpt', 'liquid', 'chinese-decision']) {
     const result = await ctx.system1.decide({
       state: 'fixture',
       questions: { q: { type: 'noul', instructions: 'yes?' } },

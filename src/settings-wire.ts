@@ -7,7 +7,7 @@ export interface ProviderComponentBinding {
   readonly moduleName: string
   readonly providerId: string
   /** Reference name only, never the credential value. */
-  readonly keyRef: string
+  readonly keyRef?: string
 }
 
 export interface SettingsCatalog extends OperationCatalog {
@@ -29,7 +29,7 @@ const provider = z.object({
 })
 const catalog = z.object({
   providerComponents: z.optional(z.array(z.object({
-    rowId: id, moduleName: id, providerId: id, keyRef: id,
+    rowId: id, moduleName: id, providerId: id, keyRef: z.optional(id),
   }))),
   operations: z.array(z.object({
     id,
