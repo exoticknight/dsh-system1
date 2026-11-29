@@ -134,11 +134,15 @@ try {
   const chineseEntry = () => [...ctx.loader.entries()]
     .find((entry) => entry.options.id === chineseDecision.id)
   ctx.reflect.provide('profileContext', { home: fileURLToPath(new URL('../../.scratch/fixture-profile/', import.meta.url)) })
+  const inherited = { ...chineseDecision.config }
+  let override = {}
   ctx.reflect.provide('configEditor', {
     entries: () => [chineseEntry()],
-    configuration: () => [{ entry: chineseEntry(), inherited: {}, override: chineseDecision.config ?? {} }],
+    configuration: () => [{ entry: chineseEntry(), inherited, override }],
     async edit(_entry, mutate) {
-      chineseDecision.config = mutate(chineseDecision.config ?? {}, {})
+      const next = mutate(chineseDecision.config, inherited)
+      override = Object.fromEntries(Object.entries(next).filter(([key, value]) => value !== inherited[key]))
+      chineseDecision.config = { ...inherited, ...override }
       await ctx.loader.root.update(compose())
       await ctx.loader.await()
     },
@@ -146,11 +150,15 @@ try {
   await ctx.plugin(SettingsForms)
   const form = () => ctx.settings.describe().find(({ ns }) => ns === chineseDecision.id)
   const setField = (key, value) => ({ op: 'set', path: [key], value })
-  for (const model of ['chinese-decision-2b', 'chinese-decision-4b', 'chinese-decision-0.8b']) {
+  for (const model of ['chinese-decision-2b', 'chinese-decision-4b']) {
     await ctx.settings.mutate(chineseDecision.id, [setField('model', model)], form().revision)
     assert.equal(form().value.model, model)
     assert.deepEqual(chineseModels(), [model])
   }
+  await ctx.settings.mutate(chineseDecision.id, [{ op: 'unset', path: ['model'] }], form().revision)
+  assert.equal(form().value.model, 'chinese-decision-0.8b')
+  assert.equal(form().user.model, undefined)
+  assert.deepEqual(chineseModels(), ['chinese-decision-0.8b'])
   if (chineseDecisionURL) {
     await ctx.settings.mutate(chineseDecision.id, [
       setField('baseURL', chineseDecisionURL), setField('timeoutMs', 15_000),
