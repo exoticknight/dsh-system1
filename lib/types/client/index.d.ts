@@ -4,6 +4,7 @@ declare const en: {
     provider: string;
     providerTypesafe: string;
     providerLaya: string;
+    providerChineseDecision: string;
     providerMeraGpt: string;
     providerLiquid: string;
     providerNace: string;
@@ -84,6 +85,10 @@ declare const en: {
     keyUnavailable: string;
     typesafeSummary: string;
     layaSummary: string;
+    chineseDecisionSummary: string;
+    chineseDecisionEndpoint: string;
+    chineseDecisionEndpointHint: string;
+    chineseDecisionTimeoutHint: string;
     liquidSummary: string;
     liquidEndpoint: string;
     liquidEndpointHint: string;

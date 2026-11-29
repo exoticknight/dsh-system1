@@ -11,8 +11,13 @@
         },
         {
           "kind": "added",
-          "title": "在本机用 Chinese Decision 做中文判断",
-          "description": "显式加载 Chinese Decision 0.8B 服务商，连接自己启动的 CPU 服务，对中文文本做是非判断、分类和评分。"
+          "title": "桌面接入本地 Chinese Decision",
+          "description": "在 System One 的组件列表启用 Chinese Decision，填服务地址即可。决策页只显示一个 Chinese Decision 模型，使用服务端部署的权重，无需 API Key。"
+        },
+        {
+          "kind": "fixed",
+          "title": "修复桌面服务商注册失败",
+          "description": "修复桌面重新载入时内置决策操作与服务商注册不匹配的问题，避免 TypeSafe、Laya 和 meraGPT 等服务商从模型列表中消失。"
         },
         {
           "kind": "added",
@@ -33,8 +38,13 @@
         },
         {
           "kind": "added",
-          "title": "Run Chinese Decision locally",
-          "description": "Load the optional Chinese Decision 0.8B provider and connect it to your own CPU server for yes/no judgments, classification, and scoring on Chinese text."
+          "title": "Connect Chinese Decision on desktop",
+          "description": "Enable Chinese Decision in System One and enter your server address. The Decision tab shows one model that uses whichever checkpoint your server has loaded. No API key is needed."
+        },
+        {
+          "kind": "fixed",
+          "title": "Restore desktop provider registration after reload",
+          "description": "Fix a built-in decision registration mismatch that could make providers such as TypeSafe, Laya, and meraGPT disappear from the desktop model list."
         },
         {
           "kind": "added",

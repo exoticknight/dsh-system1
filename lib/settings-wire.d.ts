@@ -5,7 +5,7 @@ export interface ProviderComponentBinding {
     readonly moduleName: string;
     readonly providerId: string;
     /** Reference name only, never the credential value. */
-    readonly keyRef: string;
+    readonly keyRef?: string;
 }
 export interface SettingsCatalog extends OperationCatalog {
     readonly providerComponents?: readonly ProviderComponentBinding[];

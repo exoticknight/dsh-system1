@@ -1,6 +1,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import { TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import type { OperationCatalog } from './contracts/operation.js'
+import { CHINESE_DECISION_DESKTOP_MODULE } from './providers/chinese-decision/models.js'
 import { projectCatalog, SETTINGS_SERVICE, settingsHost } from './settings-wire.js'
 import type { ProviderComponentBinding, SettingsCatalog } from './settings-wire.js'
 
@@ -63,19 +64,22 @@ function loadedProviderComponents(ctx: Context): ProviderComponentBinding[] {
   for (const entry of loader.entries()) {
     if (entry.disabled) continue
     const moduleName = entry.options.name
-    if (!/^dsh-system1\/providers\/(?:typesafe|laya|meragpt|liquid|nace|cloudflare)$/u.test(moduleName)) continue
+    if (moduleName !== CHINESE_DECISION_DESKTOP_MODULE && !/^dsh-system1\/providers\/(?:typesafe|laya|meragpt|liquid|nace|cloudflare)$/u.test(moduleName)) continue
     const config = entry.fiber?.config
     if (!config || typeof config !== 'object') continue
     const { id, apiKeyEnv } = config as Record<string, unknown>
-    if (typeof id !== 'string' || id.length === 0 || typeof apiKeyEnv !== 'string' ||
-      !/^[A-Za-z_][A-Za-z0-9_]*$/u.test(apiKeyEnv)) continue
+    if (typeof id !== 'string' || id.length === 0) continue
+    const keyRef = typeof apiKeyEnv === 'string' && /^[A-Za-z_][A-Za-z0-9_]*$/u.test(apiKeyEnv)
+      ? apiKeyEnv : undefined
+    if (!keyRef && moduleName !== CHINESE_DECISION_DESKTOP_MODULE) continue
     // The Loader can visit an entry through both the mounted include and its
     // tree. Its qualified ID is unique; DSH's row config uses the local row ID.
-    bindings.set(entry.id, { rowId: entry.options.id, moduleName, providerId: id, keyRef: apiKeyEnv })
+    bindings.set(entry.id, { rowId: entry.options.id, moduleName, providerId: id, ...(keyRef ? { keyRef } : {}) })
   }
   const candidates = [...bindings.values()]
   return candidates.filter(({ rowId, moduleName, providerId }) =>
-    rowId === `system1-${moduleName.split('/').at(-1)}` &&
+    rowId === (moduleName === CHINESE_DECISION_DESKTOP_MODULE
+      ? 'system1-chinese-decision' : `system1-${moduleName.split('/').at(-1)}`) &&
     candidates.filter((candidate) => candidate.rowId === rowId ||
       candidate.providerId === providerId).length === 1)
 }

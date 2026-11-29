@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Context } from '@deepseek-ai/cordis'
-import System1Service, { defineOperation, System1InputError, System1ProviderError } from '../../src/index.js'
+import System1Service, { decideOperation, defineOperation, locateOperation, System1InputError, System1ProviderError } from '../../src/index.js'
 import type { OperationImplementation } from '../../src/contracts/operation.js'
+import type { ModelCapabilities } from '../../src/contracts/provider.js'
 
 type Input = { kind: 'text' | 'image'; source: string }
 type Output = readonly string[]
@@ -44,6 +45,59 @@ function implementation(
     execute,
   }
 }
+
+test('reloaded built-in contracts register and run through the host operation', async (t) => {
+  const ctx = new Context()
+  const fiber = await ctx.plugin(System1Service, {
+    defaultModel: model('reloaded-decision'), operations: { locate: { enabled: true } },
+  })
+  t.after(() => fiber.dispose())
+  const svc = ctx.system1
+  const decision = (await import(new URL('../../src/contracts/decide.js?hmr', import.meta.url).href)) as
+    typeof import('../../src/contracts/decide.js')
+  const locate = (await import(new URL('../../src/contracts/locate.js?hmr', import.meta.url).href)) as
+    typeof import('../../src/contracts/locate.js')
+  assert.notEqual(decision.decideOperation, decideOperation)
+  assert.notEqual(locate.locateOperation, locateOperation)
+  const capabilities: ModelCapabilities = { primitives: ['noul'], maxQuestions: 2, maxChoiceOptions: null, maxScoreLevels: null }
+  const answer = { status: 'ok', answer: { type: 'noul', probabilityTrue: 0.75 } } as const
+  const decideProvider = {
+    version: 1,
+    models: { kind: 'fixed', models: [{ id: 'one', inputs: ['text'], capabilities }] },
+    timeoutMs: () => 1000,
+    execute: async () => ({ model: 'one', result: { answers: { q: answer } } }),
+  } as const
+  svc.registerImplementation({ ...decision.decideOperation, inputKinds: [] }, 'reloaded-decision', decideProvider)
+  svc.registerImplementation(locate.locateOperation, 'reloaded-locate', {
+    version: 1,
+    models: { kind: 'fixed', models: [{ id: 'one', inputs: ['text'], capabilities: {} }] },
+    timeoutMs: () => 1000,
+    execute: async () => ({ model: 'one', result: { matches: [] } }),
+  })
+  const decisionResult = await svc.run(decision.decideOperation, {
+    state: 'abc', questions: {
+      q: { type: 'noul', instructions: 'Is this a test?' }, missing: { type: 'noul', instructions: 'Is this answer missing?' },
+    },
+  })
+  assert.equal(decisionResult.status, 'ok')
+  if (decisionResult.status === 'ok') {
+    assert.deepEqual(decisionResult.value.answers.q, answer)
+    assert.deepEqual(decisionResult.value.answers.missing, {
+      status: 'error', error: { code: 'invalid_response', message: 'Missing or invalid answer for the requested question.' },
+    })
+  }
+  const locateResult = await svc.run(locate.locateOperation, {
+    source: { type: 'text', text: 'abc' }, instructions: 'Find a match.',
+  }, { model: model('reloaded-locate') })
+  assert.equal(locateResult.status, 'ok')
+  assert.throws(() => svc.registerImplementation({ ...decideOperation, version: 2 }, 'incompatible', {
+    ...decideProvider, version: 2,
+  }), System1InputError)
+  svc.registerOperation(operation)
+  assert.throws(() => svc.registerImplementation(defineOperation({ ...operation }), 'copy', implementation(async () => ({
+    model: 'one', result: [],
+  }))), System1InputError)
+})
 
 test('route is operation-scoped, skips unsupported/duplicate candidates, and stops on an empty valid result', async (t) => {
   const ctx = new Context()

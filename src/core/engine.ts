@@ -77,7 +77,7 @@ export class System1Engine {
     input: NoInfer<I>,
     options?: OperationRunOptions,
   ): Promise<OperationResult<O>> {
-    if (operation !== decideOperation as unknown)
+    if (operation.id !== decideOperation.id || operation.version !== decideOperation.version)
       return this.operations.run(operation, input, options)
     // Keep the established per-question answers and routing policy for the built-in decision contract.
     const attempts: OperationAttempt[] = []

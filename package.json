@@ -66,6 +66,12 @@
       "types": "./lib/providers/chinese-decision/index.d.ts",
       "import": "./lib/providers/chinese-decision/index.js"
     },
+    "./providers/chinese-decision/desktop": {
+      "types": "./lib/providers/chinese-decision/desktop.d.ts",
+      "import": "./lib/providers/chinese-decision/desktop.js"
+    },
+    "./providers/chinese-decision/desktop/locale/*.json": "./locale/providers/chinese-decision/*.json",
+    "./providers/chinese-decision/desktop/icon": "./assets/provider-icons/chinese-decision.svg",
     "./providers/meragpt": {
       "types": "./lib/providers/meragpt/index.d.ts",
       "import": "./lib/providers/meragpt/index.js"
@@ -109,6 +115,7 @@
     "assets/provider-icons/typesafe.png",
     "assets/provider-icons/nace.svg",
     "assets/provider-icons/laya.png",
+    "assets/provider-icons/chinese-decision.svg",
     "assets/provider-icons/meragpt.svg",
     "assets/provider-icons/cloudflare-clef.svg",
     "assets/provider-icons/liquid.svg",
@@ -133,6 +140,7 @@
         "0.1.7-rc.2": "compatible",
         "0.2.0-rc.2": "compatible",
         "0.2.1-rc.2": "compatible",
+        "0.2.2-rc.5": "compatible",
         "0.2.3-alpha.2": "compatible"
       },
       "profiles": [

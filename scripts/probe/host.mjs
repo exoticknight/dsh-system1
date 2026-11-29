@@ -1,5 +1,7 @@
+import { createServer } from 'node:http'
+import { once } from 'node:events'
 import { createRequire } from 'node:module'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { targets } from './targets.mjs'
@@ -7,9 +9,10 @@ import { findProviderModel } from '../../lib/providers/models.js'
 import { MERAGPT_MODELS } from '../../lib/providers/meragpt/models.js'
 if (!process.argv[2])
   throw new Error(
-    'Pass the absolute path of installed @deepseek-ai/dsh/package.json; optionally add --live-meragpt.',
+    'Pass the absolute path of installed @deepseek-ai/dsh/package.json; optionally add --live-meragpt or --chinese-decision-url=<local URL>.',
   )
 const liveMera = process.argv.includes('--live-meragpt')
+const chineseDecisionURL = process.argv.find((arg) => arg.startsWith('--chinese-decision-url='))?.slice('--chinese-decision-url='.length)
 if (liveMera && existsSync('.env.local')) process.loadEnvFile('.env.local')
 const host = pathToFileURL(realpathSync(process.argv[2]))
 const require = createRequire(host)
@@ -47,9 +50,11 @@ system1Entry.config = {
     { provider: '__host_probe_fallback__', model: 'backup' },
   ],
 }
-const entries = composeEntries([patches], (message) => {
+const compose = () => composeEntries([patches], (message) => {
   throw new Error(message)
 })
+const chineseDecision = patches[0].insert.find(({ id }) => id === 'system1-chinese-decision')
+assert.equal(chineseDecision?.disabled, true, 'Chinese Decision must be opt-in.')
 // Plugin page titles and descriptions, read the way DSH reads them.
 const baseUrl = pathToFileURL(process.cwd() + '/package.json').href
 for (const { name } of patches[0].insert) {
@@ -84,6 +89,7 @@ class SystemPromptStub extends Service {
   }
 }
 const ctx = new Context()
+ctx.reflect.provide('typert', { register: () => () => {} })
 await ctx.plugin(SystemPromptStub)
 await ctx.plugin(tools.default)
 const usesBatchExecutor = typeof ctx.tools.setExecutor === 'function'
@@ -94,13 +100,98 @@ if (usesBatchExecutor) {
   )
   await ctx.plugin(executor)
 }
+let fixtureModel = 'chinese-decision-2b'
+const fixture = createServer((req, res) => {
+  const model = req.url?.startsWith('/switch/') ? fixtureModel : 'chinese-decision-0.8b'
+  if (req.method === 'POST' && req.url?.endsWith('/v1/systemone')) {
+    req.resume()
+    return res.writeHead(200, { 'content-type': 'application/json' })
+      .end(JSON.stringify({ model, answers: { q: { type: 'noul', noul: 0.9 } } }))
+  }
+  res.writeHead(404).end()
+})
 const fiber = await ctx.plugin(Loader, {
   baseUrl,
 })
 try {
-  await ctx.loader.root.update(entries)
+  await ctx.loader.root.update(compose())
   await ctx.loader.await()
   assert.ok(ctx.system1)
+  const chineseModels = () => ctx.system1.getCatalog().operations
+    .find(({ id }) => id === 'decide').providers
+    .find(({ id }) => id === 'chinese-decision')?.models.models.map(({ id }) => id)
+  assert.equal(chineseModels(), undefined)
+  fixture.listen(0, '127.0.0.1')
+  await once(fixture, 'listening')
+  const fixtureURL = `http://127.0.0.1:${fixture.address().port}`
+  chineseDecision.config = { ...chineseDecision.config, baseURL: `${fixtureURL}/switch`, model: 'chinese-decision-0.8b' }
+  chineseDecision.disabled = false
+  await ctx.loader.root.update(compose())
+  await ctx.loader.await()
+  assert.deepEqual(chineseModels(), ['chinese-decision'])
+  const catalog = ctx.system1Settings.watch(new AbortController().signal)
+  try {
+    const { value } = await catalog.next()
+    assert.deepEqual(value.providerComponents?.find(({ rowId }) => rowId === chineseDecision.id), {
+      rowId: chineseDecision.id,
+      moduleName: chineseDecision.name,
+      providerId: 'chinese-decision',
+    })
+  } finally {
+    await catalog.return()
+  }
+
+  // Use the Host's SettingsForms validation/readback, with an in-memory profile
+  // editor to exercise the same mutations without touching the user's desktop.
+  const hostBaseRequire = createRequire(require.resolve('@deepseek-ai/dsh-base'))
+  const { SettingsForms } = await import(
+    pathToFileURL(hostBaseRequire.resolve('@deepseek-ai/dsh-settings')).href
+  )
+  const chineseEntry = () => [...ctx.loader.entries()]
+    .find((entry) => entry.options.id === chineseDecision.id)
+  ctx.reflect.provide('profileContext', { home: fileURLToPath(new URL('../../.scratch/fixture-profile/', import.meta.url)) })
+  const inherited = { ...chineseDecision.config }
+  let override = {}
+  ctx.reflect.provide('configEditor', {
+    entries: () => [chineseEntry()],
+    configuration: () => [{ entry: chineseEntry(), inherited, override }],
+    async edit(_entry, mutate) {
+      const next = mutate(chineseDecision.config, inherited)
+      override = Object.fromEntries(Object.entries(next).filter(([key, value]) => value !== inherited[key]))
+      chineseDecision.config = { ...inherited, ...override }
+      await ctx.loader.root.update(compose())
+      await ctx.loader.await()
+    },
+  })
+  await ctx.plugin(SettingsForms)
+  const form = () => ctx.settings.describe().find(({ ns }) => ns === chineseDecision.id)
+  const setField = (key, value) => ({ op: 'set', path: [key], value })
+  const decideChinese = (model) => ctx.system1.decide({
+    state: 'The customer requests a refund.',
+    questions: { q: { type: 'noul', instructions: 'Did the customer ask for a refund?' } },
+    model: { provider: 'chinese-decision', model },
+  })
+  async function assertExecuted(model, route = 'chinese-decision') {
+    const result = await decideChinese(route)
+    assert.deepEqual(result.meta.executed, { provider: 'chinese-decision', model }, JSON.stringify(result))
+    assert.equal(result.answers.q.status, 'ok', JSON.stringify(result))
+  }
+  assert.equal(form().value.model, undefined, 'A legacy manual checkpoint is not editable or used.')
+  await assertExecuted('chinese-decision-2b')
+  fixtureModel = 'chinese-decision-4b'
+  await assertExecuted('chinese-decision-4b')
+  await assertExecuted('chinese-decision-4b', 'chinese-decision-auto')
+  await assertExecuted('chinese-decision-4b', 'chinese-decision-2b')
+  assert.deepEqual(chineseModels(), ['chinese-decision'])
+  const baseURL = chineseDecisionURL ?? fixtureURL
+  await ctx.settings.mutate(chineseDecision.id, [
+    setField('baseURL', baseURL), setField('timeoutMs', 15_000),
+  ], form().revision)
+  assert.equal(form().value.baseURL, baseURL)
+  assert.equal(form().value.timeoutMs, 15_000)
+  assert.deepEqual(chineseModels(), ['chinese-decision'])
+  await assertExecuted('chinese-decision-0.8b')
+  if (chineseDecisionURL) console.log('Executed a real Chinese Decision 0.8B server through the installed host.')
   const cancelled = await ctx.system1.decide({
     state: 'fixture',
     questions: { q: { type: 'noul', instructions: 'yes?' } },
@@ -110,7 +201,7 @@ try {
     cancelled.answers.q.status === 'error' ? cancelled.answers.q.error.code : undefined,
     'cancelled',
   )
-  for (const provider of ['typesafe', 'laya', 'nace', 'cloudflare', 'meragpt', 'liquid']) {
+  for (const provider of ['typesafe', 'laya', 'nace', 'cloudflare', 'meragpt', 'liquid', 'chinese-decision']) {
     const result = await ctx.system1.decide({
       state: 'fixture',
       questions: { q: { type: 'noul', instructions: 'yes?' } },
@@ -212,11 +303,12 @@ try {
     }, null, 2))
   }
   console.log(
-    `Installed dsh ${manifest.version} loader mounted the service, all providers and the agent tool; the real tool registry accepted fallback output.`,
+    `Installed dsh ${manifest.version} loader mounted the service, all providers and the agent tool; Chinese Decision settings mutations and tool fallback output passed.`,
   )
   await ctx.loader.root.stop()
   assert.equal(ctx.get('system1'), undefined)
   assert.deepEqual(ctx.tools.schemas(), [])
 } finally {
   await fiber.dispose()
+  if (fixture.listening) await new Promise((resolve) => fixture.close(resolve))
 }

@@ -2,7 +2,7 @@
 
 # dsh-system1
 
-**为 DSH Agent 和插件提供结构化决策与证据定位。** 插件可调用 `ctx.system1.decide()`，Agent 可用 `system1_decide` 做分类、筛选或评分。[定位](docs/locate.md)能高亮原文或框出单张图片里的匹配对象，可通过 `ctx.system1.locate()` 调用，也可单独启用 `system1_locate` 工具。系统接入 TypeSafe Jev、Cloudflare Clef、Nace Drex、meraGPT Decider 1.1、Liquid AI d1.2、本地 Laya，以及兼容的自定义 provider。
+**为 DSH Agent 和插件提供结构化决策与证据定位。** 插件可调用 `ctx.system1.decide()`，Agent 可用 `system1_decide` 做分类、筛选或评分。[定位](docs/locate.md)能高亮原文或框出单张图片里的匹配对象，可通过 `ctx.system1.locate()` 调用，也可单独启用 `system1_locate` 工具。系统接入 TypeSafe Jev、Cloudflare Clef、Nace Drex、meraGPT Decider 1.1、Liquid AI d1.2、本地 Laya 和 Chinese Decision，以及兼容的自定义 provider。
 
 [![CI](https://github.com/exoticknight/dsh-system1/actions/workflows/check.yml/badge.svg)](https://github.com/exoticknight/dsh-system1/actions/workflows/check.yml) [![npm 版本](https://img.shields.io/npm/v/dsh-system1)](https://www.npmjs.com/package/dsh-system1) [![License](https://img.shields.io/github/license/exoticknight/dsh-system1)](LICENSE) [![Maintained with RED](https://img.shields.io/badge/maintained_with-RED-C1121F)](https://github.com/exoticknight/red)
 
@@ -25,6 +25,7 @@
 | meraGPT（`meragpt`） | `decider-1`、`decider-1.1` | 托管 Decider 1.1；支持 PNG/JPEG/WebP，state 加任一单题最多 32,768 tokens。 |
 | Liquid AI（`liquid`） | `d1.2`、`d1.2-ultra` | 托管决策模型；支持文本、图片与 WAV/MP3 音频。 |
 | Laya（`laya`） | `auto`、`english`、`multilingual`、`typed-decisions` | 自建 [Laya 服务](https://github.com/NandhaKishorM/laya)；仅支持文本；API Key 可选。 |
+| [Chinese Decision](docs/providers.md#chinese-decision)（`chinese-decision`） | `chinese-decision` | 桌面按需启用；使用服务端部署的模型做文本判断，无需 API Key。 |
 | 自定义 | — | 实现公开的 provider 契约即可接入。 |
 
 凭据、端点和完整能力限制见[模型服务配置](docs/providers.md)。Liquid 两款模型均已通过[文本、图片和音频实测](docs/testing.md#liquid-ai-真实探针)。
@@ -58,7 +59,7 @@ dsh plugin --profile <profile> add dsh-system1
 
 随包提供的 patch 会挂载服务及内置 provider。在 **System One** 设置里，打开**决策**或**定位**标签页，分别启用操作、选择主模型并排列备用模型。从 DSH 的**组件**列表打开对应服务商子插件，可查看实例的模型，配置端点、密钥和超时。关闭操作并保存会保留配置，重新启用后可直接复用。
 
-决策默认使用 TypeSafe `jev-latest`；未配置的定位默认关闭。每次尝试优先使用调用指定的 `timeoutMs`，否则使用 provider 的配置值或默认值：TypeSafe、Laya、Cloudflare 为 800 ms，meraGPT 和 Liquid AI 为 10,000 ms，Nace 为 60,000 ms。每个备用模型都获得完整超时预算，因此总耗时会随链长增加。连接和密钥见[模型服务配置](docs/providers.md)。
+决策默认使用 TypeSafe `jev-latest`；未配置的定位默认关闭。每次尝试优先使用调用指定的 `timeoutMs`，否则使用 provider 的配置值或默认值：TypeSafe、Laya、Cloudflare 为 800 ms，meraGPT、Liquid AI 和 Chinese Decision 为 10,000 ms，Nace 为 60,000 ms。每个备用模型都获得完整超时预算，因此总耗时会随链长增加。连接和密钥见[模型服务配置](docs/providers.md)。
 
 已验证 DSH `0.2.3-alpha.2` 的 Web 设置页与 Agent 工具。从 npm 启动该宿主时，请使用 Node.js 24.22.3 或更高的 24.x，或 26.13.1 或更高的 26.x。参见 [DSH 运行时要求](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.3-alpha.2/docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/guide.zh.md)。
 

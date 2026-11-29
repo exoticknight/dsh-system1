@@ -10,6 +10,7 @@ import {
 } from 'react'
 import type { ChangeEvent, ReactNode } from 'react'
 import type { Context } from '@deepseek-ai/cordis'
+import { CHINESE_DECISION_DESKTOP_MODEL, CHINESE_DECISION_DEFAULT_BASE_URL, CHINESE_DECISION_DESKTOP_MODULE } from '../providers/chinese-decision/models.js'
 import { LIQUID_BASE_URL } from '../providers/liquid/models.js'
 import type { OperationCatalogEntry } from '../contracts/operation.js'
 import { projectCatalog, settingsRemote } from '../settings-wire.js'
@@ -69,6 +70,7 @@ const en = {
   provider: 'Provider',
   providerTypesafe: 'TypeSafe (Jev)',
   providerLaya: 'Laya',
+  providerChineseDecision: 'Chinese Decision',
   providerMeraGpt: 'meraGPT',
   providerLiquid: 'Liquid AI',
   providerNace: 'Nace.AI Drex',
@@ -149,6 +151,10 @@ const en = {
   keyUnavailable: 'The DSH credential service is unavailable.',
   typesafeSummary: 'Configure the TypeSafe endpoint and its API Key.',
   layaSummary: 'Configure the Laya endpoint and optional API Key.',
+  chineseDecisionSummary: 'Connect a self-hosted Chinese Decision server.',
+  chineseDecisionEndpoint: 'Service base URL',
+  chineseDecisionEndpointHint: 'Enter the server base URL. DSH uses the model deployed there. No API key is required.',
+  chineseDecisionTimeoutHint: 'Milliseconds. Defaults to 10,000; increase it for larger checkpoints or batches.',
   liquidSummary: 'Configure Liquid AI and its API Key.',
   liquidEndpoint: 'Liquid AI API base URL',
   liquidEndpointHint: 'Include /decisions in the base URL. The plugin appends /v1/systemone.',
@@ -192,6 +198,7 @@ const zh = {
   provider: '服务商',
   providerTypesafe: 'TypeSafe（Jev）',
   providerLaya: 'Laya',
+  providerChineseDecision: 'Chinese Decision',
   providerMeraGpt: 'meraGPT',
   providerLiquid: 'Liquid AI',
   providerNace: 'Nace.AI Drex',
@@ -272,6 +279,10 @@ const zh = {
   keyUnavailable: 'DSH 凭据服务暂不可用。',
   typesafeSummary: '配置 TypeSafe 接口地址和 API Key。',
   layaSummary: '配置 Laya 接口地址和可选 API Key。',
+  chineseDecisionSummary: '接入自托管的 Chinese Decision 服务。',
+  chineseDecisionEndpoint: '服务根地址',
+  chineseDecisionEndpointHint: '填写服务根地址。DSH 使用该地址部署的模型，无需 API Key。',
+  chineseDecisionTimeoutHint: '单位为毫秒，默认 10,000；较大模型或多题请求可以适当加长。',
   liquidSummary: '配置 Liquid AI 服务和 API Key。',
   liquidEndpoint: 'Liquid AI API 根地址',
   liquidEndpointHint: '根地址包含 /decisions；插件会自动拼接 /v1/systemone。',
@@ -320,13 +331,13 @@ type Copy = Translate<keyof typeof en>
 type PageProps = PluginConfigViewProps & { t: Copy }
 type BoundPageProps = PageProps & { ctx: Context }
 type ConfigValues = Record<string, unknown>
-type ProviderId = 'typesafe' | 'laya' | 'meragpt' | 'nace' | 'cloudflare' | 'liquid'
+type ProviderId = 'typesafe' | 'laya' | 'meragpt' | 'nace' | 'cloudflare' | 'liquid' | 'chinese-decision'
 type ProviderSettings = {
   id: ProviderId
   rowId: string
   label: keyof typeof en
   summary: keyof typeof en
-  keyHint: keyof typeof en
+  keyHint?: keyof typeof en
   endpointLabel: keyof typeof en
   endpointHint: keyof typeof en
   timeoutHint: keyof typeof en
@@ -368,6 +379,16 @@ const PROVIDERS: ReadonlyArray<ProviderSettings> = [
     endpointHint: 'layaEndpointHint',
     timeoutHint: 'timeoutLayaHint',
     baseURL: 'http://127.0.0.1:8000',
+  },
+  {
+    id: 'chinese-decision',
+    rowId: 'system1-chinese-decision',
+    label: 'providerChineseDecision',
+    summary: 'chineseDecisionSummary',
+    endpointLabel: 'chineseDecisionEndpoint',
+    endpointHint: 'chineseDecisionEndpointHint',
+    timeoutHint: 'chineseDecisionTimeoutHint',
+    baseURL: CHINESE_DECISION_DEFAULT_BASE_URL,
   },
   {
     id: 'nace',
@@ -659,6 +680,7 @@ function providerLabel(t: Copy, id: string) {
 }
 
 function modelLabel(t: Copy, provider: string, id: string) {
+  if (id === CHINESE_DECISION_DESKTOP_MODEL) return t('providerChineseDecision')
   const key = provider === 'laya' && Object.hasOwn(LAYA_MODEL_LABELS, id) ? LAYA_MODEL_LABELS[id] : undefined
   return key ? `${t(key)} (${id})` : id
 }
@@ -961,14 +983,14 @@ function modelSelectors(
       : []),
     ...entry.providers.map(({ id }) => ({ id, label: providerLabel(t, id) })),
   ]
+  const legacyChineseRoute = models.some(({ id, aliases }) =>
+    id === CHINESE_DECISION_DESKTOP_MODEL && aliases?.includes(row.model))
+  const selectedModel = legacyChineseRoute ? CHINESE_DECISION_DESKTOP_MODEL : row.model
   const modelOptions = [
-    ...(row.model && !models.some((candidate) => candidate.id === row.model)
-      ? [{ id: row.model, label: describeCandidate(entry, row) ? row.model : `${row.model} · ${t('unavailableModel')}` }]
+    ...(selectedModel && !models.some(({ id }) => id === selectedModel)
+      ? [{ id: selectedModel, label: supported ? selectedModel : `${selectedModel} · ${t('unavailableModel')}` }]
       : []),
-    ...models.map(({ id }) => ({
-      id,
-      label: modelLabel(t, row.provider, id),
-    })),
+    ...models.map(({ id }) => ({ id, label: modelLabel(t, row.provider, id) })),
   ]
   return [
     h(Dropdown, {
@@ -1001,7 +1023,7 @@ function modelSelectors(
       key: 'model',
       id: `${idPrefix}-model`,
       label: t(modelField),
-      value: row.model,
+      value: selectedModel,
       placeholder: t('fallbackChooseModel'),
       options: modelOptions,
       disabled: disabled || !info,
@@ -1104,7 +1126,8 @@ function ProviderSettingsDetail(props: BoundPageProps & { provider: ProviderSett
   const { scope, status } = useConfigScope(ctx, provider.rowId)
   const connectionHeading = useId()
   const view = useCatalog(ctx)
-  const instance = providerComponent(view.catalog?.providerComponents, provider.rowId, `${PACKAGE}/providers/${provider.id}`)
+  const moduleName = provider.id === 'chinese-decision' ? CHINESE_DECISION_DESKTOP_MODULE : `${PACKAGE}/providers/${provider.id}`
+  const instance = providerComponent(view.catalog?.providerComponents, provider.rowId, moduleName)
   const keyRef = view.status === 'ready' ? instance?.keyRef : undefined
   return h('div', { style: settingsPageStyle },
     h('section', { 'aria-labelledby': connectionHeading },
@@ -1144,18 +1167,21 @@ function ProviderSettingsForm(props: {
     }
   }, [ctx, keyRef])
   useEffect(() => {
+    if (keyRef === undefined) return
     void refresh()
     return ctx.remote.$on('credentials/reference-updated', (ref: string) => {
       if (ref === keyRef) void refresh()
     })
   }, [ctx, keyRef, refresh])
   const specs = useMemo(
-    () => provider.accountId
-      ? [endpointSpec, accountIdSpec, timeoutSpec]
-      : [endpointSpec, timeoutSpec],
+    () => [
+      endpointSpec,
+      ...(provider.accountId ? [accountIdSpec] : []),
+      timeoutSpec,
+    ],
     [provider],
   )
-  const secrets = useMemo((): SettingsSecretSpec[] => [{
+  const secrets = useMemo((): SettingsSecretSpec[] => provider.keyHint ? [{
     field: 'apiKey',
     write: async (text) => {
       if (keyRef === undefined) return false
@@ -1163,7 +1189,7 @@ function ProviderSettingsForm(props: {
       await refresh()
       return response.ok
     },
-  }], [ctx, keyRef, refresh])
+  }] : NO_SECRETS, [provider, ctx, keyRef, refresh])
   const { view, actions } = useSettingsForm(props.scope, specs, secrets)
   const disabled = !view.shell.writable
   const accountId = provider.accountId
@@ -1173,7 +1199,7 @@ function ProviderSettingsForm(props: {
     onSave: actions.save,
     onDiscard: actions.discard,
     children: [
-      h(SettingsSecretField, {
+      provider.keyHint && h(SettingsSecretField, {
         key: 'key',
         id: `dsh-system1-${provider.id}-api-key`,
         label: t('key'),
