@@ -22,7 +22,6 @@
         id: chinese-decision
         baseURL: http://127.0.0.1:8787
         timeoutMs: 10000
-        model: chinese-decision-0.8b
     - id: system1-meragpt
       name: dsh-system1/providers/meragpt
       config:

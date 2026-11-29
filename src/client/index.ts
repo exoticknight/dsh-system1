@@ -10,7 +10,7 @@ import {
 } from 'react'
 import type { ChangeEvent, ReactNode } from 'react'
 import type { Context } from '@deepseek-ai/cordis'
-import { CHINESE_DECISION_DEFAULT_BASE_URL, CHINESE_DECISION_DESKTOP_MODULE, CHINESE_DECISION_MODELS } from '../providers/chinese-decision/models.js'
+import { CHINESE_DECISION_AUTO_MODEL, CHINESE_DECISION_DEFAULT_BASE_URL, CHINESE_DECISION_DESKTOP_MODULE } from '../providers/chinese-decision/models.js'
 import { LIQUID_BASE_URL } from '../providers/liquid/models.js'
 import type { OperationCatalogEntry } from '../contracts/operation.js'
 import { projectCatalog, settingsRemote } from '../settings-wire.js'
@@ -153,10 +153,11 @@ const en = {
   layaSummary: 'Configure the Laya endpoint and optional API Key.',
   chineseDecisionSummary: 'Connect a self-hosted Chinese Decision server.',
   chineseDecisionEndpoint: 'Service base URL',
-  chineseDecisionEndpointHint: 'Enter the server URL without /v1/systemone. No API key is required.',
+  chineseDecisionEndpointHint: 'Save the server base URL to detect its running model automatically. No API key is required.',
   chineseDecisionTimeoutHint: 'Milliseconds. Defaults to 10,000; increase it for larger checkpoints or batches.',
-  chineseDecisionCheckpoint: 'Server checkpoint',
-  chineseDecisionCheckpointHint: 'Match the checkpoint your server has loaded. After saving, reselect the model in your decision route if it changed.',
+  chineseDecisionAutoModel: 'Detected model',
+  chineseDecisionPinnedModel: '{model} · Pinned',
+  chineseDecisionModelUndetected: 'No model detected yet. Check that the saved address serves Chinese Decision 0.8B, 2B, or 4B. DSH will retry automatically.',
   liquidSummary: 'Configure Liquid AI and its API Key.',
   liquidEndpoint: 'Liquid AI API base URL',
   liquidEndpointHint: 'Include /decisions in the base URL. The plugin appends /v1/systemone.',
@@ -283,10 +284,11 @@ const zh = {
   layaSummary: '配置 Laya 接口地址和可选 API Key。',
   chineseDecisionSummary: '接入自托管的 Chinese Decision 服务。',
   chineseDecisionEndpoint: '服务根地址',
-  chineseDecisionEndpointHint: '填写服务地址，无需加 /v1/systemone，也无需 API Key。',
+  chineseDecisionEndpointHint: '填写服务根地址并保存，DSH 会自动识别正在运行的模型。无需 API Key。',
   chineseDecisionTimeoutHint: '单位为毫秒，默认 10,000；较大模型或多题请求可以适当加长。',
-  chineseDecisionCheckpoint: '服务端模型',
-  chineseDecisionCheckpointHint: '选择服务实际加载的模型。更改后请到决策路由重新选择模型。',
+  chineseDecisionAutoModel: '自动识别模型',
+  chineseDecisionPinnedModel: '{model} · 固定',
+  chineseDecisionModelUndetected: '尚未识别到模型。请检查已保存的地址是否运行 Chinese Decision 0.8B、2B 或 4B；DSH 会自动重试。',
   liquidSummary: '配置 Liquid AI 服务和 API Key。',
   liquidEndpoint: 'Liquid AI API 根地址',
   liquidEndpointHint: '根地址包含 /decisions；插件会自动拼接 /v1/systemone。',
@@ -791,7 +793,8 @@ function ProviderModelList(props: {
     view.status !== 'ready' && h('p', { role: 'status', style: settingsHintStyle },
       t(view.status === 'loading' ? 'loading' : 'directoryUnavailable')),
     view.status === 'ready' && !models?.size && h('p', { style: settingsHintStyle },
-      t(instanceId ? 'providerModelsUnavailable' : 'providerInstanceUnavailable')),
+      t(!instanceId ? 'providerInstanceUnavailable' : provider.id === 'chinese-decision'
+        ? 'chineseDecisionModelUndetected' : 'providerModelsUnavailable')),
     ...[...models ?? []].map(([id, usage]) => {
       const labels = usage.flatMap(({ entry, positions }) => {
         const operation = operationTitle(ctx, entry)
@@ -986,15 +989,18 @@ function modelSelectors(
       : []),
     ...entry.providers.map(({ id }) => ({ id, label: providerLabel(t, id) })),
   ]
-  const modelOptions = [
-    ...(row.model && !models.some((candidate) => candidate.id === row.model)
-      ? [{ id: row.model, label: describeCandidate(entry, row) ? row.model : `${row.model} · ${t('unavailableModel')}` }]
-      : []),
-    ...models.map(({ id }) => ({
-      id,
-      label: modelLabel(t, row.provider, id),
-    })),
-  ]
+  const detectedOption = (model: typeof models[number]) =>
+    model.aliases?.includes(CHINESE_DECISION_AUTO_MODEL) ? CHINESE_DECISION_AUTO_MODEL : model.id
+  const modelOptions = models.map((model) => ({
+    id: detectedOption(model),
+    label: modelLabel(t, row.provider, model.id),
+  }))
+  if (row.model && !modelOptions.some(({ id }) => id === row.model)) {
+    const pinned = models.some((model) => model.id === row.model && detectedOption(model) !== model.id)
+    const label = row.model === CHINESE_DECISION_AUTO_MODEL ? t('chineseDecisionAutoModel')
+      : pinned ? t('chineseDecisionPinnedModel', { model: row.model }) : row.model
+    modelOptions.unshift({ id: row.model, label: supported ? label : `${label} · ${t('unavailableModel')}` })
+  }
   return [
     h(Dropdown, {
       key: 'provider',
@@ -1007,7 +1013,8 @@ function modelSelectors(
       invalid,
       onChange: (provider: string) => {
         const next = entry.providers.find((candidate) => candidate.id === provider)?.models
-        onChange({ provider, model: next?.kind === 'fixed' ? next.models[0]?.id ?? '' : '' })
+        const first = next?.kind === 'fixed' ? next.models[0] : undefined
+        onChange({ provider, model: first ? detectedOption(first) : '' })
       },
     }),
     info?.models.kind === 'deployment' ? h('input', {
@@ -1176,15 +1183,13 @@ function ProviderSettingsForm(props: {
       if (ref === keyRef) void refresh()
     })
   }, [ctx, keyRef, refresh])
-  const localCheckpoint = provider.id === 'chinese-decision'
   const specs = useMemo(
     () => [
       endpointSpec,
       ...(provider.accountId ? [accountIdSpec] : []),
-      ...(localCheckpoint ? [checkpointSpec] : []),
       timeoutSpec,
     ],
-    [provider, localCheckpoint],
+    [provider],
   )
   const secrets = useMemo((): SettingsSecretSpec[] => provider.keyHint ? [{
     field: 'apiKey',
@@ -1198,7 +1203,6 @@ function ProviderSettingsForm(props: {
   const { view, actions } = useSettingsForm(props.scope, specs, secrets)
   const disabled = !view.shell.writable
   const accountId = provider.accountId
-  const checkpoint = view.fields.model
   return h(SettingsForm, {
     labels: settingsFormLabels(t),
     state: view.shell,
@@ -1245,27 +1249,6 @@ function ProviderSettingsForm(props: {
         onEdit: (text: string) => actions.edit(accountId.path, text),
         onReset: () => actions.resetField(accountId.path),
       }),
-      localCheckpoint && checkpoint && h(SelectField, {
-        key: 'checkpoint',
-        id: `dsh-system1-${provider.id}-checkpoint`,
-        label: t('chineseDecisionCheckpoint'),
-        hint: t('chineseDecisionCheckpointHint'),
-        overridden: checkpoint.overridden,
-        invalid: checkpoint.invalid,
-        invalidLabel: t('required'),
-        disabled,
-        t,
-        onReset: () => actions.resetField('model'),
-      }, h(Dropdown, {
-        id: `dsh-system1-${provider.id}-checkpoint-select`,
-        label: t('chineseDecisionCheckpoint'),
-        value: checkpoint.text,
-        placeholder: t('fallbackChooseModel'),
-        options: CHINESE_DECISION_MODELS.map(({ id }) => ({ id, label: id })),
-        disabled,
-        invalid: checkpoint.invalid,
-        onChange: (id: string) => actions.edit('model', id),
-      })),
       h(SettingsValueField, {
         key: 'timeout',
         id: `dsh-system1-${provider.id}-timeout`,
@@ -1293,13 +1276,6 @@ const endpointSpec: SettingsFieldSpec = {
     const normalized = normalizeEndpoint(text)
     return normalized ? { kind: 'set', value: normalized } : undefined
   },
-}
-
-const checkpointSpec: SettingsFieldSpec = {
-  field: 'model',
-  format: (value) => typeof value === 'string' ? value : CHINESE_DECISION_MODELS[0].id,
-  parse: (value) => CHINESE_DECISION_MODELS.some(({ id }) => id === value)
-    ? { kind: 'set', value } : undefined,
 }
 
 const accountIdSpec: SettingsFieldSpec = {

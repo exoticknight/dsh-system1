@@ -1,3 +1,6 @@
+import { createServer } from 'node:http'
+import { once } from 'node:events'
+import { setTimeout as delay } from 'node:timers/promises'
 import { createRequire } from 'node:module'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
@@ -98,6 +101,21 @@ if (usesBatchExecutor) {
   )
   await ctx.plugin(executor)
 }
+let fixtureModel = 'chinese-decision-2b'
+const fixture = createServer((req, res) => {
+  const model = req.url?.startsWith('/switch/') ? fixtureModel : 'chinese-decision-0.8b'
+  if (req.method === 'GET' && req.url?.endsWith('/health')) {
+    if (model === null) return res.writeHead(503).end()
+    return res.writeHead(200, { 'content-type': 'application/json' })
+      .end(JSON.stringify({ status: 'ok', model }))
+  }
+  if (req.method === 'POST' && req.url?.endsWith('/v1/systemone')) {
+    req.resume()
+    return res.writeHead(200, { 'content-type': 'application/json' })
+      .end(JSON.stringify({ model, answers: { q: { type: 'noul', noul: 0.9 } } }))
+  }
+  res.writeHead(404).end()
+})
 const fiber = await ctx.plugin(Loader, {
   baseUrl,
 })
@@ -108,11 +126,21 @@ try {
   const chineseModels = () => ctx.system1.getCatalog().operations
     .find(({ id }) => id === 'decide').providers
     .find(({ id }) => id === 'chinese-decision')?.models.models.map(({ id }) => id)
+  const waitForModel = async (model, budgetMs = 3_000) => {
+    const expected = model ? [model] : undefined
+    const end = Date.now() + budgetMs
+    while ((chineseModels()?.join() ?? '') !== (expected?.join() ?? '') && Date.now() < end) await delay(30)
+    assert.deepEqual(chineseModels(), expected)
+  }
   assert.equal(chineseModels(), undefined)
+  fixture.listen(0, '127.0.0.1')
+  await once(fixture, 'listening')
+  const fixtureURL = `http://127.0.0.1:${fixture.address().port}`
+  chineseDecision.config = { ...chineseDecision.config, baseURL: `${fixtureURL}/switch`, model: 'chinese-decision-0.8b' }
   chineseDecision.disabled = false
   await ctx.loader.root.update(compose())
   await ctx.loader.await()
-  assert.deepEqual(chineseModels(), ['chinese-decision-0.8b'])
+  await waitForModel('chinese-decision-2b')
   const catalog = ctx.system1Settings.watch(new AbortController().signal)
   try {
     const { value } = await catalog.next()
@@ -150,30 +178,36 @@ try {
   await ctx.plugin(SettingsForms)
   const form = () => ctx.settings.describe().find(({ ns }) => ns === chineseDecision.id)
   const setField = (key, value) => ({ op: 'set', path: [key], value })
-  for (const model of ['chinese-decision-2b', 'chinese-decision-4b']) {
-    await ctx.settings.mutate(chineseDecision.id, [setField('model', model)], form().revision)
-    assert.equal(form().value.model, model)
-    assert.deepEqual(chineseModels(), [model])
-  }
-  await ctx.settings.mutate(chineseDecision.id, [{ op: 'unset', path: ['model'] }], form().revision)
-  assert.equal(form().value.model, 'chinese-decision-0.8b')
-  assert.equal(form().user.model, undefined)
-  assert.deepEqual(chineseModels(), ['chinese-decision-0.8b'])
-  if (chineseDecisionURL) {
-    await ctx.settings.mutate(chineseDecision.id, [
-      setField('baseURL', chineseDecisionURL), setField('timeoutMs', 15_000),
-    ], form().revision)
-    assert.equal(form().value.baseURL, chineseDecisionURL)
-    assert.equal(form().value.timeoutMs, 15_000)
-    const result = await ctx.system1.decide({
-      state: '�ͻ���ȷҪ���˻��ظ��ۿ',
-      questions: { q: { type: 'noul', instructions: '�ͻ��Ƿ�Ҫ���˿' } },
-      model: { provider: 'chinese-decision', model: 'chinese-decision-0.8b' },
-    })
-    assert.deepEqual(result.meta.executed, { provider: 'chinese-decision', model: 'chinese-decision-0.8b' }, JSON.stringify(result))
+  const decideChinese = () => ctx.system1.decide({
+    state: 'The customer requests a refund.',
+    questions: { q: { type: 'noul', instructions: 'Did the customer ask for a refund?' } },
+    model: { provider: 'chinese-decision', model: 'chinese-decision-auto' },
+  })
+  async function assertExecuted(model) {
+    const result = await decideChinese()
+    assert.deepEqual(result.meta.executed, { provider: 'chinese-decision', model }, JSON.stringify(result))
     assert.equal(result.answers.q.status, 'ok', JSON.stringify(result))
-    console.log('Chinese Decision 0.8B returned a valid answer through the installed host.')
   }
+  assert.equal(form().value.model, undefined, 'A legacy manual checkpoint is not editable or used.')
+  await assertExecuted('chinese-decision-2b')
+  fixtureModel = 'chinese-decision-4b'
+  await waitForModel('chinese-decision-4b', 12_000)
+  await assertExecuted('chinese-decision-4b')
+  fixtureModel = null
+  await once(fixture, 'request', { signal: AbortSignal.timeout(12_000) })
+  await delay(100)
+  assert.deepEqual(chineseModels(), ['chinese-decision-4b'], 'One transient health failure must not retire the live model.')
+  fixtureModel = 'unknown-checkpoint'
+  await waitForModel(undefined, 12_000)
+  const baseURL = chineseDecisionURL ?? fixtureURL
+  await ctx.settings.mutate(chineseDecision.id, [
+    setField('baseURL', baseURL), setField('timeoutMs', 15_000),
+  ], form().revision)
+  assert.equal(form().value.baseURL, baseURL)
+  assert.equal(form().value.timeoutMs, 15_000)
+  await waitForModel('chinese-decision-0.8b')
+  await assertExecuted('chinese-decision-0.8b')
+  if (chineseDecisionURL) console.log('Detected and executed a real Chinese Decision 0.8B server through the installed host.')
   const cancelled = await ctx.system1.decide({
     state: 'fixture',
     questions: { q: { type: 'noul', instructions: 'yes?' } },
@@ -292,4 +326,5 @@ try {
   assert.deepEqual(ctx.tools.schemas(), [])
 } finally {
   await fiber.dispose()
+  if (fixture.listening) await new Promise((resolve) => fixture.close(resolve))
 }

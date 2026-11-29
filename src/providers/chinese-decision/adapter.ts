@@ -32,8 +32,12 @@ export interface ChineseDecisionOptions {
 }
 
 export function createChineseDecisionProvider(options: ChineseDecisionOptions = {}) {
+  return createChineseDecisionImplementation(options)
+}
+
+export function createChineseDecisionImplementation(options: ChineseDecisionOptions, aliases?: readonly string[]) {
   const model = options.model ?? CHINESE_DECISION_MODELS[0].id
-  const models = [{ id: model }]
+  const models = [{ id: model, ...(aliases ? { aliases } : {}) }]
   return createSystemOneDecisionImplementation(models, {
     providerName: PROVIDER_NAME,
     defaultBaseURL: options.baseURL ?? CHINESE_DECISION_DEFAULT_BASE_URL,
@@ -48,7 +52,9 @@ export function createChineseDecisionProvider(options: ChineseDecisionOptions = 
       if (executed !== model)
         throw new System1ProviderError({
           code: 'invalid_response',
-          message: `${PROVIDER_NAME} did not report the configured checkpoint (${model}). Check the server model and the provider settings.`,
+          message: aliases?.length
+            ? `${PROVIDER_NAME} did not report the last detected checkpoint (${model}). Wait for the model list to refresh.`
+            : `${PROVIDER_NAME} did not report the configured checkpoint (${model}). Check the server model and the provider settings.`,
         })
       return executed
     },
