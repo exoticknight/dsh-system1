@@ -54,7 +54,7 @@ if (result.answers.topic.status === 'ok') {
 - **Images**: PNG, JPEG, or WebP. Nace Max, meraGPT, and Liquid allow up to eight images; TypeSafe and Cloudflare allow up to four. TypeSafe accepts PNG and JPEG. A `box` question requires at least one image and a model that supports that primitive.
 - **Audio**: WAV (`audio/wav`) or MP3 (`audio/mpeg`). Check the model’s Audio tag and its format limits.
 - **Video**: MP4 (`video/mp4`) or WebM (`video/webm`). Check the model’s Video tag; some accept only MP4. Cloudflare shares a 16 MiB decoded budget across audio and video and treats images separately.
-- **PDF**: `documents: [{ mediaType: "application/pdf", data }]`, requires a provider that declares PDF input support.
+- **PDF**: `documents: [{ mediaType: "application/pdf", data }]`, for example with [Gemini Decision 1](providers.en.md#google-gemini).
 
 Providers preflight attachment format, count, and byte limits. The fallback chain skips models that cannot accept the required attachments. Set `longContext: true` to request the 262k-token extended context on TypeSafe Jev.
 

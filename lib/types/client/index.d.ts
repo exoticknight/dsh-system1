@@ -9,6 +9,9 @@ declare const en: {
     providerLiquid: string;
     providerNace: string;
     providerCloudflare: string;
+    providerGemini: string;
+    geminiSummary: string;
+    geminiPrivacy: string;
     providerOllama: string;
     providerLlamaCpp: string;
     providerOmAI: string;

@@ -47,6 +47,12 @@
         apiKeyEnv: CLOUDFLARE_API_TOKEN
         accountId: ''
         baseURL: https://api.cloudflare.com/client/v4
+    - id: system1-gemini
+      name: dsh-system1/providers/gemini
+      disabled: true
+      config:
+        id: gemini
+        apiKeyEnv: GEMINI_API_KEY
     - id: system1-ollama
       name: dsh-system1/providers/ollama
       disabled: true

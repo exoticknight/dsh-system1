@@ -23,6 +23,7 @@
 | `meragpt` | 托管 API | `MERAGPT_API_KEY` | `MERAGPT_MODEL`，默认 `decider-1`；`MERAGPT_BASE_URL` |
 | `liquid` | 托管 API | `LIQUID_API_KEY` | `LIQUID_MODEL`，默认 `d1.2`；`LIQUID_BASE_URL` |
 | `cloudflare` | 托管 API | `CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID` | `CLOUDFLARE_MODEL`，默认 `clef-flash` |
+| `gemini` | 托管 API | `GEMINI_API_KEY` | — |
 | `laya` | 本地服务 | Python；首次运行自动准备 | `LAYA_BASE_URL`、`LAYA_MODEL`（默认 `auto`）、`LAYA_TIMEOUT_MS`、`LAYA_API_KEY` |
 | `clef-local` | 本地服务 | Python、Git LFS；首次运行自动准备 | `CLEF_LOCAL_PORT`（默认 `8765`）、`CLEF_DEVICE` |
 
@@ -30,7 +31,7 @@
 
 - `noul`、`choice`、`score` 三道题均为 `ok`，概率在 [0, 1] 内，分布之和为 1；
 - 服务报告实际执行的 provider 与模型；
-- 预取消返回 `cancelled`，未知模型在网络调用前返回 `unsupported`，1 ms 预算返回 `timeout`。`clef-local` 跳过超时检查以免留下长时间运行的 CPU 推理；`nace`、`meragpt` 和 `liquid` 跳过此检查，避免额外发送计费请求。
+- 预取消返回 `cancelled`，未知模型在网络调用前返回 `unsupported`，1 ms 预算返回 `timeout`。`clef-local` 跳过超时检查以免留下长时间运行的 CPU 推理；`gemini`、`nace`、`meragpt` 和 `liquid` 跳过此检查，避免额外使用额度。
 
 本地服务还会检查 `/health`：`laya` 要求实际模型是服务已加载的 checkpoint，并输出 revision 与设备；`clef-local` 要求固定的权重 revision 并输出量化信息。
 
@@ -40,7 +41,13 @@
 
 只有在真实端点用有效凭据验证对应模型、三种决策原语以及准备对外标注的每种输入后，才加入正式组件和支持文档。模拟响应、能保存设置或 HTTP 200 都不能替代这一步。验收记录应带实际执行的模型、已测输入和日期。
 
-Gemini、火山方舟、Microsoft Foundry、OpenAI Decisions、Baseten、HeyGen，以及 OpenRouter 的蚂蚁 LingDT 和 Liquid d1.3-ultra，目前只保留适配器和开发测试。Gemini 可以先在本地 `.env.local` 配置 `GEMINI_API_KEY`，确认可使用项目额度后运行 `pnpm build` 和 `pnpm probe gemini`；这只发送一条含三种原语的合成**文本**请求，图片、音频、视频、PDF 仍须单独实测。
+火山方舟、Microsoft Foundry、OpenAI Decisions、Baseten、HeyGen，以及 OpenRouter 的蚂蚁 LingDT 和 Liquid d1.3-ultra 仍是候选。
+
+## Gemini 真实探针
+
+2026-12-09 通过 Google Decisions API 实测 `gemini-decision-1`：9 次请求均返回 `noul`、`choice`、`score` 和完整分布。纯文本判断退款分流，媒体请求不携带提示答案的文本：图片识别红色，音频识别说出的「斑马」，视频识别从绿到蓝的顺序，PDF 识别 21 天退款期限。验证格式为 PNG/JPEG/WebP、WAV/MP3、MP4/WebM、PDF。共报告 6,419 个输入 token 和 0 个输出 token。
+
+在本地 `.env.local` 配置 `GEMINI_API_KEY` 并确认可使用项目额度。运行 `pnpm build` 和 `pnpm probe gemini` 发送一条合成文本请求。媒体探针用 `node scripts/probe/gemini-media.mjs <合成素材目录> [png jpeg webp wav mp3 mp4 webm pdf]`，每种格式各发一条请求。素材名：纯红 `red.png`、`red.jpg`、`red.webp`；朗读 “The animal I saw was a zebra.” 的 `zebra.wav`、`zebra.mp3`；绿屏接蓝屏的 `transition.mp4`、`transition.webm`；写有 “The refund window is 21 days.” 的 `refund.pdf`。
 
 ## Nace 凭据与真实探针
 

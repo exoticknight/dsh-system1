@@ -7,6 +7,7 @@ export const bundledProviderModules = {
   liquid: 'dsh-system1/providers/liquid',
   nace: 'dsh-system1/providers/nace',
   cloudflare: 'dsh-system1/providers/cloudflare',
+  gemini: 'dsh-system1/providers/gemini',
   ollama: 'dsh-system1/providers/ollama',
   'llama-cpp': 'dsh-system1/providers/llama-cpp',
   omai: 'dsh-system1/providers/omai',

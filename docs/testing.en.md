@@ -23,6 +23,7 @@ Probes load the built `lib/`, so run `pnpm build` first, then `pnpm probe <targe
 | `meragpt` | Hosted API | `MERAGPT_API_KEY` | `MERAGPT_MODEL`, default `decider-1`; `MERAGPT_BASE_URL` |
 | `liquid` | Hosted API | `LIQUID_API_KEY` | `LIQUID_MODEL`, default `d1.2`; `LIQUID_BASE_URL` |
 | `cloudflare` | Hosted API | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | `CLOUDFLARE_MODEL`, default `clef-flash` |
+| `gemini` | Hosted API | `GEMINI_API_KEY` | — |
 | `laya` | Local service | Python; prepared automatically on first run | `LAYA_BASE_URL`, `LAYA_MODEL` (default `auto`), `LAYA_TIMEOUT_MS`, `LAYA_API_KEY` |
 | `clef-local` | Local service | Python and Git LFS; prepared automatically on first run | `CLEF_LOCAL_PORT` (default `8765`), `CLEF_DEVICE` |
 
@@ -30,7 +31,7 @@ Every probe checks that:
 
 - the `noul`, `choice`, and `score` questions are all `ok`, with probabilities in [0, 1] and distributions summing to 1;
 - the service reports the provider and model that actually ran;
-- a pre-cancelled call returns `cancelled`, an unknown model returns `unsupported` before network I/O, and a 1 ms budget returns `timeout`. `clef-local` skips the timeout check to avoid leaving long CPU inference running; `nace`, `meragpt`, and `liquid` skip it to avoid an extra metered inference.
+- a pre-cancelled call returns `cancelled`, an unknown model returns `unsupported` before network I/O, and a 1 ms budget returns `timeout`. `clef-local` skips the timeout check to avoid leaving long CPU inference running; `gemini`, `nace`, `meragpt`, and `liquid` skip it to avoid an extra metered inference.
 
 Local targets also check `/health`. `laya` requires the executed model to be a checkpoint loaded by the service and reports its revision and device; `clef-local` requires the pinned weight revision and reports quantization details.
 
@@ -40,7 +41,13 @@ Exit codes: `0` verified, `1` the result failed the contract or the call failed,
 
 List a model as supported only after testing its real endpoint with valid credentials, all three decision primitives, and every advertised input type. Fixture responses, successful settings saves, and an HTTP 200 are not substitutes. Record the executed model, input types, and test date.
 
-Gemini, Volcengine Ark, Microsoft Foundry, OpenAI Decisions, Baseten, HeyGen, and OpenRouter's Ant Digital LingDT and Liquid d1.3-ultra are adapter candidates. For the first Gemini check, set `GEMINI_API_KEY` in your local `.env.local`, confirm project quota can be used, then run `pnpm build` and `pnpm probe gemini`. It sends one synthetic text request covering all three primitives. Image, audio, video, and PDF still need separate live checks.
+Volcengine Ark, Microsoft Foundry, OpenAI Decisions, Baseten, HeyGen, and OpenRouter's Ant Digital LingDT and Liquid d1.3-ultra remain candidates.
+
+## Gemini live probe
+
+On 2026-12-09, all nine Google Decisions API requests for `gemini-decision-1` returned `noul`, `choice`, and `score` with complete distributions. The text check routed a refund inquiry. Media-only requests identified red in PNG/JPEG/WebP images, “zebra” in WAV/MP3 speech, a green-to-blue transition in MP4/WebM, and a 21-day refund window in PDF. Google reported 6,419 input tokens and zero output tokens.
+
+Set `GEMINI_API_KEY` in your local `.env.local` and confirm project quota can be used. Run `pnpm build` and `pnpm probe gemini` for one synthetic text request. Run `node scripts/probe/gemini-media.mjs <synthetic-fixture-directory> [png jpeg webp wav mp3 mp4 webm pdf]` for one request per selected format. Name the red images `red.png`, `red.jpg`, and `red.webp`; the recording of “The animal I saw was a zebra.” `zebra.wav` and `zebra.mp3`; the green-to-blue clips `transition.mp4` and `transition.webm`; and the PDF containing “The refund window is 21 days.” `refund.pdf`.
 
 ## Nace credentials and live probe
 

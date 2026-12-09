@@ -74,7 +74,7 @@ import example, { countWords } from './operation.js'
 const ctx=new Context()
 const service=await ctx.plugin(Service,{defaultModel:{provider:'test',model:'fixture'}})
 const publicBundle=readFileSync(new URL('../cordis.patch.yml',import.meta.resolve('dsh-system1')),'utf8')
-for (const id of ['gemini','volcengine','microsoft','openai','baseten','heygen','openrouter']) {
+for (const id of ['volcengine','microsoft','openai','baseten','heygen','openrouter']) {
   assert.ok(!publicBundle.includes('id: system1-'+id), 'Pending provider is bundled: '+id)
   if(id!=='openrouter') assert.throws(
     ()=>import.meta.resolve('dsh-system1/providers/'+id),
@@ -82,6 +82,7 @@ for (const id of ['gemini','volcengine','microsoft','openai','baseten','heygen',
   )
 }
 const newProviders: Record<string, string> = {
+  gemini: 'gemini-decision-1',
   ollama: 'tev1:0.8b', 'llama-cpp': 'd1-2b-gguf', omai: 'vlx-decide-1.0-2b',
   hindsight: 'hs-decide-1-flash', 'local-systemone': 'compatible',
 }
@@ -94,6 +95,8 @@ for (const [providerId, model] of Object.entries(newProviders)) {
   assert.ok(manifest, 'Missing provider '+providerId)
   if (manifest.kind==='fixed')
     assert.ok(manifest.models.some(({id})=>id===model), 'Missing model '+model)
+  if (providerId==='gemini' && manifest.kind==='fixed')
+    assert.deepEqual(manifest.models.find(({id})=>id===model)?.inputs,['text','image','audio','video','document'])
   for(const locale of ['en','zh']) {
     const meta=JSON.parse(readFileSync(new URL(import.meta.resolve(prefix+'/locale/'+locale+'.json')),'utf8'))
     assert.ok(meta.meta.title && meta.meta.description, 'Missing locale for '+providerId)

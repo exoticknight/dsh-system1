@@ -158,6 +158,14 @@ See [testing and live model validation](testing.en.md#cloudflare-credentials) fo
 
 Enable a provider under **Components**, save its credentials or connection settings, then select a model in **Operations → Decision**. Model tags show deployment and supported inputs. The additional components start disabled; enabling one does not change saved routes.
 
+### Google Gemini
+
+Enable **Gemini Decision 1** under **Components**, save your AI Studio API key in **Connection settings**, then select `gemini-decision-1` under **Operations → Decision**. Standalone hosts can set `GEMINI_API_KEY`. Google's [Decisions API](https://aistudio.google.com/docs/decisions-api) serves `noul`, `choice`, and `score`.
+
+Live-tested inputs: text, PNG/JPEG/WebP, WAV/MP3, MP4/WebM, and PDF. Pass a PDF as `documents: [{ mediaType: 'application/pdf', data }]`, with Base64 `data`. See the [live probe results](testing.en.md#gemini-live-probe).
+
+Requests go to Google. On the free tier, send only synthetic content or material you are allowed to share. If Gemini blocks the shared input under its content policy, DSH does not forward that input to a fallback.
+
 ### Self-hosted runtimes
 
 Start a service you manage first, then enable its component and choose the matching model preset. The plugin does not download models. The preset timeout is 60 seconds. Use the server root without `/v1/systemone` when changing the port. Mount servers with distinct instance IDs to use them together.

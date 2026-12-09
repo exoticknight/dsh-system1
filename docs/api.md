@@ -51,7 +51,7 @@ if (result.answers.topic.status === 'ok') {
 - **图片**：PNG、JPEG 或 WebP。Nace 的两款 Max、meraGPT 和 Liquid 各最多 8 张；TypeSafe 和 Cloudflare 各最多 4 张，TypeSafe 只接受 PNG、JPEG。`box` 需要至少一张图片，并且所选模型必须支持该题型。
 - **音频**：WAV（`audio/wav`）或 MP3（`audio/mpeg`），在模型旁查看「音频」标签及其具体格式限制。
 - **视频**：MP4（`video/mp4`）或 WebM（`video/webm`），查看模型的「视频」标签；有些模型只接收 MP4。Cloudflare 的音频和视频共享解码后 16 MiB 预算，图片预算独立。
-- **PDF**：`documents: [{ mediaType: "application/pdf", data }]`，需选择声明 PDF 输入能力的服务。
+- **PDF**：`documents: [{ mediaType: "application/pdf", data }]`，例如使用 [Gemini Decision 1](providers.md#google-gemini)。
 
 Provider 会按模型预检附件格式、数量和字节数。兜底链会跳过不支持所需附件的模型。对 TypeSafe Jev 设置 `longContext: true` 可申请 262k-token 扩展上下文。
 

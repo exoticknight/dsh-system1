@@ -158,6 +158,14 @@ ctx.effect(() => ctx.system1.registerImplementation(decideOperation, 'cloudflare
 
 在 **组件** 中启用所需服务，保存其凭据或连接设置，再从 **操作 → 决策** 选模型。模型旁的标签显示部署方式和可接收的输入；同一服务的不同模型可以有不同标签。新增组件默认关闭，启用组件不会改动现有主模型和备用顺序。
 
+### Google Gemini
+
+在 **组件** 中启用 **Gemini Decision 1**，到 **连接设置** 保存 AI Studio API Key，再在 **操作 → 决策** 选择 `gemini-decision-1`。独立宿主可使用 `GEMINI_API_KEY`。该模型通过 Google 的[决策 API](https://aistudio.google.com/docs/decisions-api)提供 `noul`、`choice`、`score`。
+
+已真实验证的输入：文本、PNG/JPEG/WebP、WAV/MP3、MP4/WebM 和 PDF。PDF 使用 `documents: [{ mediaType: 'application/pdf', data }]`，其中 `data` 为 Base64。见[验收记录](testing.md#gemini-真实探针)。
+
+请求会发送给 Google。免费层只提交合成素材或明确允许外发的内容。Gemini 因内容政策拦截整份输入时，DSH 不会把它转发给备用服务。
+
 ### 自托管运行时
 
 先自行启动服务，再启用对应组件并选择与服务一致的模型预设。模型不会随插件下载。预设缺省超时 60 秒；如果使用不同本地端口，修改服务根地址，省略 `/v1/systemone`。多个服务可用不同实例 ID 同时挂载。
