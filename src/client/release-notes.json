@@ -6,35 +6,25 @@
       "zh": [
         {
           "kind": "fixed",
-          "title": "适配 DSH RC 与 Alpha",
-          "description": "已在 DSH 0.2.2-rc.5 和 0.2.3-alpha.4 验证 Web 设置与 Agent 工具。升级会保留已保存的主模型和备用路由。"
+          "title": "在新版 DSH 中查看和保存模型设置",
+          "description": "在 DSH 0.2.2-rc.5 和 0.2.3-alpha.4 中，System One 设置页能加载模型列表并保存主模型和备用路由。已有配置无需重设，Agent 也能继续调用 System One。"
         },
         {
           "kind": "improved",
-          "title": "更新 Nace 零留存说明",
-          "description": "Nace 官方 Locate / Box 端点支持零留存账号。遇到 403 时请检查推理权限；System One 会停止兜底，不会把原材料交给备用服务。"
-        },
-        {
-          "kind": "improved",
-          "title": "更新 Laya 本地探针",
-          "description": "本地探针固定到 Laya 0.5.13，已验证 CPU 上的中文判断、分类和评分。"
+          "title": "用 Nace 零留存账号定位证据",
+          "description": "零留存账号可以使用 Nace 官方服务查找原文片段和图片区域。如果收到 403，System One 会提示检查推理权限，并停止此次定位，不把材料交给备用服务。"
         }
       ],
       "en": [
         {
           "kind": "fixed",
-          "title": "Support DSH RC and Alpha hosts",
-          "description": "Web settings and agent tools work on DSH 0.2.2-rc.5 and 0.2.3-alpha.4. Upgrading keeps your saved primary and fallback routes."
+          "title": "View and save model settings in newer DSH versions",
+          "description": "On DSH 0.2.2-rc.5 and 0.2.3-alpha.4, System One can load the model list and save your primary and fallback routes. Your existing routes stay in place, and agents can still call System One."
         },
         {
           "kind": "improved",
-          "title": "Update Nace Zero retention guidance",
-          "description": "Nace’s official Locate and Box endpoints support Zero-retention accounts. If you receive a 403, check inference access. System One stops the route without sending the source to a fallback."
-        },
-        {
-          "kind": "improved",
-          "title": "Refresh the local Laya probe",
-          "description": "The local probe now pins Laya 0.5.13, verified on CPU for Chinese yes/no, classification, and scoring tasks."
+          "title": "Locate evidence with a Nace Zero-retention account",
+          "description": "Use Nace’s official service to find text passages or image regions with a Zero-retention account. On a 403, System One prompts you to check inference access and stops without forwarding the source to a fallback."
         }
       ]
     }
