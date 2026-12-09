@@ -6,35 +6,35 @@
       "zh": [
         {
           "kind": "fixed",
-          "title": "新版 DSH 也能正常使用 System One",
-          "description": "更新 DSH 后，你可以照常选模型、保存设置，Agent 也能继续使用 System One。原来的配置不用重设。"
+          "title": "新版 DSH 支持",
+          "description": "兼容 DSH 0.2.2-rc.5 和 0.2.3-alpha.4，支持 Web 模型设置和 Agent 工具调用。"
         },
         {
           "kind": "improved",
-          "title": "Nace 零留存账号可以定位证据",
-          "description": "可以用 Nace 查找原文片段和图片区域。如果 Nace 拒绝请求，System One 会停下来，不把材料转交给其他服务。"
+          "title": "Nace 零留存定位",
+          "description": "零留存账号可使用 Locate 和 Box，查找原文片段和图片区域。"
         },
         {
           "kind": "improved",
-          "title": "新版 Laya 已通过本地中文验证",
-          "description": "我们用新版 Laya 测过了中文判断、分类和评分。已经在用 Laya 的话，现有设置不用改。"
+          "title": "Laya 0.5.13 本地兼容",
+          "description": "支持在 CPU 上进行中文判断、分类和评分。"
         }
       ],
       "en": [
         {
           "kind": "fixed",
-          "title": "Keep using System One on newer DSH versions",
-          "description": "After updating DSH, you can still choose models, save settings, and use System One from your agent. Your existing setup stays in place."
+          "title": "Support for newer DSH versions",
+          "description": "Compatible with DSH 0.2.2-rc.5 and 0.2.3-alpha.4, including Web model settings and agent tool calls."
         },
         {
           "kind": "improved",
-          "title": "Find evidence with a Nace Zero-retention account",
-          "description": "Use Nace to find passages in text or regions in an image. If Nace refuses the request, System One stops without sending your material to another service."
+          "title": "Nace Locate and Box for Zero-retention accounts",
+          "description": "Use Locate and Box to find passages in text and regions in images."
         },
         {
           "kind": "improved",
-          "title": "Newer Laya release checked for local Chinese tasks",
-          "description": "We tested the newer Laya release on Chinese yes/no questions, classification, and scoring. If you already use Laya, you can keep your existing setup."
+          "title": "Local compatibility with Laya 0.5.13",
+          "description": "Run Chinese yes/no, classification, and scoring tasks on CPU."
         }
       ]
     }
