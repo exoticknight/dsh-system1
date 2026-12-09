@@ -61,7 +61,7 @@ The bundled patch mounts the service and built-in providers. In **System One** s
 
 Decision defaults to TypeSafe `jev-latest`; unconfigured Locate starts off. Each attempt uses the request's `timeoutMs` when supplied, then the provider's configured timeout or its own default: 800 ms for TypeSafe, Laya, and Cloudflare; 10,000 ms for meraGPT, Liquid AI, and Chinese Decision; 60,000 ms for Nace. Each fallback gets the full budget, so total request time can grow with the chain length. For connection and credential details, see [provider setup](docs/providers.en.md).
 
-The Web settings page and agent tool have been verified on DSH `0.2.3-alpha.2`. To run that host from npm, use Node.js 24.22.3 or later in the 24.x series, or 26.13.1 or later in the 26.x series. See [DSH runtime requirements](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.3-alpha.2/docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/guide.md).
+The Web settings page and agent tool have been verified on DSH `0.2.2-rc.5` and `0.2.3-alpha.4`. To run the alpha host from npm, use Node.js 24.22.3 or later in the 24.x series, or 26.13.1 or later in the 26.x series. See [DSH runtime requirements](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.3-alpha.4/docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/guide.md).
 
 ## Update notices
 

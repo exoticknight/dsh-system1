@@ -77,7 +77,7 @@ pnpm build
 pnpm probe:host <绝对路径到测试宿主/node_modules/@deepseek-ai/dsh/package.json>
 ```
 
-它通过实际 Loader 加载 `cordis.patch.yml`，验证所有内置 provider 注册、`system1_decide` 工具在宿主真实工具注册表中注册和调用、各组件在插件页显示的中英文标题和描述、预取消和卸载，不调用模型。测试 DSH `0.2.3-alpha.2` 时，请使用 Node.js 24.22.3 或以上的 24.x，或 26.13.1 或以上的 26.x。仓库内安装测试宿主时使用 pnpm 的 `--ignore-workspace`：
+它通过实际 Loader 加载 `cordis.patch.yml`，验证所有内置 provider 注册、`system1_decide` 工具在宿主真实工具注册表中启停和调用、各组件在插件页显示的中英文标题和描述、预取消和卸载，不调用模型。测试 DSH `0.2.3-alpha.4` 时，请使用 Node.js 24.22.3 或以上的 24.x，或 26.13.1 或以上的 26.x。仓库内安装测试宿主时使用 pnpm 的 `--ignore-workspace`：
 
 ```powershell
 New-Item -ItemType Directory -Force .scratch/local-providers/host | Out-Null
@@ -85,8 +85,10 @@ if (-not (Test-Path .scratch/local-providers/host/package.json)) {
   '{"name":"dsh-system1-host-probe","private":true,"version":"0.0.0"}' |
     Set-Content -Encoding utf8 .scratch/local-providers/host/package.json
 }
-pnpm --dir .scratch/local-providers/host add --ignore-workspace --save-exact @deepseek-ai/dsh@0.2.3-alpha.2
+pnpm --dir .scratch/local-providers/host add --ignore-workspace --save-exact @deepseek-ai/dsh@0.2.3-alpha.4
 ```
+
+要测试安装后的 System One 包，在探针命令后追加 `--bundle=<已安装的 dsh-system1/package.json 路径>`。宿主和插件应使用同一套 Cordis、credentials 和 Typert 版本。
 
 pnpm 可能报告 `ERR_PNPM_IGNORED_BUILDS`。Loader 探针不依赖被跳过的原生构建脚本，应检查包是否已安装后单独运行探针。
 
@@ -119,7 +121,7 @@ pnpm 可能报告 `ERR_PNPM_IGNORED_BUILDS`。Loader 探针不依赖被跳过的
 
 ### Laya
 
-[官方服务](https://github.com/NandhaKishorM/laya)直接实现 `/v1/systemone`。固定依赖为 `laya[serve]==0.5.6` 与 `torch==2.14.1+cpu`，已在 Python 3.13 上通过本地探针验证。服务以 CPU 启动（`LAYA_DEVICE` 可改），预加载 `multilingual`；官方服务首次启动时自行下载 checkpoint。探针使用中文样例，`auto` 路由到该 checkpoint；其他模型可能被懒加载。
+[官方服务](https://github.com/NandhaKishorM/laya)直接实现 `/v1/systemone`。固定依赖为 `laya[serve]==0.5.13` 与 `torch==2.14.1+cpu`，已在 Python 3.13 上通过本地探针验证。服务以 CPU 启动（`LAYA_DEVICE` 可改），预加载 `multilingual`；官方服务首次启动时自行下载 checkpoint。探针使用中文样例，`auto` 路由到该 checkpoint；其他模型可能被懒加载。
 
 Laya 响应顶层的 `model` 是服务名 `laya-rl-agent`，插件优先使用 `routing.model` 作为实际执行模型。
 

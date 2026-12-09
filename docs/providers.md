@@ -28,7 +28,7 @@ provider 模型目录与能力由本项目显式维护，不会在运行时自�
 
 启动、复测与验证边界见[测试与真实模型验证](testing.md)。
 
-Laya 提供[官方本地 HTTP 服务](https://github.com/NandhaKishorM/laya)，可直接接入本插件的 `/v1/systemone` 传输。Laya 0.5.6 已通过 CPU 上的中文多语言探针。Cloudflare 发布了 [Clef-flash 权重和决策推理代码](https://huggingface.co/Cloudflare/clef-flash)；本地运行需要同时加载 backbone 和 joint schema head，普通聊天模型服务不能替代该决策接口。仓库提供的本地包装复刻 Workers AI REST 路径，同一个 `cloudflare` provider 将 `baseURL` 指向本地即可使用；本地 Clef 推理与 Cloudflare Workers AI 云端接口需要分别验证。
+Laya 提供[官方本地 HTTP 服务](https://github.com/NandhaKishorM/laya)，可直接接入本插件的 `/v1/systemone` 传输。Laya 0.5.13 已通过 CPU 上的中文多语言探针。Cloudflare 发布了 [Clef-flash 权重和决策推理代码](https://huggingface.co/Cloudflare/clef-flash)；本地运行需要同时加载 backbone 和 joint schema head，普通聊天模型服务不能替代该决策接口。仓库提供的本地包装复刻 Workers AI REST 路径，同一个 `cloudflare` provider 将 `baseURL` 指向本地即可使用；本地 Clef 推理与 Cloudflare Workers AI 云端接口需要分别验证。
 
 TypeSafe 的[公开部署说明](https://docs.typesafe.ai/introduction/quickstart)目前提供托管 API；[模型文档](https://docs.typesafe.ai/models)未提供可据此部署的 Jev 本地发行版。本项目通过真实托管调用验证 TypeSafe，不将本地协议模拟计作 Jev 本地推理。
 
@@ -92,7 +92,7 @@ const result = await ctx.system1.decide({
 
 ### 文本与图片定位
 
-同一连接也可用于[定位](locate.md)：`drex-max-locate` 查找文本片段（原文最多 28,000 个 Unicode 码点）；`drex-max-box` 查找一张 PNG、JPEG 或 WebP 上的区域（内联 data URL 最多 4,000,000 字符）。两者都将去掉首尾空白后的指令限制在 4,000 个码点；编码输入的 32,768-token 预算由 Nace 执行。定位专用端点不会上传临时文件，能否调用取决于部署和账号。账号启用 Zero retention 或缺少推理权限时，端点返回 `403`；收到该状态后会立即停止兜底。见 [Nace Locate 与 Box 指南](https://console.nace.ai/docs/drex/guides/locate-and-box)。
+同一连接也可用于[定位](locate.md)：`drex-max-locate` 查找文本片段（原文最多 28,000 个 Unicode 码点）；`drex-max-box` 查找一张 PNG、JPEG 或 WebP 上的区域（内联 data URL 最多 4,000,000 字符）。两者都将去掉首尾空白后的指令限制在 4,000 个码点；编码输入的 32,768-token 预算由 Nace 执行。定位专用端点不会上传临时文件。Nace 官方端点支持零留存（Zero retention）账号，不记录或存储指令、原文或图片。OAuth 访问令牌缺少 `inference` 权限时返回 `403`；部署未启用该操作时返回 `503`。收到 `403` 后会立即停止兜底。见 [Nace Locate 与 Box 指南](https://console.nace.ai/docs/drex/guides/locate-and-box)。
 
 ## meraGPT Decider 1.1
 

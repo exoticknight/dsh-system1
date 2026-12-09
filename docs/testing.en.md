@@ -77,7 +77,7 @@ pnpm build
 pnpm probe:host <absolute-path-to-test-host/node_modules/@deepseek-ai/dsh/package.json>
 ```
 
-It loads `cordis.patch.yml` through the real Loader and checks all built-in provider registrations, registration and a call of `system1_decide` in the host's real tool registry, the English and Chinese titles and descriptions each component shows on the Plugins page, pre-cancellation, and unload without calling a model. For DSH `0.2.3-alpha.2`, use Node.js 24.22.3 or later in the 24.x series, or 26.13.1 or later in the 26.x series. When installing the test host inside the repository, use pnpm's `--ignore-workspace`:
+It loads `cordis.patch.yml` through the real Loader and checks all built-in provider registrations, enabling, disabling, and calling `system1_decide` in the host's real tool registry, the English and Chinese titles and descriptions each component shows on the Plugins page, pre-cancellation, and unload without calling a model. For DSH `0.2.3-alpha.4`, use Node.js 24.22.3 or later in the 24.x series, or 26.13.1 or later in the 26.x series. When installing the test host inside the repository, use pnpm's `--ignore-workspace`:
 
 ```powershell
 New-Item -ItemType Directory -Force .scratch/local-providers/host | Out-Null
@@ -85,8 +85,10 @@ if (-not (Test-Path .scratch/local-providers/host/package.json)) {
   '{"name":"dsh-system1-host-probe","private":true,"version":"0.0.0"}' |
     Set-Content -Encoding utf8 .scratch/local-providers/host/package.json
 }
-pnpm --dir .scratch/local-providers/host add --ignore-workspace --save-exact @deepseek-ai/dsh@0.2.3-alpha.2
+pnpm --dir .scratch/local-providers/host add --ignore-workspace --save-exact @deepseek-ai/dsh@0.2.3-alpha.4
 ```
+
+To test an installed System One package, append `--bundle=<path to installed dsh-system1/package.json>` to the probe command. Use matching Cordis, credentials, and Typert versions in the host and plugin.
 
 pnpm may report `ERR_PNPM_IGNORED_BUILDS`. The Loader probe does not depend on the skipped native build scripts; confirm the packages are installed and run the probe separately.
 
@@ -119,7 +121,7 @@ Everything lives in the Git-ignored `.scratch/local-providers/<laya|cloudflare>/
 
 ### Laya
 
-The [official service](https://github.com/NandhaKishorM/laya) implements `/v1/systemone` directly. Pinned dependencies are `laya[serve]==0.5.6` and `torch==2.14.1+cpu`, verified with a local probe on Python 3.13. The service runs on CPU (override with `LAYA_DEVICE`) and preloads `multilingual`; the official service downloads its checkpoint on first start. The probe uses a Chinese sample, so `auto` routes to that checkpoint; other models may load lazily.
+The [official service](https://github.com/NandhaKishorM/laya) implements `/v1/systemone` directly. Pinned dependencies are `laya[serve]==0.5.13` and `torch==2.14.1+cpu`, verified with a local probe on Python 3.13. The service runs on CPU (override with `LAYA_DEVICE`) and preloads `multilingual`; the official service downloads its checkpoint on first start. The probe uses a Chinese sample, so `auto` routes to that checkpoint; other models may load lazily.
 
 The top-level `model` in a Laya response is the service name `laya-rl-agent`; the plugin prefers `routing.model` as the executed model.
 
