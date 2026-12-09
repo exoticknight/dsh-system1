@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Self-hosted System One",
+    "description": "Connects to a local or explicitly trusted System One decision server."
+  }
+}
