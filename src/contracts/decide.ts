@@ -16,6 +16,7 @@ export const decideOperation = defineOperation<DecideInput, DecideOutput, ModelC
     { id: 'image', title: 'Image', translations: { 'zh-CN': '图片' } },
     { id: 'audio', title: 'Audio', translations: { 'zh-CN': '音频' } },
     { id: 'video', title: 'Video', translations: { 'zh-CN': '视频' } },
+    { id: 'document', title: 'PDF', translations: { 'zh-CN': 'PDF' } },
   ],
   parseInput: parseRequest,
   parseOutput: (output) => decideOutputSchema.parse(output),
@@ -80,6 +81,8 @@ function checkCapabilities(
     'video',
   )
   if (videoError) return videoError
+  const documentError = checkMediaCapabilities(request.documents, c.documents, 'document')
+  if (documentError) return documentError
   if (request.audio?.length || request.videos?.length) {
     const maxTotalBytes = c.audioVideo?.maxTotalBytes
     const totalBytes = [
@@ -131,10 +134,10 @@ function checkMediaCapabilities<TMediaType extends string>(
     readonly maxCount: number
     readonly maxBytesPerItem: number
   } | undefined,
-  modality: 'audio' | 'video',
+  modality: 'audio' | 'video' | 'document',
 ): DecisionError | undefined {
   if (!inputs?.length) return undefined
-  const label = modality === 'audio' ? 'Audio' : 'Video'
+  const label = modality === 'audio' ? 'Audio' : modality === 'video' ? 'Video' : 'Document'
   if (!capabilities)
     return {
       code: 'unsupported',

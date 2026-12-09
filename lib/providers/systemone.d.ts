@@ -11,6 +11,8 @@ declare const wireResponse: z.ZodObject<{
     }, z.core.$strip>>;
 }, z.core.$loose>;
 export interface SystemOneHttpProviderOptions extends JsonProviderConnection {
+    readonly path?: string;
+    readonly unwrapResponse?: (raw: unknown) => unknown;
     readonly timeoutMs: () => number;
     readonly resolveModel: (model: string) => ProviderModel | undefined;
     readonly requestModel?: (model: string) => string | undefined;

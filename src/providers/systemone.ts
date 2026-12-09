@@ -46,6 +46,8 @@ const wireResponse = z.object({
 }).passthrough()
 
 export interface SystemOneHttpProviderOptions extends JsonProviderConnection {
+  readonly path?: string
+  readonly unwrapResponse?: (raw: unknown) => unknown
   readonly timeoutMs: () => number
   readonly resolveModel: (model: string) => ProviderModel | undefined
   readonly requestModel?: (model: string) => string | undefined
@@ -93,7 +95,7 @@ export function createSystemOneHttpProvider(
           ? request
           : { ...request, model: selectedModel.id }
 
-      const raw = await post('/v1/systemone', () => {
+      const raw = await post(options.path ?? '/v1/systemone', () => {
         const serialized = options.serializeRequest?.(canonicalRequest) ?? {
           body: { state: canonicalRequest.state, questions: canonicalRequest.questions },
         }
@@ -109,7 +111,7 @@ export function createSystemOneHttpProvider(
       }, signal)
       return normalizeSystemOneResponse(
         canonicalRequest,
-        raw,
+        options.unwrapResponse ? options.unwrapResponse(raw) : raw,
         options.providerName,
         options.selectResponseModel,
         options.roundedProbabilities,

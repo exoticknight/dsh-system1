@@ -35,6 +35,7 @@ export function decisionImplementation<M extends ProviderModel>(
             ...(capabilities.images ? ['image'] : []),
             ...(capabilities.audio ? ['audio'] : []),
             ...(capabilities.videos ? ['video'] : []),
+            ...(capabilities.documents ? ['document'] : []),
           ],
         }
       }),

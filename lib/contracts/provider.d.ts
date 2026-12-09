@@ -1,5 +1,5 @@
 import type { JsonValue, Primitive, Questions } from './question.js';
-import type { AudioInput, AudioMediaType, ImageInput, ImageMediaType, Usage, VideoInput, VideoMediaType } from './request.js';
+import type { AudioInput, AudioMediaType, DocumentInput, DocumentMediaType, ImageInput, ImageMediaType, Usage, VideoInput, VideoMediaType } from './request.js';
 import type { DecideRequest } from './request.js';
 import type { OperationImplementation } from './operation.js';
 /** A selectable model ID and provider-owned alternate IDs accepted at runtime. */
@@ -20,6 +20,7 @@ export interface ModelCapabilities {
     } | undefined;
     readonly audio?: MediaCapabilities<AudioMediaType> | undefined;
     readonly videos?: MediaCapabilities<VideoMediaType> | undefined;
+    readonly documents?: MediaCapabilities<DocumentMediaType> | undefined;
     /** Aggregate decoded byte limit shared by the audio and video attachments. */
     readonly audioVideo?: {
         readonly maxTotalBytes?: number | undefined;
@@ -46,6 +47,7 @@ export interface ProviderRequest {
     readonly images?: readonly ImageInput[] | undefined;
     readonly audio?: readonly AudioInput[] | undefined;
     readonly videos?: readonly VideoInput[] | undefined;
+    readonly documents?: readonly DocumentInput[] | undefined;
     readonly longContext?: boolean | undefined;
     readonly requestId: string;
 }

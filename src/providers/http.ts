@@ -6,6 +6,8 @@ export interface JsonProviderConnection {
   readonly resolveApiKey: () => string | undefined | Promise<string | undefined>
   readonly resolveBaseURL?: () => string | undefined
   readonly apiKeyRequired?: boolean
+  /** Use the provider's native key header instead of the default Bearer header. */
+  readonly authHeaders?: (key: string) => Readonly<Record<string, string>>
   readonly fetch?: typeof fetch
 }
 
@@ -49,7 +51,9 @@ export function createJsonPost(options: JsonProviderConnection) {
         headers: {
           'Content-Type': 'application/json',
           ...serialized.headers,
-          ...(apiKey?.trim() ? { Authorization: `Bearer ${apiKey.trim()}` } : {}),
+          ...(apiKey?.trim()
+            ? options.authHeaders?.(apiKey.trim()) ?? { Authorization: `Bearer ${apiKey.trim()}` }
+            : {}),
         },
         body: JSON.stringify(serialized.body),
         signal,

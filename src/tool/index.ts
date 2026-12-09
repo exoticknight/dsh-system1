@@ -3,6 +3,7 @@ import type {} from '../index.js'
 import type {
   DecideResponse,
   AudioInput,
+  DocumentInput,
   ImageInput,
   JsonValue,
   Question,
@@ -35,7 +36,7 @@ const ATTACHMENT_RESOURCE_LIMITS =
   `${MAX_TOTAL_ATTACHMENT_BYTES / MIB} MiB total decoded across all attachment types`
 
 const DESCRIPTION =
-  'Ask System One for probabilistic judgments about shared text or JSON state, with optional image, audio, and video attachments. ' +
+  'Ask System One for probabilistic judgments about shared text or JSON state, with optional images, audio, video, and PDF documents. ' +
   'Use noul for yes/no checks, choice for categories, score for an ordered scale, and box to locate an object in an image; ' +
   'several questions about the same input can go in one call. ' +
   'Results are probabilities, not decisions: weigh them and decide the next step yourself. ' +
@@ -99,6 +100,20 @@ const PARAMETERS = {
         required: ['mediaType', 'data'],
         properties: {
           mediaType: { type: 'string', enum: ['video/mp4', 'video/webm'] },
+          data: { type: 'string' },
+        },
+      },
+    },
+    documents: {
+      type: 'array',
+      maxItems: MAX_ATTACHMENT_COUNT_PER_TYPE,
+      description: `Optional PDF attachments (${ATTACHMENT_RESOURCE_LIMITS}). Each data value is padded base64 without a data-URL prefix.`,
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['mediaType', 'data'],
+        properties: {
+          mediaType: { type: 'string', enum: ['application/pdf'] },
           data: { type: 'string' },
         },
       },
@@ -195,6 +210,7 @@ interface ToolArgs {
   images?: readonly ImageInput[]
   audio?: readonly AudioInput[]
   videos?: readonly VideoInput[]
+  documents?: readonly DocumentInput[]
   longContext?: boolean
   questions: readonly { id: string; type: string; instructions: string; criteria?: JsonValue }[]
   model?: { provider: string; model: string }
@@ -232,6 +248,7 @@ export function apply(ctx: Context) {
           ...(args.images ? { images: args.images } : {}),
           ...(args.audio ? { audio: args.audio } : {}),
           ...(args.videos ? { videos: args.videos } : {}),
+          ...(args.documents ? { documents: args.documents } : {}),
           ...(args.longContext ? { longContext: true } : {}),
           ...(args.model ? { model: args.model } : {}),
           signal: exec.signal,
