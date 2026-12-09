@@ -26,7 +26,7 @@
 | Liquid AI（`liquid`） | `d1.2`、`d1.2-ultra` | 托管决策模型；支持文本、图片与 WAV/MP3 音频。 |
 | Laya（`laya`） | `auto`、`english`、`multilingual`、`typed-decisions` | 自建 [Laya 服务](https://github.com/NandhaKishorM/laya)；仅支持文本；API Key 可选。 |
 | [Chinese Decision](docs/providers.md#chinese-decision)（`chinese-decision`） | `chinese-decision` | 桌面按需启用；使用服务端部署的模型做文本判断，无需 API Key。 |
-| [更多内置组件](docs/providers.md#启用更多决策服务) | Gemini、OpenRouter、火山方舟、Microsoft、OpenAI、Baseten、HeyGen，以及自托管运行时 | 按需启用。模型旁的标签显示输入和部署能力。 |
+| [更多内置组件](docs/providers.md#启用更多决策服务) | Ollama、llama.cpp、OmAI、Hindsight，以及兼容 System One 的服务 | 按需启用。模型旁的标签显示输入和部署能力。 |
 | 自定义 | — | 实现公开的 provider 契约即可接入。 |
 
 凭据、端点和完整能力限制见[模型服务配置](docs/providers.md)。Liquid 两款模型均已通过[文本、图片和音频实测](docs/testing.md#liquid-ai-真实探针)。

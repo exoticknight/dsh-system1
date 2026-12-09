@@ -47,48 +47,6 @@
         apiKeyEnv: CLOUDFLARE_API_TOKEN
         accountId: ''
         baseURL: https://api.cloudflare.com/client/v4
-    - id: system1-gemini
-      name: dsh-system1/providers/gemini
-      disabled: true
-      config:
-        id: gemini
-        apiKeyEnv: GEMINI_API_KEY
-    - id: system1-openrouter
-      name: dsh-system1/providers/openrouter
-      disabled: true
-      config:
-        id: openrouter
-        apiKeyEnv: OPENROUTER_API_KEY
-    - id: system1-volcengine
-      name: dsh-system1/providers/volcengine
-      disabled: true
-      config:
-        id: volcengine
-        apiKeyEnv: ARK_API_KEY
-    - id: system1-microsoft
-      name: dsh-system1/providers/microsoft
-      disabled: true
-      config:
-        id: microsoft
-        apiKeyEnv: AZURE_API_KEY
-    - id: system1-openai
-      name: dsh-system1/providers/openai
-      disabled: true
-      config:
-        id: openai
-        apiKeyEnv: OPENAI_API_KEY
-    - id: system1-baseten
-      name: dsh-system1/providers/baseten
-      disabled: true
-      config:
-        id: baseten
-        apiKeyEnv: BASETEN_API_KEY
-    - id: system1-heygen
-      name: dsh-system1/providers/heygen
-      disabled: true
-      config:
-        id: heygen
-        apiKeyEnv: HEYGEN_API_KEY
     - id: system1-ollama
       name: dsh-system1/providers/ollama
       disabled: true

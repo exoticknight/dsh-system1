@@ -26,7 +26,7 @@ Choose a built-in provider or add one that implements the public provider contra
 | Liquid AI (`liquid`) | `d1.2`, `d1.2-ultra` | Hosted decision models; accept text, images, and WAV/MP3 audio. |
 | Laya (`laya`) | `auto`, `english`, `multilingual`, `typed-decisions` | Self-hosted [Laya server](https://github.com/NandhaKishorM/laya); text only; API key optional. |
 | [Chinese Decision](docs/providers.en.md#chinese-decision) (`chinese-decision`) | `chinese-decision` | Opt-in desktop component; uses your server’s checkpoint for text decisions; no API key. |
-| [More built-in components](docs/providers.en.md#enable-more-decision-providers) | Gemini, OpenRouter, Volcengine, Microsoft, OpenAI, Baseten, HeyGen, and self-hosted runtimes | Enable only what you need. Model tags show supported inputs and deployment. |
+| [More built-in components](docs/providers.en.md#enable-more-decision-providers) | Ollama, llama.cpp, OmAI, Hindsight, and compatible System One endpoints | Enable only what you need. Model tags show supported inputs and deployment. |
 | Custom | — | Any backend implementing the public provider contract. |
 
 See [provider setup](docs/providers.en.md) for credentials, endpoints, and limits. Both Liquid models passed [live text, image, and audio checks](docs/testing.en.md#liquid-ai-live-probe).

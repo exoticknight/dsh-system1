@@ -36,6 +36,12 @@ Local targets also check `/health`. `laya` requires the executed model to be a c
 
 Exit codes: `0` verified, `1` the result failed the contract or the call failed, `2` configuration is missing. A single response proves the integration path, not model quality or a latency benchmark.
 
+## Release criteria for new hosted models
+
+List a model as supported only after testing its real endpoint with valid credentials, all three decision primitives, and every advertised input type. Fixture responses, successful settings saves, and an HTTP 200 are not substitutes. Record the executed model, input types, and test date.
+
+Gemini, Volcengine Ark, Microsoft Foundry, OpenAI Decisions, Baseten, HeyGen, and OpenRouter's Ant Digital LingDT and Liquid d1.3-ultra are adapter candidates. For the first Gemini check, set `GEMINI_API_KEY` in your local `.env.local`, confirm project quota can be used, then run `pnpm build` and `pnpm probe gemini`. It sends one synthetic text request covering all three primitives. Image, audio, video, and PDF still need separate live checks.
+
 ## Nace credentials and live probe
 
 The DSH provider stores its API key in DSH credentials under `NACE_API_KEY`; the live probe instead reads `NACE_API_KEY` from the repository-root `.env.local`. Add the key there without committing the file. The probe defaults to `drex-max-v1.2` at the official endpoint, or to `drex-v2.0` when `NACE_BASE_URL` points to a compatible deployment. Set `NACE_MODEL` to select a different model supported by that deployment.

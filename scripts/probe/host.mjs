@@ -159,11 +159,10 @@ try {
     pathToFileURL(hostBaseRequire.resolve('@deepseek-ai/dsh-settings')).href
   )
   const omai = patches[0].insert.find(({ id }) => id === 'system1-omai')
-  const openrouter = patches[0].insert.find(({ id }) => id === 'system1-openrouter')
-  const editable = new Map([chineseDecision, omai, openrouter].map((row) => [
+  const editable = new Map([chineseDecision, omai].map((row) => [
     row.id, { row, inherited: { ...row.config }, override: {} },
   ]))
-  omai.disabled = openrouter.disabled = false
+  omai.disabled = false
   await ctx.loader.root.update(compose())
   await ctx.loader.await()
   const entries = () => [...ctx.loader.entries()].filter((entry) => editable.has(entry.options.id))
@@ -200,11 +199,6 @@ try {
   await changeCatalog(omai.id, 'model', 'vlx-decide-1.0-27b')
   assert.equal(form(omai.id).value.model, 'vlx-decide-1.0-27b')
   assert.deepEqual(decisionModels('omai'), ['vlx-decide-1.0-27b'])
-  assert.ok(!decisionModels('openrouter').includes('liquid/d1.3-ultra'))
-  for (const enabled of [true, false]) {
-    await changeCatalog(openrouter.id, 'allowPaidLiquid', enabled)
-    assert.equal(decisionModels('openrouter').includes('liquid/d1.3-ultra'), enabled)
-  }
   const decideChinese = (model) => ctx.system1.decide({
     state: 'The customer requests a refund.',
     questions: { q: { type: 'noul', instructions: 'Did the customer ask for a refund?' } },
@@ -352,7 +346,7 @@ try {
     }, null, 2))
   }
   console.log(
-    `Installed dsh ${manifest.version} loader mounted the service, all providers and the agent tool; Chinese Decision, OmAI and OpenRouter settings mutations and tool fallback output passed.`,
+    `Installed dsh ${manifest.version} loader mounted the service, all bundled providers and the agent tool; Chinese Decision and OmAI settings mutations and tool fallback output passed.`,
   )
   await ctx.loader.root.stop()
   assert.equal(ctx.get('system1'), undefined)

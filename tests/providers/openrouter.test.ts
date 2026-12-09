@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import type { ProviderRequest } from '../../src/contracts/provider.js'
 import { System1ProviderError } from '../../src/contracts/error.js'
 import { createOpenRouterProvider, OPENROUTER_MODELS } from '../../src/providers/openrouter/index.js'
+import { createOpenRouterProvider as createCandidate } from '../../src/providers/openrouter/adapter.js'
 
 const model = 'perplexity/pplx-decider-v1.3:free'
 const build = 'perplexity/pplx-decider-v1.3-20261112'
@@ -51,7 +52,7 @@ test('OpenRouter pins the zero-priced route and preserves the answered build and
       return Response.json(raw)
     },
   })
-  assert.deepEqual(OPENROUTER_MODELS, [{ id: model }, { id: ant }])
+  assert.deepEqual(OPENROUTER_MODELS, [{ id: model }])
   assert.deepEqual((await provider.describe(model, signal)).primitives, ['noul', 'choice', 'score'])
   assert.deepEqual(await provider.evaluate(request, signal), {
     model: build,
@@ -93,6 +94,8 @@ test('OpenRouter rejects a different route, nonzero charges, BYOK, and requests 
   const untouched = createOpenRouterProvider({ resolveApiKey: () => assert.fail('Unsupported inputs must not access a key') })
   for (const input of [
     { ...request, model: 'perplexity/pplx-decider-v1.3' },
+    { ...request, model: ant },
+    { ...request, model: liquid },
     { ...request, images: [{ mediaType: 'image/png' as const, data: 'eA==' }] },
     { ...request, questions: { box: { type: 'box' as const, instructions: 'Find label' } } },
   ]) await assert.rejects(untouched.evaluate(input, signal), (error: unknown) =>
@@ -105,7 +108,7 @@ test('Ant free pins its own endpoint and verifies the build, provider and zero u
     model: 'antdigital/lingdt-decision-fast-1.0-20261126:free',
     provider: 'Ant Digital',
   }
-  const provider = createOpenRouterProvider({
+  const provider = createCandidate({
     apiKey: 'offline-fixture-key',
     fetch: async (_input, init) => {
       const body = JSON.parse(String(init?.body))
@@ -116,14 +119,16 @@ test('Ant free pins its own endpoint and verifies the build, provider and zero u
       })
       return Response.json(antReply)
     },
-  })
+  }, { ant: true })
   assert.equal((await provider.evaluate({ ...request, model: ant }, signal)).model, antReply.model)
   for (const reply of [
     { ...antReply, usage: { ...antReply.usage, cost: 0.01 } },
     { ...antReply, usage: { ...antReply.usage, is_byok: true } },
     { ...antReply, model: build },
     { ...antReply, provider: 'Perplexity' },
-  ]) await assert.rejects(withResponse(reply).evaluate({ ...request, model: ant }, signal), {
+  ]) await assert.rejects(createCandidate({
+    apiKey: 'offline-fixture-key', fetch: async () => Response.json(reply),
+  }, { ant: true }).evaluate({ ...request, model: ant }, signal), {
     detail: { code: 'invalid_response', message: 'OpenRouter did not confirm the pinned Ant Digital route and zero cost without BYOK.' },
     disposition: 'stop',
   })
@@ -142,8 +147,7 @@ test('OpenRouter paid Liquid is absent until enabled, then sends only explicit t
   assert.equal(free.models.kind, 'fixed')
   assert.equal(free.models.models.some(({ id }) => id === liquid), false)
   await assert.rejects(free.evaluate(liquidRequest, signal), { requestSent: false })
-  const paid = createOpenRouterProvider({
-    allowPaidLiquid: true,
+  const paid = createCandidate({
     apiKey: 'offline-fixture-key',
     fetch: async (_input, init) => {
       const body = JSON.parse(String(init?.body))
@@ -160,13 +164,12 @@ test('OpenRouter paid Liquid is absent until enabled, then sends only explicit t
         usage: { ...raw.usage, cost: 0.000009324 },
       })
     },
-  })
+  }, { paidLiquid: true })
   assert.equal(paid.models.kind, 'fixed')
   assert.equal(paid.models.models.some(({ id }) => id === liquid), true)
   assert.equal((await paid.evaluate(liquidRequest, signal)).model, 'liquid/d1.3-ultra-20261130')
   // Enabling Liquid does not relax checks on either free model.
-  const stillFree = createOpenRouterProvider({
-    allowPaidLiquid: true,
+  const stillFree = createCandidate({
     apiKey: 'offline-fixture-key',
     fetch: async (_input, init) => {
       const body = JSON.parse(String(init?.body))
@@ -174,6 +177,6 @@ test('OpenRouter paid Liquid is absent until enabled, then sends only explicit t
       assert.deepEqual(body.provider.max_price, { prompt: '0', completion: '0', request: '0' })
       return Response.json({ ...raw, usage: { ...raw.usage, cost: 1 } })
     },
-  })
+  }, { paidLiquid: true })
   await assert.rejects(stillFree.evaluate(request, signal), { disposition: 'stop' })
 })

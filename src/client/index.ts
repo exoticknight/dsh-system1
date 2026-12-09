@@ -77,13 +77,6 @@ const en = {
   providerLiquid: 'Liquid AI',
   providerNace: 'Nace.AI Drex',
   providerCloudflare: 'Cloudflare Clef',
-  providerGemini: 'Google Gemini',
-  providerOpenRouter: 'OpenRouter',
-  providerVolcengine: 'Volcengine Ark',
-  providerMicrosoft: 'Microsoft Foundry',
-  providerOpenAI: 'OpenAI Decisions',
-  providerBaseten: 'Baseten',
-  providerHeyGen: 'HeyGen',
   providerOllama: 'Ollama',
   providerLlamaCpp: 'llama.cpp',
   providerOmAI: 'OmAI VLX-Decide',
@@ -91,9 +84,6 @@ const en = {
   providerLocalSystemOne: 'Self-hosted System One',
   deploymentLocal: 'Local deployment supported',
   deploymentHosted: 'Hosted API',
-  optionalPaid: 'Paid route',
-  freeRoute: 'Free route',
-  hostedSummary: 'Enable this component, then configure its API key.',
   runtimeSummary: 'Connect to a decision model running on a server you manage.',
   runtimeEndpoint: 'Service base URL',
   runtimeEndpointHint: 'Enter the address of the running service. The plugin appends /v1/systemone.',
@@ -101,10 +91,6 @@ const en = {
   runtimeModelHint: 'Choose the model and runtime capabilities for this instance.',
   upstreamModel: 'Server model ID',
   upstreamModelHint: 'Set this only if the server requires a specific identifier or you selected the custom preset.',
-  deploymentHint: 'Enter the deployment name configured in this Foundry resource.',
-  foundryEndpointHint: 'Enter the resource root, for example https://my-resource.services.ai.azure.com.',
-  paidLiquid: 'Enable Liquid d1.3-ultra on OpenRouter',
-  paidLiquidHint: 'This paid model becomes selectable after saving. It is only used if you select it.',
   allowRemoteEndpoint: 'Allow a remote self-hosted endpoint',
   allowRemoteEndpointHint: 'Use HTTPS. Request inputs will be sent to this server.',
   timeoutGenericHint: 'Applies when the request has no timeout. Leave blank for the provider default.',
@@ -236,13 +222,6 @@ const zh = {
   providerLiquid: 'Liquid AI',
   providerNace: 'Nace.AI Drex',
   providerCloudflare: 'Cloudflare Clef',
-  providerGemini: 'Google Gemini',
-  providerOpenRouter: 'OpenRouter',
-  providerVolcengine: '火山方舟',
-  providerMicrosoft: 'Microsoft Foundry',
-  providerOpenAI: 'OpenAI Decisions',
-  providerBaseten: 'Baseten',
-  providerHeyGen: 'HeyGen',
   providerOllama: 'Ollama',
   providerLlamaCpp: 'llama.cpp',
   providerOmAI: 'OmAI VLX-Decide',
@@ -250,9 +229,6 @@ const zh = {
   providerLocalSystemOne: '自托管 System One',
   deploymentLocal: '支持本地部署',
   deploymentHosted: '托管 API',
-  optionalPaid: '付费线路',
-  freeRoute: '免费线路',
-  hostedSummary: '启用此组件后，配置该服务的 API Key。',
   runtimeSummary: '连接到你管理的决策模型服务。',
   runtimeEndpoint: '服务根地址',
   runtimeEndpointHint: '填写正在运行的服务地址，插件会追加 /v1/systemone。',
@@ -260,10 +236,6 @@ const zh = {
   runtimeModelHint: '选择该实例实际运行的模型和能力。',
   upstreamModel: '服务端模型 ID',
   upstreamModelHint: '服务端要求特定标识符，或选用自定义预设时填写。',
-  deploymentHint: '填写在这个 Foundry 资源中配置的部署名称。',
-  foundryEndpointHint: '填写资源根地址，例如 https://my-resource.services.ai.azure.com。',
-  paidLiquid: '启用 OpenRouter 的 Liquid d1.3-ultra',
-  paidLiquidHint: '保存后可选择这条付费线路。只有选中它之后才会调用。',
   allowRemoteEndpoint: '允许连接远程自托管服务',
   allowRemoteEndpointHint: '使用 HTTPS。请求输入会发送到该服务器。',
   timeoutGenericHint: '请求未指定超时时使用。留空采用该服务的默认值。',
@@ -405,21 +377,12 @@ type ProviderSettings = {
   endpointHint?: keyof typeof en
   timeoutHint: keyof typeof en
   baseURL?: string
-  deployment?: boolean
   localModels?: readonly string[]
-  paidLiquid?: boolean
   note?: keyof typeof en
   accountId?: {
     path: 'accountId'
     label: keyof typeof en
     hint: keyof typeof en
-  }
-}
-
-function hostedProvider(id: BundledProviderId, label: keyof typeof en, options: Partial<ProviderSettings> = {}): ProviderSettings {
-  return {
-    id, rowId: `system1-${id}`, label, summary: 'hostedSummary', keyHint: 'keyHint',
-    timeoutHint: 'timeoutGenericHint', ...options,
   }
 }
 
@@ -523,15 +486,6 @@ const PROVIDERS: ReadonlyArray<ProviderSettings> = [
       hint: 'cloudflareAccountIdHint',
     },
   },
-  hostedProvider('gemini', 'providerGemini'),
-  hostedProvider('openrouter', 'providerOpenRouter', { paidLiquid: true }),
-  hostedProvider('volcengine', 'providerVolcengine'),
-  hostedProvider('microsoft', 'providerMicrosoft', {
-    endpointLabel: 'runtimeEndpoint', endpointHint: 'foundryEndpointHint', deployment: true,
-  }),
-  hostedProvider('openai', 'providerOpenAI'),
-  hostedProvider('baseten', 'providerBaseten'),
-  hostedProvider('heygen', 'providerHeyGen'),
   localRuntime('ollama', 'providerOllama', 'http://127.0.0.1:11434', ['tev1:0.8b', 'laya:322m-multilingual-bf16']),
   localRuntime('llama-cpp', 'providerLlamaCpp', 'http://127.0.0.1:8080', ['d1-2b-gguf', 'd1-omni-2b-gguf', 'clef-omni-gguf']),
   localRuntime('omai', 'providerOmAI', 'http://127.0.0.1:8000', ['vlx-decide-1.0-2b', 'vlx-decide-1.0-27b']),
@@ -802,12 +756,8 @@ function inputLabels(ctx: Context, entry: OperationCatalogEntry, inputs: readonl
   }).join(', ')
 }
 
-function modelTags(t: Copy, provider: string, model = ''): string[] {
-  return [
-    t(isLocalProvider(provider) ? 'deploymentLocal' : 'deploymentHosted'),
-    ...(provider === 'openrouter' ? model.endsWith(':free') ? [t('freeRoute')]
-      : model === 'liquid/d1.3-ultra' ? [t('optionalPaid')] : [] : []),
-  ]
+function modelTags(t: Copy, provider: string): string[] {
+  return [t(isLocalProvider(provider) ? 'deploymentLocal' : 'deploymentHosted')]
 }
 
 function tagList(labels: readonly string[], key?: string) {
@@ -915,7 +865,7 @@ function ProviderModelList(props: {
         h('h5', { style: sectionTitleStyle }, id ? modelLabel(t, provider.id, id) : t('chooseDeployment')),
         h('div', { 'aria-label': t('declaredSupport') },
           tagList([
-            ...modelTags(t, provider.id, id),
+            ...modelTags(t, provider.id),
             ...usage.flatMap(({ entry, inputs }) => inputs.map((input) => inputLabels(ctx, entry, [input]))),
           ])),
         labels.length ? h('div', { style: modelUsageStyle }, ...labels)
@@ -1150,7 +1100,7 @@ function modelSelectors(
     }),
     !!supported?.length && h('div', { key: 'supported', style: modelSupportStyle, 'aria-label': t('declaredSupport') },
       tagList([
-        ...(kind ? modelTags(t, kind, selectedModel) : []),
+        ...(kind ? modelTags(t, kind) : []),
         ...supported.map((input) => inputLabels(ctx, entry, [input])),
       ])),
   ]
@@ -1300,13 +1250,11 @@ function ProviderSettingsForm(props: {
     () => [
       ...(provider.endpointLabel ? [endpointSpec] : []),
       ...(provider.accountId ? [accountIdSpec] : []),
-      ...(provider.deployment ? [connectionTextSpec('deployment')] : []),
       ...(provider.localModels ? [
         connectionTextSpec('model', provider.localModels),
         connectionTextSpec('upstreamModel'),
         connectionSwitchSpec('allowRemote'),
       ] : []),
-      ...(provider.paidLiquid ? [connectionSwitchSpec('allowPaidLiquid')] : []),
       timeoutSpec,
     ],
     [provider],
@@ -1369,14 +1317,6 @@ function ProviderSettingsForm(props: {
         onEdit: (text: string) => actions.edit(accountId.path, text),
         onReset: () => actions.resetField(accountId.path),
       }),
-      provider.deployment && h(SettingsValueField, {
-        key: 'deployment', id: `dsh-system1-${provider.id}-deployment`,
-        label: t('chooseDeployment'), hint: t('deploymentHint'),
-        overriddenLabel: t('overridden'), resetLabel: t('reset'), invalidLabel: t('required'),
-        disabled, ...view.fields.deployment!,
-        onEdit: (text: string) => actions.edit('deployment', text),
-        onReset: () => actions.resetField('deployment'),
-      }),
       provider.localModels && h(SettingsValueField, {
         key: 'upstreamModel', id: `dsh-system1-${provider.id}-upstream-model`,
         label: t('upstreamModel'), hint: t('upstreamModelHint'),
@@ -1399,8 +1339,6 @@ function ProviderSettingsForm(props: {
       })),
       provider.localModels && connectionSwitch(t('allowRemoteEndpoint'), t('allowRemoteEndpointHint'),
         'allowRemote', view.fields.allowRemote!, disabled, actions.edit),
-      provider.paidLiquid && connectionSwitch(t('paidLiquid'), t('paidLiquidHint'),
-        'allowPaidLiquid', view.fields.allowPaidLiquid!, disabled, actions.edit),
       h(SettingsValueField, {
         key: 'timeout',
         id: `dsh-system1-${provider.id}-timeout`,

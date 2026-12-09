@@ -158,31 +158,6 @@ ctx.effect(() => ctx.system1.registerImplementation(decideOperation, 'cloudflare
 
 在 **组件** 中启用所需服务，保存其凭据或连接设置，再从 **操作 → 决策** 选模型。模型旁的标签显示部署方式和可接收的输入；同一服务的不同模型可以有不同标签。新增组件默认关闭，启用组件不会改动现有主模型和备用顺序。
 
-| 组件（默认实例 ID） | 模型 | 凭据与输入 |
-| --- | --- | --- |
-| [Google Gemini](#google-gemini)（`gemini`） | `gemini-decision-1` | `GEMINI_API_KEY`；文本、图片、音频、视频、PDF |
-| [OpenRouter](#按调用使用-openrouter)（`openrouter`） | Perplexity v1.3、蚂蚁 LingDT 免费线路；按需启用 Liquid d1.3-ultra | `OPENROUTER_API_KEY`；免费线路支持文本，Liquid 另支持图片 |
-| [火山方舟](https://docs.volcengine.com/docs/ark/system-one-api?lang=zh)（`volcengine`） | `doubao-seed-2-1-lite-260915` | `ARK_API_KEY`；文本、图片、音频和 MP4 视频；使用 beta 接口 |
-| [Microsoft Foundry](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-microsoft-decision)（`microsoft`） | `Microsoft-Decision-1.1` | `AZURE_API_KEY`；文本和图片。另填 Foundry 资源根地址和部署名称 |
-| [OpenAI Decisions](https://developers.openai.com/api/docs/guides/decisions)（`openai`） | `gpt-6-luna` | `OPENAI_API_KEY`；文本和图片 |
-| [Baseten](https://www.baseten.co/resources/changelog/bison-1-and-groundhog-1-available-on-baseten/)（`baseten`） | `bison-1`、`groundhog-1` | `BASETEN_API_KEY`；文本和图片 |
-| [HeyGen](https://www.heygen.com/research/heygen-decision-1)（`heygen`） | `heygen-decision-1`、`heygen-decision-1-turbo` | `HEYGEN_API_KEY`（需 `assets:write`）；文本、图片、音频、视频 |
-
-### Google Gemini
-
-启用 **Gemini Decision 1**，把 AI Studio API Key 保存到该组件的 **连接设置**。独立运行可使用 `GEMINI_API_KEY`。模型支持 `noul`、`choice`、`score`，最多 1,000 题和 262,144 输入 tokens；使用原生 [Gemini Decisions API](https://aistudio.google.com/docs/decisions-api)。
-
-```ts
-const result = await ctx.system1.decide({
-  model: { provider: 'gemini', model: 'gemini-decision-1' },
-  state: '阅读文件，确认是否列了退款期限。',
-  documents: [{ mediaType: 'application/pdf', data: pdfBase64 }],
-  questions: { refund_deadline: { type: 'noul', instructions: '是否明确列出了退款期限？' } },
-})
-```
-
-对免费层只提交合成数据或明确允许外发的材料。Gemini 因内容政策拦截整份输入时，DSH 不会转发给备用服务。账号支持情况见 [Google 的地区](https://aistudio.google.com/docs/available-regions)及[模型定价与数据用途](https://aistudio.google.com/docs/models/gemini-decision-1#pricing)。有可用项目后可运行 `pnpm build` 和 `pnpm probe gemini` 发一条合成文本请求。
-
 ### 自托管运行时
 
 先自行启动服务，再启用对应组件并选择与服务一致的模型预设。模型不会随插件下载。预设缺省超时 60 秒；如果使用不同本地端口，修改服务根地址，省略 `/v1/systemone`。多个服务可用不同实例 ID 同时挂载。
@@ -201,7 +176,7 @@ const result = await ctx.system1.decide({
 
 ## 按调用使用 OpenRouter
 
-启用 OpenRouter 组件，或独立加载 `dsh-system1/providers/openrouter`。插件解析 `OPENROUTER_API_KEY`，可通过 `apiKeyEnv` 指定另一引用。使用专用 OpenRouter API Key；先确认工作空间没有自配或共享的上游供应商凭据（BYOK）。
+独立加载 `dsh-system1/providers/openrouter`，然后对这次 `decide()` 显式选用 `perplexity/pplx-decider-v1.3:free`。插件默认从 `OPENROUTER_API_KEY` 读取凭据，开启 DSH credentials 服务时解析同名凭据引用；可通过 `apiKeyEnv` 指定另一引用。使用专用 OpenRouter API key；先确认该 key 所属工作空间没有任何自配或共享的上游供应商凭据（BYOK）。
 
 ```ts
 import * as openrouter from 'dsh-system1/providers/openrouter'
@@ -214,6 +189,4 @@ const decision = await ctx.system1.decide({
 })
 ```
 
-免费文本线路可选 `perplexity/pplx-decider-v1.3:free` 和 `antdigital/lingdt-decision-fast-1.0:free`；它们固定上游及版本，只接受费用为零且 `is_byok:false` 的响应。连接设置的付费开关（配置字段 `allowPaidLiquid`）可额外开放 `liquid/d1.3-ultra`，支持文本和图片；只有把这个模型选入调用或路由才会使用它，不能作为免费线路的 OpenRouter 内部备用。费用和 BYOK 响应检查无法撤销已产生的费用。
-
-三条线路均支持 `noul`、`choice`、`score`；逐题拒答或缺少完整概率时检查 `answers[id].status`。OpenRouter 不会将请求改发给同网关的其他模型或供应商；显式传 `model` 也不使用 DSH 配置的备用链。
+使用文本或 JSON（JSON 会序列化成文本），支持 `noul`、`choice`、`score`。请求固定发到 OpenRouter Decisions alpha 的 Perplexity 免费端点；仅接收指定版本、费用为零且 `is_byok:false` 的响应。该字段在调用后检查结果，不能阻止或撤销供应商已经产生的费用。逐题拒答或缺失概率时检查 `answers[id].status`。免费额度或端点可能调整；遇到限流或路由不可用请按错误处理。这一路由不会在 OpenRouter 内改用其他模型或供应商。显式 `model` 也不会进入你自己配置的服务兜底链。

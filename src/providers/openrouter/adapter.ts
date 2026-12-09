@@ -8,6 +8,7 @@ import { createJsonPost } from '../http.js'
 import { normalizeSystemOneResponse } from '../systemone.js'
 import {
   LIQUID_MAX_BODY_BYTES,
+  OPENROUTER_ANT_MODELS,
   OPENROUTER_MODELS,
   OPENROUTER_PAID_MODELS,
   OPENROUTER_ROUTES,
@@ -24,22 +25,27 @@ const wireAnswer = z.object({ type: z.string(), probabilities: z.record(z.string
 
 export interface OpenRouterOptions {
   apiKey?: string
-  /** Expose and allow explicit routing to the paid Liquid d1.3-ultra model. */
-  allowPaidLiquid?: boolean
   timeoutMs?: number
   resolveTimeoutMs?: () => number | undefined
   resolveApiKey?: () => string | undefined | Promise<string | undefined>
   fetch?: typeof fetch
 }
 
+interface CandidateRoutes {
+  ant?: boolean
+  paidLiquid?: boolean
+}
+
 /**
  * Use an API key from a workspace without upstream provider credentials,
  * including shared BYOK. The response check cannot prevent an upstream charge.
  */
-export function createOpenRouterProvider(options: OpenRouterOptions = {}) {
-  const models = options.allowPaidLiquid === true
-    ? [...OPENROUTER_MODELS, ...OPENROUTER_PAID_MODELS]
-    : OPENROUTER_MODELS
+export function createOpenRouterProvider(options: OpenRouterOptions = {}, candidates: CandidateRoutes = {}) {
+  const models = [
+    ...OPENROUTER_MODELS,
+    ...(candidates.ant ? OPENROUTER_ANT_MODELS : []),
+    ...(candidates.paidLiquid ? OPENROUTER_PAID_MODELS : []),
+  ]
   function requireRoute(model: string) {
     const entry = models.find(({ id }) => id === model)
     if (!entry) throw new System1ProviderError({

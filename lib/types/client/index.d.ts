@@ -9,13 +9,6 @@ declare const en: {
     providerLiquid: string;
     providerNace: string;
     providerCloudflare: string;
-    providerGemini: string;
-    providerOpenRouter: string;
-    providerVolcengine: string;
-    providerMicrosoft: string;
-    providerOpenAI: string;
-    providerBaseten: string;
-    providerHeyGen: string;
     providerOllama: string;
     providerLlamaCpp: string;
     providerOmAI: string;
@@ -23,9 +16,6 @@ declare const en: {
     providerLocalSystemOne: string;
     deploymentLocal: string;
     deploymentHosted: string;
-    optionalPaid: string;
-    freeRoute: string;
-    hostedSummary: string;
     runtimeSummary: string;
     runtimeEndpoint: string;
     runtimeEndpointHint: string;
@@ -33,10 +23,6 @@ declare const en: {
     runtimeModelHint: string;
     upstreamModel: string;
     upstreamModelHint: string;
-    deploymentHint: string;
-    foundryEndpointHint: string;
-    paidLiquid: string;
-    paidLiquidHint: string;
     allowRemoteEndpoint: string;
     allowRemoteEndpointHint: string;
     timeoutGenericHint: string;

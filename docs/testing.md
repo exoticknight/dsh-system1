@@ -36,6 +36,12 @@
 
 退出码：`0` 通过，`1` 结果不符合契约或调用失败，`2` 缺少配置。单次响应只证明调用链路可用，不代表模型质量或延迟基准。
 
+## 新增托管模型的支持门槛
+
+只有在真实端点用有效凭据验证对应模型、三种决策原语以及准备对外标注的每种输入后，才加入正式组件和支持文档。模拟响应、能保存设置或 HTTP 200 都不能替代这一步。验收记录应带实际执行的模型、已测输入和日期。
+
+Gemini、火山方舟、Microsoft Foundry、OpenAI Decisions、Baseten、HeyGen，以及 OpenRouter 的蚂蚁 LingDT 和 Liquid d1.3-ultra，目前只保留适配器和开发测试。Gemini 可以先在本地 `.env.local` 配置 `GEMINI_API_KEY`，确认可使用项目额度后运行 `pnpm build` 和 `pnpm probe gemini`；这只发送一条含三种原语的合成**文本**请求，图片、音频、视频、PDF 仍须单独实测。
+
 ## Nace 凭据与真实探针
 
 DSH 的 `nace` provider 将 API Key 存入 DSH credentials，引用名为 `NACE_API_KEY`；真实探针从仓库根目录的 `.env.local` 读取该变量。将密钥写入被 Git 忽略的 `.env.local`，不要提交。探针在官方端点默认使用 `drex-max-v1.2`；如用 `NACE_BASE_URL` 指定兼容服务，则默认使用 `drex-v2.0`。通过 `NACE_MODEL` 显式指定该部署支持的模型。

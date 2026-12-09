@@ -7,13 +7,6 @@ export declare const bundledProviderModules: {
     readonly liquid: 'dsh-system1/providers/liquid';
     readonly nace: 'dsh-system1/providers/nace';
     readonly cloudflare: 'dsh-system1/providers/cloudflare';
-    readonly gemini: 'dsh-system1/providers/gemini';
-    readonly openrouter: 'dsh-system1/providers/openrouter';
-    readonly volcengine: 'dsh-system1/providers/volcengine';
-    readonly microsoft: 'dsh-system1/providers/microsoft';
-    readonly openai: 'dsh-system1/providers/openai';
-    readonly baseten: 'dsh-system1/providers/baseten';
-    readonly heygen: 'dsh-system1/providers/heygen';
     readonly ollama: 'dsh-system1/providers/ollama';
     readonly 'llama-cpp': 'dsh-system1/providers/llama-cpp';
     readonly omai: 'dsh-system1/providers/omai';
