@@ -5,16 +5,18 @@ import { decideOperation } from '../../index.js'
 import { createOpenRouterProvider } from './adapter.js'
 
 export { createOpenRouterProvider, type OpenRouterOptions } from './adapter.js'
-export { OPENROUTER_MODELS } from './models.js'
+export { OPENROUTER_MODELS, OPENROUTER_PAID_MODELS } from './models.js'
 
 export interface Config {
   id: string
   apiKeyEnv: string
+  allowPaidLiquid?: boolean
   timeoutMs?: Volatile<number | undefined>
 }
 interface ConfigInput {
   id?: string | null
   apiKeyEnv?: string | null
+  allowPaidLiquid?: boolean | null
   timeoutMs?: number | null
 }
 interface RuntimeConfig extends Config {
@@ -28,11 +30,13 @@ export const Config: Schema<ConfigInput, RuntimeConfig> = Schema.object({
     .role('credential-ref')
     .pattern(/^[A-Za-z_][A-Za-z0-9_]*$/u)
     .default('OPENROUTER_API_KEY'),
+  allowPaidLiquid: Schema.boolean().default(false),
   timeoutMs: Schema.number().min(1).max(2147483647).step(1).volatile(),
 })
 
 export function apply(ctx: Context, config: Config) {
   const provider = createOpenRouterProvider({
+    allowPaidLiquid: config.allowPaidLiquid === true,
     resolveApiKey: async () => {
       const ref = config.apiKeyEnv
       if (!isCredentialRefName(ref)) return undefined

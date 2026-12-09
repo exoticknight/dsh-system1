@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "OpenRouter Decisions",
+    "description": "Runs pinned free decision models, with optional access to the paid Liquid d1.3-ultra model."
+  }
+}
