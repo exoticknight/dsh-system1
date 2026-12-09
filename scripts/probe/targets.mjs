@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import * as cloudflare from '../../lib/providers/cloudflare/index.js'
+import * as gemini from '../../lib/providers/gemini/index.js'
 import * as laya from '../../lib/providers/laya/index.js'
 import * as liquid from '../../lib/providers/liquid/index.js'
 import * as meragpt from '../../lib/providers/meragpt/index.js'
@@ -52,6 +53,16 @@ const chinese = {
  * environment it needs, and may add a health preflight or result checks.
  */
 export const targets = {
+  gemini: {
+    kind: 'hosted',
+    requiredEnv: ['GEMINI_API_KEY'],
+    model: () => 'gemini-decision-1',
+    timeoutMs: 30_000,
+    skipShortTimeout: true,
+    sample: english,
+    mount: (ctx) => ctx.plugin(gemini, { id: 'gemini' }),
+  },
+
   typesafe: {
     kind: 'hosted',
     requiredEnv: ['TYPESAFE_API_KEY'],

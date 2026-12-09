@@ -89,7 +89,7 @@ const en = {
   providerOmAI: 'OmAI VLX-Decide',
   providerHindsight: 'Hindsight',
   providerLocalSystemOne: 'Self-hosted System One',
-  deploymentLocal: 'Local deployment',
+  deploymentLocal: 'Local deployment supported',
   deploymentHosted: 'Hosted API',
   optionalPaid: 'Paid route',
   freeRoute: 'Free route',
@@ -248,7 +248,7 @@ const zh = {
   providerOmAI: 'OmAI VLX-Decide',
   providerHindsight: 'Hindsight',
   providerLocalSystemOne: '自托管 System One',
-  deploymentLocal: '本地部署',
+  deploymentLocal: '支持本地部署',
   deploymentHosted: '托管 API',
   optionalPaid: '付费线路',
   freeRoute: '免费线路',
@@ -830,23 +830,27 @@ function CatalogSettings(props: { t: Copy; ctx: Context; scope: SettingsFormScop
   if (!view.catalog) return h('p', { role: 'status', style: settingsHintStyle },
     t(view.status === 'loading' ? 'loading' : 'directoryUnavailable'))
   const entries = view.catalog.operations
+  const providerKinds = new Map(view.catalog.providerComponents?.map(({ providerId, rowId, moduleName }) =>
+    [providerId, bundledProviderId(rowId, moduleName)] as const))
   return h('div', { style: settingsPageStyle },
     view.status !== 'ready' && h('p', { role: 'status', style: settingsHintStyle }, t('directoryUnavailable')),
     h('section', { style: settingsPageStyle, 'aria-labelledby': operationsHeading },
       h('h3', { id: operationsHeading, style: directoryTitleStyle }, t('operationDirectory')),
       h(OperationDirectory, {
         t, ctx, scope, entries, id: tabsId, operation, onChange: setOperation, directoryReady: view.status === 'ready',
+        providerKinds,
       })))
 }
 
 function OperationDirectory(props: {
   t: Copy; ctx: Context; scope: SettingsFormScope<ConfigValues>; entries: readonly OperationCatalogEntry[];
   id: string; operation: string; onChange: (value: string) => void; directoryReady: boolean;
+  providerKinds: ReadonlyMap<string, BundledProviderId | undefined>
 }) {
   const { t, ctx, scope, entries, id, operation, onChange, directoryReady } = props
   const items = entries.map((entry) => ({
     value: entry.id, label: operationTitle(ctx, entry),
-    render: () => h(OperationSettings, { key: entry.version, t, ctx, scope, entry, directoryReady }),
+    render: () => h(OperationSettings, { key: entry.version, t, ctx, scope, entry, directoryReady, providerKinds: props.providerKinds }),
   }))
   return h(SettingsTabs, { id, label: t('operationDirectory'), items, value: operation, onChange })
 }
@@ -939,6 +943,7 @@ function IssueLinks(props: {
 function OperationSettings(props: {
   t: Copy; ctx: Context; entry: OperationCatalogEntry; scope: SettingsFormScope<ConfigValues>
   directoryReady: boolean
+  providerKinds: ReadonlyMap<string, BundledProviderId | undefined>
 }) {
   const { t, ctx, entry } = props
   const prefix = useId()
@@ -999,7 +1004,7 @@ function OperationSettings(props: {
         t,
         onReset: () => actions.resetField('defaultModel'),
       }, h('div', { style: modelPairStyle },
-        modelSelectors(t, ctx, entry, `${prefix}-default`, 'model', defaultRow, disabled, defaultField.invalid,
+        modelSelectors(t, ctx, entry, props.providerKinds, `${prefix}-default`, 'model', defaultRow, disabled, defaultField.invalid,
           (row) => actions.edit('defaultModel', JSON.stringify(row)))),
         !decide && defaultField.text && h('button', {
           type: 'button', style: textLinkStyle, disabled,
@@ -1019,7 +1024,7 @@ function OperationSettings(props: {
       },
       fallbacks.map((row, index) => h('div', { key: index, style: fallbackRowStyle },
         h('div', { style: modelPairStyle },
-          modelSelectors(t, ctx, entry, `${prefix}-fallback-${index}`, 'fallbackModel', row, disabled, fallbackField.invalid,
+          modelSelectors(t, ctx, entry, props.providerKinds, `${prefix}-fallback-${index}`, 'fallbackModel', row, disabled, fallbackField.invalid,
             (next) => editFallbacks(updateFallbackModel(fallbacks, index, next)))),
         h(Button, {
           variant: 'ghost', size: 'sm', icon: h(IconChevronUpOutlineRegular, { size: 13 }),
@@ -1078,6 +1083,7 @@ function modelSelectors(
   t: Copy,
   ctx: Context,
   entry: OperationCatalogEntry,
+  providerKinds: ReadonlyMap<string, BundledProviderId | undefined>,
   idPrefix: string,
   modelField: 'model' | 'fallbackModel',
   row: FallbackModelDraft,
@@ -1086,6 +1092,7 @@ function modelSelectors(
   onChange: (row: FallbackModelDraft) => void,
 ) {
   const info = entry.providers.find((candidate) => candidate.id === row.provider)
+  const kind = providerKinds.get(row.provider) ?? (Object.hasOwn(bundledProviderModules, row.provider) ? row.provider : undefined)
   const supported = describeCandidate(entry, row)?.inputs
   const models = info?.models.kind === 'fixed' ? info.models.models : []
   const providerOptions = [
@@ -1143,7 +1150,7 @@ function modelSelectors(
     }),
     !!supported?.length && h('div', { key: 'supported', style: modelSupportStyle, 'aria-label': t('declaredSupport') },
       tagList([
-        ...(Object.hasOwn(bundledProviderModules, row.provider) ? modelTags(t, row.provider, selectedModel) : []),
+        ...(kind ? modelTags(t, kind, selectedModel) : []),
         ...supported.map((input) => inputLabels(ctx, entry, [input])),
       ])),
   ]

@@ -18,13 +18,15 @@ export declare class System1OperationDisabledError extends Error {
 /** A provider can report a classified, safe-to-display operational failure. */
 export declare class System1ProviderError extends Error {
     readonly detail: DecisionError;
-    readonly disposition: 'fallback' | 'stop';
+    readonly disposition: 'fallback' | 'stop' | 'do-not-forward';
     readonly requestSent?: false | undefined;
     readonly name = "System1ProviderError";
     /**
-     * @param disposition For new operations, whether sending the input to another configured model is safe.
+     * @param disposition New operations stop on anything other than `fallback`.
+     * Decision preserves its legacy fallback behavior, except `do-not-forward`
+     * also stops Decision when replaying the input would cross a protected boundary.
      * @param requestSent Set false if the input was not sent (for example, a missing credential).
      */
-    constructor(detail: DecisionError, disposition?: 'fallback' | 'stop', requestSent?: false | undefined);
+    constructor(detail: DecisionError, disposition?: 'fallback' | 'stop' | 'do-not-forward', requestSent?: false | undefined);
 }
 //# sourceMappingURL=error.d.ts.map

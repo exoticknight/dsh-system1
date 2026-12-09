@@ -49,7 +49,7 @@ export const LOCAL_SYSTEMONE_MODELS = [
   {
     id: 'laya:322m-multilingual-bf16', title: 'Laya Multilingual 322M', runtime: 'ollama', baseURL: ollamaURL,
     upstreamModel: 'laya:322m-multilingual-bf16',
-    capabilities: { ...shared, maxQuestions: 64, maxChoiceOptions: 255, maxScoreLevels: 10 },
+    capabilities: { ...shared, maxQuestions: 64, maxChoiceOptions: 26, maxScoreLevels: 10 },
   },
   {
     id: 'd1-2b-gguf', title: 'Liquid d1-2B GGUF', runtime: 'llama.cpp', baseURL: llamaURL,

@@ -222,5 +222,5 @@ function blockedInput(httpStatus?: number) {
     message: 'Gemini blocked the shared input under its content policy.',
     ...(httpStatus !== undefined ? { httpStatus } : {}),
     retryable: false,
-  }, 'stop')
+  }, 'do-not-forward')
 }

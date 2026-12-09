@@ -2,7 +2,7 @@
 
 # dsh-system1
 
-**Structured decisions and evidence location for DSH agents and plugins.** Use `ctx.system1.decide()` or the `system1_decide` Agent tool to classify, filter, or score. Use [Locate](docs/locate.en.md) to highlight matching text or draw boxes over objects in one image, through `ctx.system1.locate()` or the opt-in `system1_locate` tool. System1 connects TypeSafe Jev, Cloudflare Clef, Nace Drex, meraGPT Decider 1.1, Liquid AI d1.2, self-hosted Laya and Chinese Decision, and compatible custom providers.
+**Structured decisions and evidence location for DSH agents and plugins.** Use `ctx.system1.decide()` or the `system1_decide` Agent tool to classify, filter, or score. Use [Locate](docs/locate.en.md) to highlight matching text or draw boxes over objects in one image, through `ctx.system1.locate()` or the opt-in `system1_locate` tool.
 
 [![CI](https://github.com/exoticknight/dsh-system1/actions/workflows/check.yml/badge.svg)](https://github.com/exoticknight/dsh-system1/actions/workflows/check.yml) [![npm version](https://img.shields.io/npm/v/dsh-system1)](https://www.npmjs.com/package/dsh-system1) [![License](https://img.shields.io/github/license/exoticknight/dsh-system1)](LICENSE) [![Maintained with RED](https://img.shields.io/badge/maintained_with-RED-C1121F)](https://github.com/exoticknight/red)
 
@@ -26,6 +26,7 @@ Choose a built-in provider or add one that implements the public provider contra
 | Liquid AI (`liquid`) | `d1.2`, `d1.2-ultra` | Hosted decision models; accept text, images, and WAV/MP3 audio. |
 | Laya (`laya`) | `auto`, `english`, `multilingual`, `typed-decisions` | Self-hosted [Laya server](https://github.com/NandhaKishorM/laya); text only; API key optional. |
 | [Chinese Decision](docs/providers.en.md#chinese-decision) (`chinese-decision`) | `chinese-decision` | Opt-in desktop component; uses your server’s checkpoint for text decisions; no API key. |
+| [More built-in components](docs/providers.en.md#enable-more-decision-providers) | Gemini, OpenRouter, Volcengine, Microsoft, OpenAI, Baseten, HeyGen, and self-hosted runtimes | Enable only what you need. Model tags show supported inputs and deployment. |
 | Custom | — | Any backend implementing the public provider contract. |
 
 See [provider setup](docs/providers.en.md) for credentials, endpoints, and limits. Both Liquid models passed [live text, image, and audio checks](docs/testing.en.md#liquid-ai-live-probe).

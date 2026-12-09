@@ -140,7 +140,7 @@ function decodeResponse(request: ProviderRequest, raw: unknown) {
     const named = namedAnswer.safeParse(item)
     if (!named.success) continue
     const name = named.data.name
-    if (!Object.hasOwn(request.questions, name)) continue
+    if (!Object.hasOwn(request.questions, name)) { answers.set(name, undefined); continue }
     if (answers.has(name)) {
       answers.set(name, undefined)
       refused.delete(name)
@@ -173,7 +173,7 @@ function decodeResponse(request: ProviderRequest, raw: unknown) {
     providerName, undefined, true)
   return {
     ...result,
-    answers: Object.fromEntries(Object.keys(request.questions).map((name) => [name,
+    answers: Object.fromEntries([...new Set([...Object.keys(request.questions), ...answers.keys()])].map((name) => [name,
       refused.has(name)
         ? { status: 'error', error: { code: 'provider_error', message: 'OpenAI Decisions declined this question.' } }
         : Object.hasOwn(result.answers, name) ? result.answers[name] : invalidAnswer(),

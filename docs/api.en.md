@@ -4,7 +4,7 @@
 
 ## Requests and results
 
-`decide({ state, questions, images?, audio?, videos?, longContext?, model?, signal?, timeoutMs? })` accepts a named set of questions. `model` has the shape `{ provider, model }`; when omitted, the service tries its `defaultModel` and `fallbackModels` in order. If no model is available, the call throws `System1InputError`. `timeoutMs` is a positive integer in milliseconds. Its precedence is the per-call value, the selected provider's `timeoutMs` setting, then that provider's own default. TypeSafe, Laya, and Cloudflare default to 800 ms; meraGPT and Liquid AI default to 10,000 ms, and Nace to 60,000 ms. Each model attempt gets the full budget, including capability checks and the backend call.
+`decide({ state, questions, images?, audio?, videos?, documents?, longContext?, model?, signal?, timeoutMs? })` accepts a named set of questions. `model` has the shape `{ provider, model }`; when omitted, the service tries its `defaultModel` and `fallbackModels` in order. If no model is available, the call throws `System1InputError`. `timeoutMs` is a positive integer in milliseconds. Its precedence is the per-call value, the selected provider's `timeoutMs` setting, then that provider's own default. TypeSafe, Laya, and Cloudflare default to 800 ms; meraGPT and Liquid AI default to 10,000 ms, and Nace to 60,000 ms. Each model attempt gets the full budget, including capability checks and the backend call.
 
 Move any legacy service-level `timeoutMs` to the corresponding provider settings. If you maintain a third-party provider, see [upgrading provider plugins](#upgrading-provider-plugins). For text passages or multiple boxes in one image, use [Locate](locate.en.md).
 
@@ -49,11 +49,12 @@ if (result.answers.topic.status === 'ok') {
 
 `noul` returns `probabilityTrue`; `choice` returns the candidate key and full `probabilities`; `score` returns an expected zero-based level and a distribution ordered by `criteria`. A `box` question returns `{ type: 'box', box: { top, bottom, left, right }, confidence? }`, with edges as fractions from 0 to 1. Probabilities and coordinates are model outputs, so consumers choose their own action thresholds.
 
-`images`, `audio`, and `videos` are shared across all questions in a request. Each attachment is `{ mediaType, data }`, with standard padded Base64 in `data` and no data-URL prefix. The shared layer allows up to 16 items per type, 16 MiB per item, and 64 MiB decoded across all attachments. Providers can impose tighter limits:
+`images`, `audio`, `videos`, and `documents` are shared across all questions in a request. Each attachment is `{ mediaType, data }`, with standard padded Base64 in `data` and no data-URL prefix. The shared layer allows up to 16 items per type, 16 MiB per item, and 64 MiB decoded across all attachments. Providers can impose tighter limits:
 
 - **Images**: PNG, JPEG, or WebP. Nace Max, meraGPT, and Liquid allow up to eight images; TypeSafe and Cloudflare allow up to four. TypeSafe accepts PNG and JPEG. A `box` question requires at least one image and a model that supports that primitive.
-- **Audio**: WAV (`audio/wav`) or MP3 (`audio/mpeg`), on [Liquid AI](providers.en.md#liquid-ai) and [Cloudflare `clef-omni`](providers.en.md#cloudflare-clef).
-- **Video**: MP4 (`video/mp4`) or WebM (`video/webm`), on `clef-omni` among the built-in models. Cloudflare shares a 16 MiB decoded budget across audio and video and treats images separately.
+- **Audio**: WAV (`audio/wav`) or MP3 (`audio/mpeg`). Check the model’s Audio tag and its format limits.
+- **Video**: MP4 (`video/mp4`) or WebM (`video/webm`). Check the model’s Video tag; some accept only MP4. Cloudflare shares a 16 MiB decoded budget across audio and video and treats images separately.
+- **PDF**: `documents: [{ mediaType: "application/pdf", data }]`, using [Gemini Decision 1](providers.en.md#google-gemini).
 
 Providers preflight attachment format, count, and byte limits. The fallback chain skips models that cannot accept the required attachments. Set `longContext: true` to request the 262k-token extended context on TypeSafe Jev.
 
@@ -75,7 +76,7 @@ const result = await ctx.system1.decide({
 
 The TypeSafe confidence value is preserved as received. Its provider and actual model are identified through `meta.executed`. TypeSafe computes confidence as a deterministic value from 0 to 1 based on its distribution, but the protocol does not fix the formula; see [TypeSafe Confidence](https://docs.typesafe.ai/confidence). Other providers must document their confidence semantics before consumers use thresholds from another provider.
 
-`state` supports JSON. The current TypeSafe state supports strings, objects, and arrays; other JSON scalar values return `unsupported`. Question instructions and criteria descriptions support strings, objects, or arrays; a choice description may also be `null`. Media uses the top-level `images`, `audio`, and `videos` fields. Question and option identifiers must not be empty or equal to `__proto__`, `prototype`, or `constructor`.
+`state` supports JSON. The current TypeSafe state supports strings, objects, and arrays; other JSON scalar values return `unsupported`. Question instructions and criteria descriptions support strings, objects, or arrays; a choice description may also be `null`. Media uses the top-level `images`, `audio`, `videos`, and `documents` fields. Question and option identifiers must not be empty or equal to `__proto__`, `prototype`, or `constructor`.
 
 Malformed call structures throw `System1InputError`. Runtime failures for a structurally valid request are returned per question with `status: 'error'`. Error codes include `unavailable`, `unsupported`, `limit_exceeded`, `timeout`, `cancelled`, `provider_error`, and `invalid_response`. A missing or invalid answer for one question does not discard other valid answers; unexpected question ids appear in `meta.warnings`.
 
@@ -98,7 +99,8 @@ Arguments:
 - `state`: the text or JSON value to judge.
 - `questions`: an array of questions. Each has an `id` (the unique result key), a `type` (`noul`, `choice`, `score`, or `box`), string `instructions`, and the same optional `criteria` as `decide()`. `choice` requires an object mapping candidate keys to descriptions; `score` requires an array of levels from lowest to highest; `box` requires an image attachment.
 - `images`: an optional list of image attachments in the same format as `decide()`.
-- `audio`, `videos`: optional audio and video attachment lists in the same format as `decide()`; Liquid AI and Cloudflare `clef-omni` accept audio; choose `clef-omni` for video.
+- `audio`, `videos`: optional audio and video attachment lists in the same format as `decide()`. Choose a model with the Audio or Video tag.
+- `documents`: optional PDFs in the same format as `decide()`.
 - `longContext`: an optional boolean; when `true`, it requests extended context from TypeSafe Jev.
 - `model`: an optional `{ provider, model }`; the service default is used when omitted.
 

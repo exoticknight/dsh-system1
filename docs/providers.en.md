@@ -154,8 +154,55 @@ ctx.effect(() => ctx.system1.registerImplementation(decideOperation, 'cloudflare
 
 See [testing and live model validation](testing.en.md#cloudflare-credentials) for creating credentials and running the live probe.
 
+## Enable more decision providers
+
+Enable a provider under **Components**, save its credentials or connection settings, then select a model in **Operations → Decision**. Model tags show deployment and supported inputs. The additional components start disabled; enabling one does not change saved routes.
+
+| Component (default instance ID) | Models | Credentials and inputs |
+| --- | --- | --- |
+| [Google Gemini](#google-gemini) (`gemini`) | `gemini-decision-1` | `GEMINI_API_KEY`; text, images, audio, video, PDF |
+| [OpenRouter](#choose-openrouter-for-one-call) (`openrouter`) | Free Perplexity v1.3 and Ant Digital LingDT routes; optional Liquid d1.3-ultra | `OPENROUTER_API_KEY`; text, and images on Liquid |
+| [Volcengine Ark](https://docs.volcengine.com/docs/ark/system-one-api?lang=zh) (`volcengine`) | `doubao-seed-2-1-lite-260915` | `ARK_API_KEY`; text, images, audio, MP4 video; beta endpoint |
+| [Microsoft Foundry](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-microsoft-decision) (`microsoft`) | `Microsoft-Decision-1.1` | `AZURE_API_KEY`; text and images. Enter the Foundry resource root and deployment name |
+| [OpenAI Decisions](https://developers.openai.com/api/docs/guides/decisions) (`openai`) | `gpt-6-luna` | `OPENAI_API_KEY`; text and images |
+| [Baseten](https://www.baseten.co/resources/changelog/bison-1-and-groundhog-1-available-on-baseten/) (`baseten`) | `bison-1`, `groundhog-1` | `BASETEN_API_KEY`; text and images |
+| [HeyGen](https://www.heygen.com/research/heygen-decision-1) (`heygen`) | `heygen-decision-1`, `heygen-decision-1-turbo` | `HEYGEN_API_KEY` with `assets:write`; text, images, audio, video |
+
+### Google Gemini
+
+Enable **Google Gemini** and save an AI Studio API key in **Connection settings**. Standalone hosts can use `GEMINI_API_KEY`. Its native [Decisions API](https://aistudio.google.com/docs/decisions-api) supports `noul`, `choice`, and `score`, up to 1,000 questions and 262,144 input tokens.
+
+```ts
+const result = await ctx.system1.decide({
+  model: { provider: 'gemini', model: 'gemini-decision-1' },
+  state: 'Check the document for a refund deadline.',
+  documents: [{ mediaType: 'application/pdf', data: pdfBase64 }],
+  questions: { refund_deadline: { type: 'noul', instructions: 'Does it give an explicit refund deadline?' } },
+})
+```
+
+Use synthetic or approved-to-share inputs on the free tier. If Gemini blocks the entire input under its content policy, DSH will not forward that input to a fallback. Check [region availability](https://aistudio.google.com/docs/available-regions) and [pricing and data use](https://aistudio.google.com/docs/models/gemini-decision-1#pricing). To send one synthetic text probe with your key, run `pnpm build`, then `pnpm probe gemini`.
+
+### Self-hosted runtimes
+
+Start a service you manage first, then enable its component and choose the matching model preset. The plugin does not download models. The preset timeout is 60 seconds. Use the server root without `/v1/systemone` when changing the port. Mount servers with distinct instance IDs to use them together.
+
+| Component | Presets | Supported inputs |
+| --- | --- | --- |
+| [Ollama](https://docs.ollama.com/capabilities/decision) (`ollama`) | `tev1:0.8b`, `laya:322m-multilingual-bf16` | Text; port 11434 by default. Tev1 requires Ollama 0.35.0+, Laya 0.40.0+ |
+| [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md#post-v1systemone-typesafe-compatible-system-one-api) (`llama-cpp`) | `d1-2b-gguf`, `d1-omni-2b-gguf`, `clef-omni-gguf` | Text and images on all three. Both d1 models accept MP4; d1-Omni and Clef-Omni accept WAV. Clef-Omni requires [b12920 support](https://github.com/ggml-org/llama.cpp/releases/tag/b12920) and matching model/projector files |
+| [OmAI VLX-Decide](https://huggingface.co/omlab/VLX-Decide-1.0-2B#serve-locally) (`omai`) | `vlx-decide-1.0-2b`, `vlx-decide-1.0-27b` | Text, images, and MP4. Use OmAI's CUDA server, port 8000 by default. The 27B model requires substantially more GPU memory |
+| [Hindsight](https://huggingface.co/hindsight-ai/hs-decide-1-flash) (`hindsight`) | `hs-decide-1-flash` | Text over the Transformers HTTP server |
+| Self-hosted System One (`local-systemone`) | `compatible` | Text. Enter the server root and upstream model ID; that server must return System One answers for all three primitives |
+
+Self-hosted endpoints default to loopback. To use a remote server you trust, enable **Allow a remote self-hosted endpoint** and configure HTTPS. To keep the input on this machine, use only models whose endpoints run on this machine, including fallbacks. The local deployment tag describes a supported deployment option, not the address configured for the instance.
+
+The native Tencent WeMM-Decision 4B HTTP schema is unverified. If you already run it behind a compatible System One server, use the `compatible` preset for text; it does not advertise a WeMM-specific image protocol.
+
 ## Choose OpenRouter for one call
 
-Load `dsh-system1/providers/openrouter` separately, then pass `{ provider: 'openrouter', model: 'perplexity/pplx-decider-v1.3:free' }` as the `model` for `decide()`. The component resolves `OPENROUTER_API_KEY` through the DSH credential service when present, otherwise from the environment. Set `apiKeyEnv` to use another credential reference. Before calling, use a dedicated OpenRouter API key from a workspace with no upstream provider credentials (BYOK), including credentials shared from another workspace.
+Enable **OpenRouter**, or load `dsh-system1/providers/openrouter` separately. The component resolves `OPENROUTER_API_KEY` through DSH when present, otherwise from the environment. Set `apiKeyEnv` to use another credential reference. Use a dedicated OpenRouter key from a workspace with no configured or shared upstream credentials (BYOK).
 
-The route supports text and JSON (serialized as text), with `noul`, `choice`, and `score`. It calls the OpenRouter Decisions alpha endpoint and accepts only the pinned Perplexity build with reported zero cost and `is_byok:false`. The BYOK flag is checked after the call and cannot prevent or reverse an upstream charge. Check each `answers[id].status` for refusals and missing distributions. OpenRouter controls free quota and endpoint availability. This route will not switch to another OpenRouter model or supplier. Passing an explicit model also skips any fallback chain you configured in the service.
+The free text routes are `perplexity/pplx-decider-v1.3:free` and `antdigital/lingdt-decision-fast-1.0:free`. They pin the upstream build and only accept zero-cost responses with `is_byok:false`. You can opt into `liquid/d1.3-ultra` for text and images with the paid switch in Connection settings (`allowPaidLiquid`). It runs only when selected; the free routes do not fall back to it in OpenRouter. The response checks cannot reverse an upstream charge.
+
+All three use `noul`, `choice`, and `score`. Check `answers[id].status` for refusals and missing distributions. OpenRouter will not switch models or upstream providers. Passing an explicit model skips DSH's configured fallback chain too.

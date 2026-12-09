@@ -50,7 +50,7 @@ try {
   run(['install', '--ignore-scripts'], work)
   const consumer = `import { Context, Service as CordisService } from '@deepseek-ai/cordis'
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import Service, { decideOperation, System1OperationDisabledError } from 'dsh-system1'
 import { defineOperation, toUtf16Range, type DecideImplementation, type LocateResult, type Questions, type TextLocateSource } from 'dsh-system1/contracts'
 import type {} from 'dsh-system1/client'
@@ -73,6 +73,28 @@ import * as tool from 'dsh-system1/tool'
 import example, { countWords } from './operation.js'
 const ctx=new Context()
 const service=await ctx.plugin(Service,{defaultModel:{provider:'test',model:'fixture'}})
+const newProviders: Record<string, string> = {
+  gemini: 'gemini-decision-1', volcengine: 'doubao-seed-2-1-lite-260915',
+  microsoft: 'Microsoft-Decision-1.1', openai: 'gpt-6-luna', baseten: 'bison-1',
+  heygen: 'heygen-decision-1', openrouter: 'antdigital/lingdt-decision-fast-1.0:free',
+  ollama: 'tev1:0.8b', 'llama-cpp': 'd1-2b-gguf', omai: 'vlx-decide-1.0-2b',
+  hindsight: 'hs-decide-1-flash', 'local-systemone': 'compatible',
+}
+for (const [providerId, model] of Object.entries(newProviders)) {
+  const prefix='dsh-system1/providers/'+providerId
+  const entry=await import(prefix)
+  const plugin=await ctx.plugin(entry,{id:providerId,model})
+  const manifest=ctx.system1.getCatalog().operations.find(({id})=>id==='decide')
+    ?.providers.find(({id})=>id===providerId)?.models
+  assert.ok(manifest, 'Missing provider '+providerId)
+  if (manifest.kind==='fixed')
+    assert.ok(manifest.models.some(({id})=>id===model), 'Missing model '+model)
+  for(const locale of ['en','zh']) {
+    const meta=JSON.parse(readFileSync(new URL(import.meta.resolve(prefix+'/locale/'+locale+'.json')),'utf8'))
+    assert.ok(meta.meta.title && meta.meta.description, 'Missing locale for '+providerId)
+  }
+  await plugin.dispose()
+}
 const provider:DecideImplementation={
   version:decideOperation.version,
   models:{kind:'fixed',models:[{id:'fixture',inputs:['text'],capabilities:{primitives:['choice'],maxQuestions:null,maxChoiceOptions:null,maxScoreLevels:null}}]},

@@ -2,7 +2,7 @@
 
 # dsh-system1
 
-**为 DSH Agent 和插件提供结构化决策与证据定位。** 插件可调用 `ctx.system1.decide()`，Agent 可用 `system1_decide` 做分类、筛选或评分。[定位](docs/locate.md)能高亮原文或框出单张图片里的匹配对象，可通过 `ctx.system1.locate()` 调用，也可单独启用 `system1_locate` 工具。系统接入 TypeSafe Jev、Cloudflare Clef、Nace Drex、meraGPT Decider 1.1、Liquid AI d1.2、本地 Laya 和 Chinese Decision，以及兼容的自定义 provider。
+**为 DSH Agent 和插件提供结构化决策与证据定位。** 插件可调用 `ctx.system1.decide()`，Agent 可用 `system1_decide` 做分类、筛选或评分。[定位](docs/locate.md)能高亮原文或框出单张图片里的匹配对象，可通过 `ctx.system1.locate()` 调用，也可单独启用 `system1_locate` 工具。
 
 [![CI](https://github.com/exoticknight/dsh-system1/actions/workflows/check.yml/badge.svg)](https://github.com/exoticknight/dsh-system1/actions/workflows/check.yml) [![npm 版本](https://img.shields.io/npm/v/dsh-system1)](https://www.npmjs.com/package/dsh-system1) [![License](https://img.shields.io/github/license/exoticknight/dsh-system1)](LICENSE) [![Maintained with RED](https://img.shields.io/badge/maintained_with-RED-C1121F)](https://github.com/exoticknight/red)
 
@@ -26,6 +26,7 @@
 | Liquid AI（`liquid`） | `d1.2`、`d1.2-ultra` | 托管决策模型；支持文本、图片与 WAV/MP3 音频。 |
 | Laya（`laya`） | `auto`、`english`、`multilingual`、`typed-decisions` | 自建 [Laya 服务](https://github.com/NandhaKishorM/laya)；仅支持文本；API Key 可选。 |
 | [Chinese Decision](docs/providers.md#chinese-decision)（`chinese-decision`） | `chinese-decision` | 桌面按需启用；使用服务端部署的模型做文本判断，无需 API Key。 |
+| [更多内置组件](docs/providers.md#启用更多决策服务) | Gemini、OpenRouter、火山方舟、Microsoft、OpenAI、Baseten、HeyGen，以及自托管运行时 | 按需启用。模型旁的标签显示输入和部署能力。 |
 | 自定义 | — | 实现公开的 provider 契约即可接入。 |
 
 凭据、端点和完整能力限制见[模型服务配置](docs/providers.md)。Liquid 两款模型均已通过[文本、图片和音频实测](docs/testing.md#liquid-ai-真实探针)。

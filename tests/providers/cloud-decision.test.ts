@@ -188,6 +188,7 @@ test('OpenAI Decisions uses predicate/choice/score wire shapes, labels buckets b
           { value: 1, label: '1', probability: 0.8 }, { value: 0, label: '0', probability: 0.2 },
         ], confidence: 0.6 },
         { type: 'refusal', name: 'refused' },
+        { type: 'predicate', name: 'unexpected', probability: 1 },
       ],
     }
   })
@@ -204,6 +205,7 @@ test('OpenAI Decisions uses predicate/choice/score wire shapes, labels buckets b
       refused: { status: 'error', error: { code: 'provider_error', message: 'OpenAI Decisions declined this question.' } },
     })
     assert.deepEqual(result.meta.usage, { inputTokens: 42, outputTokens: 0 })
+    assert.deepEqual(result.meta.warnings, ['unexpected_answer_ids'])
   } finally {
     instance.dispose()
   }

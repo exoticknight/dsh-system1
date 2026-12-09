@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { decideOperation } from '../../src/index.js'
 import type { ProviderRequest } from '../../src/contracts/provider.js'
 import { System1ProviderError } from '../../src/contracts/error.js'
+import { System1Engine } from '../../src/core/engine.js'
 import { createGeminiProvider, GEMINI_MODELS } from '../../src/providers/gemini/index.js'
 
 const model = 'gemini-decision-1'
@@ -115,7 +117,35 @@ test('Gemini stops on documented policy blocks and empty answers, without exposi
   ] as const
   for (const [reply, code] of cases) {
     await assert.rejects(onlineFixture(reply).evaluate(request, signal), (error: unknown) =>
-      error instanceof System1ProviderError && error.detail.code === code && error.disposition === 'stop' &&
+      error instanceof System1ProviderError && error.detail.code === code &&
+      error.disposition === (code === 'provider_error' ? 'do-not-forward' : 'stop') &&
       !error.message.includes('private payload'))
+  }
+})
+
+test('a Gemini policy block cannot send the same PDF to a configured fallback', async () => {
+  const engine = new System1Engine({
+    defaultModel: { provider: 'gemini', model },
+    fallbackModels: [{ provider: 'backup', model }],
+  })
+  engine.operations.registry.registerImplementation(decideOperation, 'gemini', onlineFixture(Response.json({
+    prompt_feedback: { block_reason: 'blocklist' },
+  })))
+  let backupCalls = 0
+  engine.operations.registry.registerImplementation(decideOperation, 'backup', createGeminiProvider({
+    apiKey: 'fixture',
+    fetch: async () => { backupCalls++; return Response.json(response) },
+  }))
+  try {
+    const result = await engine.decide({
+      state: 'Review this fixture',
+      questions: request.questions,
+      documents: [{ mediaType: 'application/pdf', data: 'JVBERi0xLjQK' }],
+    })
+    assert.equal(result.answers.valid.status, 'error')
+    assert.match(result.meta.attempts?.[0]?.error.message ?? '', /blocked the shared input/)
+    assert.equal(backupCalls, 0)
+  } finally {
+    engine.dispose()
   }
 })
