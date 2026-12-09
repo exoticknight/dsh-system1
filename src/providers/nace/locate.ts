@@ -167,12 +167,12 @@ function normalizeSpans(text: string, spans: readonly z.infer<typeof span>[]): T
 async function mapHttpError(response: Response): Promise<System1ProviderError> {
   const status = response.status
   if (status === 403) {
-    // A 403 can represent Zero retention. Decide from the status before the
-    // response body (or its cancellation) can time out and trigger fallback.
+    // Stop on the status alone so a slow or unreadable denial cannot cause
+    // the same source to be forwarded to another provider.
     void response.body?.cancel().catch(() => undefined)
     return new System1ProviderError({
       code: 'unavailable',
-      message: 'Nace denied the Locate or Box request. Check inference access and the account’s retention setting.',
+      message: 'Nace denied the Locate or Box request. Check the credential’s inference access and the deployment configuration.',
       httpStatus: status,
     }, 'stop')
   }

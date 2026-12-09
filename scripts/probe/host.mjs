@@ -9,16 +9,19 @@ import { findProviderModel } from '../../lib/providers/models.js'
 import { MERAGPT_MODELS } from '../../lib/providers/meragpt/models.js'
 if (!process.argv[2])
   throw new Error(
-    'Pass the absolute path of installed @deepseek-ai/dsh/package.json; optionally add --live-meragpt or --chinese-decision-url=<local URL>.',
+    'Pass the absolute path of installed @deepseek-ai/dsh/package.json; optionally add --bundle=<path to dsh-system1/package.json>, --live-meragpt or --chinese-decision-url=<local URL>.',
   )
 const liveMera = process.argv.includes('--live-meragpt')
 const chineseDecisionURL = process.argv.find((arg) => arg.startsWith('--chinese-decision-url='))?.slice('--chinese-decision-url='.length)
+const bundleArg = process.argv.find((arg) => arg.startsWith('--bundle='))?.slice('--bundle='.length)
+const baseUrl = bundleArg ? pathToFileURL(realpathSync(bundleArg)).href
+  : new URL('../../package.json', import.meta.url).href
 if (liveMera && existsSync('.env.local')) process.loadEnvFile('.env.local')
 const host = pathToFileURL(realpathSync(process.argv[2]))
 const require = createRequire(host)
 const manifest = JSON.parse(readFileSync(host, 'utf8'))
 const pluginManifest = JSON.parse(
-  readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
+  readFileSync(new URL(baseUrl), 'utf8'),
 )
 assert.equal(
   pluginManifest.dsh?.compatibility?.dshReleases?.[manifest.version],
@@ -35,7 +38,9 @@ const bootRequire = createRequire(require.resolve('@deepseek-ai/dsh-app-boot'))
 const { parseEntryYaml } = await import(
   pathToFileURL(bootRequire.resolve('@deepseek-ai/cordis-plugin-include')).href
 )
-const patches = (parseEntryYaml ?? bootRequire('js-yaml').load)(readFileSync('cordis.patch.yml', 'utf8'))
+const patches = (parseEntryYaml ?? bootRequire('js-yaml').load)(
+  readFileSync(new URL(pluginManifest.dsh.bundle.patch, baseUrl), 'utf8'),
+)
 if (liveMera) {
   const entry = patches[0].insert.find(({ id }) => id === 'system1-meragpt')
   assert.ok(entry, 'meraGPT provider entry is missing from the bundle patch.')
@@ -55,8 +60,9 @@ const compose = () => composeEntries([patches], (message) => {
 })
 const chineseDecision = patches[0].insert.find(({ id }) => id === 'system1-chinese-decision')
 assert.equal(chineseDecision?.disabled, true, 'Chinese Decision must be opt-in.')
+const agentTool = patches[0].insert.find(({ id }) => id === 'system1-tool')
+assert.ok(agentTool, 'System1 tool entry is missing from the bundle patch.')
 // Plugin page titles and descriptions, read the way DSH reads them.
-const baseUrl = pathToFileURL(process.cwd() + '/package.json').href
 for (const { name } of patches[0].insert) {
   const meta = readPluginMeta(name, baseUrl)
   assert.equal(meta?.error, undefined, meta?.error)
@@ -92,14 +98,19 @@ const ctx = new Context()
 ctx.reflect.provide('typert', { register: () => () => {} })
 await ctx.plugin(SystemPromptStub)
 await ctx.plugin(tools.default)
+const hostBaseRequire = createRequire(require.resolve('@deepseek-ai/dsh-base'))
+const usesRootRegistry = typeof ctx.tools.setRoot === 'function'
 const usesBatchExecutor = typeof ctx.tools.setExecutor === 'function'
-if (usesBatchExecutor) {
-  const baseRequire = createRequire(require.resolve('@deepseek-ai/dsh-base'))
-  const executor = await import(
-    pathToFileURL(baseRequire.resolve('@deepseek-ai/dsh-tool-executor-native')).href
+if (usesRootRegistry || usesBatchExecutor) {
+  const native = await import(
+    pathToFileURL(hostBaseRequire.resolve(usesRootRegistry
+      ? '@deepseek-ai/dsh-tool-registry-native'
+      : '@deepseek-ai/dsh-tool-executor-native')).href
   )
-  await ctx.plugin(executor)
+  await ctx.plugin(native)
 }
+const toolNames = () => (usesRootRegistry ? ctx.tools.getAll() : ctx.tools.schemas())
+  .map(({ name }) => name)
 let fixtureModel = 'chinese-decision-2b'
 const fixture = createServer((req, res) => {
   const model = req.url?.startsWith('/switch/') ? fixtureModel : 'chinese-decision-0.8b'
@@ -143,7 +154,6 @@ try {
 
   // Use the Host's SettingsForms validation/readback, with an in-memory profile
   // editor to exercise the same mutations without touching the user's desktop.
-  const hostBaseRequire = createRequire(require.resolve('@deepseek-ai/dsh-base'))
   const { SettingsForms } = await import(
     pathToFileURL(hostBaseRequire.resolve('@deepseek-ai/dsh-settings')).href
   )
@@ -214,12 +224,13 @@ try {
     )
   }
   assert.deepEqual(
-    ctx.tools.schemas().map((schema) => schema.name),
+    toolNames(),
     ['system1_decide'],
     'The agent tool component did not register system1_decide.',
   )
   async function executeTool({ callId, name, arguments: args, signal }) {
-    if (!usesBatchExecutor) return ctx.tools.execute({ callId, name, arguments: args, signal })
+    if (!usesRootRegistry && !usesBatchExecutor)
+      return ctx.tools.execute({ callId, name, arguments: args, signal })
     const batch = await ctx.tools.execute({
       calls: [{ type: 'tool-call', id: callId, name, arguments: JSON.stringify(args) }],
       signal,
@@ -268,6 +279,15 @@ try {
       },
     },
   ])
+  agentTool.disabled = true
+  await ctx.loader.root.update(compose())
+  await ctx.loader.await()
+  assert.deepEqual(toolNames(), [], 'Disabling the tool component must unregister its tool.')
+  assert.ok(ctx.system1, 'Disabling the tool must leave the service mounted.')
+  agentTool.disabled = false
+  await ctx.loader.root.update(compose())
+  await ctx.loader.await()
+  assert.deepEqual(toolNames(), ['system1_decide'], 'Re-enabling the tool must register it again.')
   if (liveMera) {
     assert.ok(process.env.MERAGPT_API_KEY?.trim(), 'MERAGPT_API_KEY is not set in .env.local.')
     const { state, questions } = targets.meragpt.sample
@@ -307,7 +327,7 @@ try {
   )
   await ctx.loader.root.stop()
   assert.equal(ctx.get('system1'), undefined)
-  assert.deepEqual(ctx.tools.schemas(), [])
+  assert.deepEqual(toolNames(), [])
 } finally {
   await fiber.dispose()
   if (fixture.listening) await new Promise((resolve) => fixture.close(resolve))
