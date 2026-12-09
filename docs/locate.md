@@ -68,4 +68,4 @@ if (result.status === 'ok') {
 - `mayHaveMore: true` 表示上游提示达到结果数量上限；`false` 表示上游未报告截断；字段缺失表示未知。脱敏等必须找全的场景要独立核查材料。
 - `status: 'error'` 带 `error`、`reason` 和 `meta.attempts`，不带 `matches`。原因分为无适用模型（`no_applicable_model`）、上游执行失败（`upstream_execution_failed`）和取消（`cancelled`）；尝试摘要区分跳过与执行，便于修正路由或决定是否重试。输入结构不合法时抛出 `System1InputError`；定位关闭时调用会抛出 `System1OperationDisabledError`。
 
-`locate(input, { model, signal, timeoutMs })` 的第二个参数可省略。显式指定 `model` 时只尝试该模型。每个候选独立计时，依次取调用覆盖值、provider 配置值、provider 默认值。路由跳过不适用的候选；允许兜底的故障可以继续尝试。取消会结束整条链。收到 Nace 的 `403` 状态也会立即结束路由：原因可能是 Zero retention，或缺少推理权限。Agent 工具接收相同的 `source` 和 `instructions`，走已保存的定位路由。
+`locate(input, { model, signal, timeoutMs })` 的第二个参数可省略。显式指定 `model` 时只尝试该模型。每个候选独立计时，依次取调用覆盖值、provider 配置值、provider 默认值。路由跳过不适用的候选；允许兜底的故障可以继续尝试。取消会结束整条链。收到 Nace 的 `403` 状态也会立即结束路由，不会把材料转发给备用服务。请检查凭据的推理权限和部署配置。Agent 工具接收相同的 `source` 和 `instructions`，走已保存的定位路由。

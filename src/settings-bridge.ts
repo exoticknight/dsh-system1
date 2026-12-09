@@ -16,7 +16,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
   }
 }
 
-class SettingsBridge extends TypertRemoteService {
+export default class SettingsBridge extends TypertRemoteService {
   static inject = ['typert']
   private readonly lifetime = new AbortController()
 
@@ -82,8 +82,4 @@ function loadedProviderComponents(ctx: Context): ProviderComponentBinding[] {
       ? 'system1-chinese-decision' : `system1-${moduleName.split('/').at(-1)}`) &&
     candidates.filter((candidate) => candidate.rowId === rowId ||
       candidate.providerId === providerId).length === 1)
-}
-
-export function installSettingsBridge(ctx: Context, directory: Directory): void {
-  void ctx.plugin(SettingsBridge, directory)
 }

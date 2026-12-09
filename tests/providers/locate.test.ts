@@ -118,7 +118,7 @@ test('text adapters preserve whitespace, repeated spans and non-BMP locations', 
 
 test('empty Locate succeeds; timeout tries the next model, cancellation and Nace 403 stop', async (t) => {
   const ctx = await setup(t, { defaultModel: naceText, fallbackModels: [liquid] })
-  let mode: 'empty' | 'timeout' | 'cancel' | 'retention' | 'slow_403' = 'empty'
+  let mode: 'empty' | 'timeout' | 'cancel' | 'missing_scope' | 'legacy_403' | 'slow_403' = 'empty'
   let secondCalls = 0
   const controller = new AbortController()
   ctx.system1.registerImplementation(locateOperation, 'nace', createNaceLocateProvider({
@@ -126,7 +126,10 @@ test('empty Locate succeeds; timeout tries the next model, cancellation and Nace
     timeoutMs: 50,
     fetch: fetchWith((_path, _body, signal) => {
       if (mode === 'empty') return naceSpans([])
-      if (mode === 'retention') return Response.json({
+      if (mode === 'missing_scope') return Response.json({
+        error: { code: 'forbidden', message: 'The OAuth token lacks the inference scope.' },
+      }, { status: 403 })
+      if (mode === 'legacy_403') return Response.json({
         error: { code: 'zero_retention_unavailable', message: 'must stay in this account' },
       }, { status: 403 })
       if (mode === 'slow_403') {
@@ -167,11 +170,15 @@ test('empty Locate succeeds; timeout tries the next model, cancellation and Nace
   assert.equal(cancelled.status === 'error' && cancelled.reason, 'cancelled')
   assert.equal(secondCalls, 1)
 
-  for (const denied of ['retention', 'slow_403'] as const) {
+  for (const denied of ['missing_scope', 'legacy_403', 'slow_403'] as const) {
     mode = denied
     const refusal = await ctx.system1.locate(text)
     assert.equal(refusal.status, 'error')
-    assert.equal(refusal.error.httpStatus, 403)
+    assert.deepEqual(refusal.error, {
+      code: 'unavailable',
+      message: 'Nace denied the Locate or Box request. Check the credential’s inference access and the deployment configuration.',
+      httpStatus: 403,
+    })
     assert.equal(refusal.meta.attempts.length, 1)
     assert.equal(secondCalls, 1)
   }

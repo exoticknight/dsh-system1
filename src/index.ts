@@ -4,7 +4,6 @@ import { System1Engine } from './core/engine.js'
 import { locateOperation, toLocateResult } from './contracts/locate.js'
 import { operationIdPattern } from './contracts/operation.js'
 import type { LocateInput, LocateResult, LocateSource } from './contracts/locate.js'
-import { installSettingsBridge } from './settings-bridge.js'
 import type {
   DecideRequest,
   ModelRef,
@@ -78,7 +77,12 @@ export default class System1Service extends Service {
     this.registerOperation(locateOperation)
     ctx.effect(() => () => this.engine.dispose())
     ctx.on('loader/volatile-update', () => this.engine.operations.registry.changed())
-    installSettingsBridge(ctx, this)
+    // The settings bridge uses the host's Typert/Cordis pair. Standalone
+    // consumers do not have a Typert service or need to install the protocol.
+    void ctx.inject(['typert'], async (owner) => {
+      const { default: SettingsBridge } = await import('./settings-bridge.js')
+      await owner.plugin(SettingsBridge, this)
+    })
   }
   decide<const Q extends Questions>(request: DecideRequest<Q>) {
     return this.engine.decide(request)

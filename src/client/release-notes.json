@@ -1,60 +1,40 @@
 {
-  "0.8.0": {
-    "id": "0.8.0",
-    "version": "0.8.0",
+  "0.8.1": {
+    "id": "0.8.1",
+    "version": "0.8.1",
     "highlights": {
       "zh": [
         {
-          "kind": "migration",
-          "title": "升级后检查 Nace 图片路由",
-          "description": "托管端的 drex-v2.0 和 drex-max-v1.1 跟随 Max v1.2。已有设置不改写；旧 v2.0 主模型现在可能先于原备用模型接收图片。自定义端点行为不变。"
-        },
-        {
-          "kind": "added",
-          "title": "桌面接入本地 Chinese Decision",
-          "description": "在 System One 的组件列表启用 Chinese Decision，填服务地址即可。决策页只显示一个 Chinese Decision 模型，使用服务端部署的权重，无需 API Key。"
-        },
-        {
           "kind": "fixed",
-          "title": "修复桌面服务商注册失败",
-          "description": "修复桌面重新载入时内置决策操作与服务商注册不匹配的问题，避免 TypeSafe、Laya 和 meraGPT 等服务商从模型列表中消失。"
-        },
-        {
-          "kind": "added",
-          "title": "按需试用 OpenRouter 免费决策路由",
-          "description": "显式加载 OpenRouter 服务商，用 Perplexity Decider v1.3 免费路由做文本判断。请使用未配置供应商自带密钥（BYOK）的工作空间。"
+          "title": "新版 DSH 支持",
+          "description": "兼容 DSH 0.2.2-rc.5 和 0.2.3-alpha.4，支持 Web 模型设置和 Agent 工具调用。"
         },
         {
           "kind": "improved",
-          "title": "更新 Laya 本地开发探针",
-          "description": "探针固定到 Laya 0.5.6，已验证首次安装和 CPU 中文推理。现有 Laya 路由和默认超时不变。"
+          "title": "Nace 零留存定位",
+          "description": "零留存账号可使用 Locate 和 Box，查找原文片段和图片区域。"
+        },
+        {
+          "kind": "improved",
+          "title": "Laya 0.5.13 本地兼容",
+          "description": "支持在 CPU 上进行中文判断、分类和评分。"
         }
       ],
       "en": [
         {
-          "kind": "migration",
-          "title": "Check Nace image routing after upgrading",
-          "description": "Hosted drex-v2.0 and drex-max-v1.1 now follow Max v1.2. Saved settings stay in place, but a v2.0 primary may now receive images before its previous fallback. Custom endpoints keep their existing behavior."
-        },
-        {
-          "kind": "added",
-          "title": "Connect Chinese Decision on desktop",
-          "description": "Enable Chinese Decision in System One and enter your server address. The Decision tab shows one model that uses whichever checkpoint your server has loaded. No API key is needed."
-        },
-        {
           "kind": "fixed",
-          "title": "Restore desktop provider registration after reload",
-          "description": "Fix a built-in decision registration mismatch that could make providers such as TypeSafe, Laya, and meraGPT disappear from the desktop model list."
-        },
-        {
-          "kind": "added",
-          "title": "Try the OpenRouter free decision route",
-          "description": "Load the optional OpenRouter provider to use the free Perplexity Decider v1.3 route for text. Use a workspace without bring-your-own provider keys (BYOK)."
+          "title": "Support for newer DSH versions",
+          "description": "Compatible with DSH 0.2.2-rc.5 and 0.2.3-alpha.4, including Web model settings and agent tool calls."
         },
         {
           "kind": "improved",
-          "title": "Update the local Laya development probe",
-          "description": "The probe now pins Laya 0.5.6, verified from first-time setup through Chinese CPU inference. Existing Laya routes and the default timeout stay the same."
+          "title": "Nace Locate and Box for Zero-retention accounts",
+          "description": "Use Locate and Box to find passages in text and regions in images."
+        },
+        {
+          "kind": "improved",
+          "title": "Local compatibility with Laya 0.5.13",
+          "description": "Run Chinese yes/no, classification, and scoring tasks on CPU."
         }
       ]
     }

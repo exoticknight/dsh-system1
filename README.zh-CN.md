@@ -61,7 +61,7 @@ dsh plugin --profile <profile> add dsh-system1
 
 决策默认使用 TypeSafe `jev-latest`；未配置的定位默认关闭。每次尝试优先使用调用指定的 `timeoutMs`，否则使用 provider 的配置值或默认值：TypeSafe、Laya、Cloudflare 为 800 ms，meraGPT、Liquid AI 和 Chinese Decision 为 10,000 ms，Nace 为 60,000 ms。每个备用模型都获得完整超时预算，因此总耗时会随链长增加。连接和密钥见[模型服务配置](docs/providers.md)。
 
-已验证 DSH `0.2.3-alpha.2` 的 Web 设置页与 Agent 工具。从 npm 启动该宿主时，请使用 Node.js 24.22.3 或更高的 24.x，或 26.13.1 或更高的 26.x。参见 [DSH 运行时要求](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.3-alpha.2/docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/guide.zh.md)。
+已在 DSH `0.2.2-rc.5` 与 `0.2.3-alpha.4` 验证 Web 设置页与 Agent 工具。从 npm 启动 Alpha 宿主时，请使用 Node.js 24.22.3 或更高的 24.x，或 26.13.1 或更高的 26.x。参见 [DSH 运行时要求](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.3-alpha.4/docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/guide.zh.md)。
 
 ## 更新内容提示
 
