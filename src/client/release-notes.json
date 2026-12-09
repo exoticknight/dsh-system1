@@ -6,25 +6,35 @@
       "zh": [
         {
           "kind": "fixed",
-          "title": "在新版 DSH 中查看和保存模型设置",
-          "description": "在 DSH 0.2.2-rc.5 和 0.2.3-alpha.4 中，System One 设置页能加载模型列表并保存主模型和备用路由。已有配置无需重设，Agent 也能继续调用 System One。"
+          "title": "新版 DSH 也能正常使用 System One",
+          "description": "更新 DSH 后，你可以照常选模型、保存设置，Agent 也能继续使用 System One。原来的配置不用重设。"
         },
         {
           "kind": "improved",
-          "title": "用 Nace 零留存账号定位证据",
-          "description": "零留存账号可以使用 Nace 官方服务查找原文片段和图片区域。如果收到 403，System One 会提示检查推理权限，并停止此次定位，不把材料交给备用服务。"
+          "title": "Nace 零留存账号可以定位证据",
+          "description": "可以用 Nace 查找原文片段和图片区域。如果 Nace 拒绝请求，System One 会停下来，不把材料转交给其他服务。"
+        },
+        {
+          "kind": "improved",
+          "title": "新版 Laya 已通过本地中文验证",
+          "description": "我们用新版 Laya 测过了中文判断、分类和评分。已经在用 Laya 的话，现有设置不用改。"
         }
       ],
       "en": [
         {
           "kind": "fixed",
-          "title": "View and save model settings in newer DSH versions",
-          "description": "On DSH 0.2.2-rc.5 and 0.2.3-alpha.4, System One can load the model list and save your primary and fallback routes. Your existing routes stay in place, and agents can still call System One."
+          "title": "Keep using System One on newer DSH versions",
+          "description": "After updating DSH, you can still choose models, save settings, and use System One from your agent. Your existing setup stays in place."
         },
         {
           "kind": "improved",
-          "title": "Locate evidence with a Nace Zero-retention account",
-          "description": "Use Nace’s official service to find text passages or image regions with a Zero-retention account. On a 403, System One prompts you to check inference access and stops without forwarding the source to a fallback."
+          "title": "Find evidence with a Nace Zero-retention account",
+          "description": "Use Nace to find passages in text or regions in an image. If Nace refuses the request, System One stops without sending your material to another service."
+        },
+        {
+          "kind": "improved",
+          "title": "Newer Laya release checked for local Chinese tasks",
+          "description": "We tested the newer Laya release on Chinese yes/no questions, classification, and scoring. If you already use Laya, you can keep your existing setup."
         }
       ]
     }
