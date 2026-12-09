@@ -10,7 +10,9 @@ import {
 } from 'react'
 import type { ChangeEvent, ReactNode } from 'react'
 import type { Context } from '@deepseek-ai/cordis'
-import { CHINESE_DECISION_DESKTOP_MODEL, CHINESE_DECISION_DEFAULT_BASE_URL, CHINESE_DECISION_DESKTOP_MODULE } from '../providers/chinese-decision/models.js'
+import { CHINESE_DECISION_DESKTOP_MODEL, CHINESE_DECISION_DEFAULT_BASE_URL } from '../providers/chinese-decision/models.js'
+import { bundledProviderId, bundledProviderModules, isLocalProvider } from '../bundled-providers.js'
+import type { BundledProviderId } from '../bundled-providers.js'
 import { LIQUID_BASE_URL } from '../providers/liquid/models.js'
 import type { OperationCatalogEntry } from '../contracts/operation.js'
 import { projectCatalog, settingsRemote } from '../settings-wire.js'
@@ -75,6 +77,37 @@ const en = {
   providerLiquid: 'Liquid AI',
   providerNace: 'Nace.AI Drex',
   providerCloudflare: 'Cloudflare Clef',
+  providerGemini: 'Google Gemini',
+  providerOpenRouter: 'OpenRouter',
+  providerVolcengine: 'Volcengine Ark',
+  providerMicrosoft: 'Microsoft Foundry',
+  providerOpenAI: 'OpenAI Decisions',
+  providerBaseten: 'Baseten',
+  providerHeyGen: 'HeyGen',
+  providerOllama: 'Ollama',
+  providerLlamaCpp: 'llama.cpp',
+  providerOmAI: 'OmAI VLX-Decide',
+  providerHindsight: 'Hindsight',
+  providerLocalSystemOne: 'Self-hosted System One',
+  deploymentLocal: 'Local deployment',
+  deploymentHosted: 'Hosted API',
+  optionalPaid: 'Paid route',
+  freeRoute: 'Free route',
+  hostedSummary: 'Enable this component, then configure its API key.',
+  runtimeSummary: 'Connect to a decision model running on a server you manage.',
+  runtimeEndpoint: 'Service base URL',
+  runtimeEndpointHint: 'Enter the address of the running service. The plugin appends /v1/systemone.',
+  runtimeModel: 'Model preset',
+  runtimeModelHint: 'Choose the model and runtime capabilities for this instance.',
+  upstreamModel: 'Server model ID',
+  upstreamModelHint: 'Set this only if the server requires a specific identifier or you selected the custom preset.',
+  deploymentHint: 'Enter the deployment name configured in this Foundry resource.',
+  foundryEndpointHint: 'Enter the resource root, for example https://my-resource.services.ai.azure.com.',
+  paidLiquid: 'Enable Liquid d1.3-ultra on OpenRouter',
+  paidLiquidHint: 'This paid model becomes selectable after saving. It is only used if you select it.',
+  allowRemoteEndpoint: 'Allow a remote self-hosted endpoint',
+  allowRemoteEndpointHint: 'Use HTTPS. Request inputs will be sent to this server.',
+  timeoutGenericHint: 'Applies when the request has no timeout. Leave blank for the provider default.',
   providerUnknown: 'Unavailable provider',
   model: 'Default model',
   fallbackModels: 'Fallback models',
@@ -203,6 +236,37 @@ const zh = {
   providerLiquid: 'Liquid AI',
   providerNace: 'Nace.AI Drex',
   providerCloudflare: 'Cloudflare Clef',
+  providerGemini: 'Google Gemini',
+  providerOpenRouter: 'OpenRouter',
+  providerVolcengine: '火山方舟',
+  providerMicrosoft: 'Microsoft Foundry',
+  providerOpenAI: 'OpenAI Decisions',
+  providerBaseten: 'Baseten',
+  providerHeyGen: 'HeyGen',
+  providerOllama: 'Ollama',
+  providerLlamaCpp: 'llama.cpp',
+  providerOmAI: 'OmAI VLX-Decide',
+  providerHindsight: 'Hindsight',
+  providerLocalSystemOne: '自托管 System One',
+  deploymentLocal: '本地部署',
+  deploymentHosted: '托管 API',
+  optionalPaid: '付费线路',
+  freeRoute: '免费线路',
+  hostedSummary: '启用此组件后，配置该服务的 API Key。',
+  runtimeSummary: '连接到你管理的决策模型服务。',
+  runtimeEndpoint: '服务根地址',
+  runtimeEndpointHint: '填写正在运行的服务地址，插件会追加 /v1/systemone。',
+  runtimeModel: '模型预设',
+  runtimeModelHint: '选择该实例实际运行的模型和能力。',
+  upstreamModel: '服务端模型 ID',
+  upstreamModelHint: '服务端要求特定标识符，或选用自定义预设时填写。',
+  deploymentHint: '填写在这个 Foundry 资源中配置的部署名称。',
+  foundryEndpointHint: '填写资源根地址，例如 https://my-resource.services.ai.azure.com。',
+  paidLiquid: '启用 OpenRouter 的 Liquid d1.3-ultra',
+  paidLiquidHint: '保存后可选择这条付费线路。只有选中它之后才会调用。',
+  allowRemoteEndpoint: '允许连接远程自托管服务',
+  allowRemoteEndpointHint: '使用 HTTPS。请求输入会发送到该服务器。',
+  timeoutGenericHint: '请求未指定超时时使用。留空采用该服务的默认值。',
   providerUnknown: '暂不支持的服务',
   model: '默认模型',
   fallbackModels: '备用模型',
@@ -331,22 +395,41 @@ type Copy = Translate<keyof typeof en>
 type PageProps = PluginConfigViewProps & { t: Copy }
 type BoundPageProps = PageProps & { ctx: Context }
 type ConfigValues = Record<string, unknown>
-type ProviderId = 'typesafe' | 'laya' | 'meragpt' | 'nace' | 'cloudflare' | 'liquid' | 'chinese-decision'
 type ProviderSettings = {
-  id: ProviderId
+  id: BundledProviderId
   rowId: string
   label: keyof typeof en
   summary: keyof typeof en
   keyHint?: keyof typeof en
-  endpointLabel: keyof typeof en
-  endpointHint: keyof typeof en
+  endpointLabel?: keyof typeof en
+  endpointHint?: keyof typeof en
   timeoutHint: keyof typeof en
-  baseURL: string
+  baseURL?: string
+  deployment?: boolean
+  localModels?: readonly string[]
+  paidLiquid?: boolean
   note?: keyof typeof en
   accountId?: {
     path: 'accountId'
     label: keyof typeof en
     hint: keyof typeof en
+  }
+}
+
+function hostedProvider(id: BundledProviderId, label: keyof typeof en, options: Partial<ProviderSettings> = {}): ProviderSettings {
+  return {
+    id, rowId: `system1-${id}`, label, summary: 'hostedSummary', keyHint: 'keyHint',
+    timeoutHint: 'timeoutGenericHint', ...options,
+  }
+}
+
+function localRuntime(
+  id: BundledProviderId, label: keyof typeof en, baseURL: string, localModels: readonly string[],
+): ProviderSettings {
+  return {
+    id, rowId: `system1-${id}`, label, summary: 'runtimeSummary',
+    baseURL, endpointLabel: 'runtimeEndpoint', endpointHint: 'runtimeEndpointHint',
+    timeoutHint: 'timeoutGenericHint', localModels,
   }
 }
 
@@ -440,6 +523,20 @@ const PROVIDERS: ReadonlyArray<ProviderSettings> = [
       hint: 'cloudflareAccountIdHint',
     },
   },
+  hostedProvider('gemini', 'providerGemini'),
+  hostedProvider('openrouter', 'providerOpenRouter', { paidLiquid: true }),
+  hostedProvider('volcengine', 'providerVolcengine'),
+  hostedProvider('microsoft', 'providerMicrosoft', {
+    endpointLabel: 'runtimeEndpoint', endpointHint: 'foundryEndpointHint', deployment: true,
+  }),
+  hostedProvider('openai', 'providerOpenAI'),
+  hostedProvider('baseten', 'providerBaseten'),
+  hostedProvider('heygen', 'providerHeyGen'),
+  localRuntime('ollama', 'providerOllama', 'http://127.0.0.1:11434', ['tev1:0.8b', 'laya:322m-multilingual-bf16']),
+  localRuntime('llama-cpp', 'providerLlamaCpp', 'http://127.0.0.1:8080', ['d1-2b-gguf', 'd1-omni-2b-gguf', 'clef-omni-gguf']),
+  localRuntime('omai', 'providerOmAI', 'http://127.0.0.1:8000', ['vlx-decide-1.0-2b', 'vlx-decide-1.0-27b']),
+  localRuntime('hindsight', 'providerHindsight', 'http://127.0.0.1:8000', ['hs-decide-1-flash']),
+  localRuntime('local-systemone', 'providerLocalSystemOne', '', ['compatible']),
 ]
 
 export const inject = ['slots', 'locale']
@@ -705,6 +802,19 @@ function inputLabels(ctx: Context, entry: OperationCatalogEntry, inputs: readonl
   }).join(', ')
 }
 
+function modelTags(t: Copy, provider: string, model = ''): string[] {
+  return [
+    t(isLocalProvider(provider) ? 'deploymentLocal' : 'deploymentHosted'),
+    ...(provider === 'openrouter' ? model.endsWith(':free') ? [t('freeRoute')]
+      : model === 'liquid/d1.3-ultra' ? [t('optionalPaid')] : [] : []),
+  ]
+}
+
+function tagList(labels: readonly string[], key?: string) {
+  return h('div', { key, style: modelUsageStyle },
+    ...[...new Set(labels)].map((label) => h(Tag, { key: label, tone: 'neutral' }, label)))
+}
+
 function localized(ctx: Context, en: string, entries: readonly [string, string][]) {
   const translations = Object.fromEntries(entries.map(([locale, copy]) => [locale.toLowerCase(), copy]))
   // DSH's built-in Simplified Chinese id is "zh", not the BCP 47 "zh-CN".
@@ -799,10 +909,11 @@ function ProviderModelList(props: {
       })
       return h('section', { key: id, style: directoryCardStyle },
         h('h5', { style: sectionTitleStyle }, id ? modelLabel(t, provider.id, id) : t('chooseDeployment')),
-        h('ul', { style: catalogListStyle, 'aria-label': t('declaredSupport') },
-          ...usage.map(({ entry, inputs }) => h('li', { key: entry.id },
-            operationTitle(ctx, entry),
-            inputs.length ? ` · ${inputLabels(ctx, entry, inputs)}` : ''))),
+        h('div', { 'aria-label': t('declaredSupport') },
+          tagList([
+            ...modelTags(t, provider.id, id),
+            ...usage.flatMap(({ entry, inputs }) => inputs.map((input) => inputLabels(ctx, entry, [input]))),
+          ])),
         labels.length ? h('div', { style: modelUsageStyle }, ...labels)
           : h('p', { style: settingsHintStyle }, t('unusedModel')))
     }))
@@ -1030,8 +1141,11 @@ function modelSelectors(
       invalid,
       onChange: (model: string) => onChange({ ...row, model }),
     }),
-    !!supported?.length && h('p', { key: 'supported', style: modelSupportStyle },
-      t('modelSupports', { inputs: inputLabels(ctx, entry, supported) })),
+    !!supported?.length && h('div', { key: 'supported', style: modelSupportStyle, 'aria-label': t('declaredSupport') },
+      tagList([
+        ...(Object.hasOwn(bundledProviderModules, row.provider) ? modelTags(t, row.provider, selectedModel) : []),
+        ...supported.map((input) => inputLabels(ctx, entry, [input])),
+      ])),
   ]
 }
 
@@ -1117,7 +1231,9 @@ function SelectField(props: {
 }
 
 function ProviderSettingsPage(props: BoundPageProps & { provider: ProviderSettings }) {
-  if (props.view === 'summary') return h('p', null, props.t(props.provider.summary))
+  if (props.view === 'summary') return h('div', { style: catalogHeadingStyle },
+    h('p', { style: settingsHintStyle }, props.t(props.provider.summary)),
+    tagList(modelTags(props.t, props.provider.id)))
   return h(ProviderSettingsDetail, props)
 }
 
@@ -1126,7 +1242,7 @@ function ProviderSettingsDetail(props: BoundPageProps & { provider: ProviderSett
   const { scope, status } = useConfigScope(ctx, provider.rowId)
   const connectionHeading = useId()
   const view = useCatalog(ctx)
-  const moduleName = provider.id === 'chinese-decision' ? CHINESE_DECISION_DESKTOP_MODULE : `${PACKAGE}/providers/${provider.id}`
+  const moduleName = bundledProviderModules[provider.id]
   const instance = providerComponent(view.catalog?.providerComponents, provider.rowId, moduleName)
   const keyRef = view.status === 'ready' ? instance?.keyRef : undefined
   return h('div', { style: settingsPageStyle },
@@ -1175,8 +1291,15 @@ function ProviderSettingsForm(props: {
   }, [ctx, keyRef, refresh])
   const specs = useMemo(
     () => [
-      endpointSpec,
+      ...(provider.endpointLabel ? [endpointSpec] : []),
       ...(provider.accountId ? [accountIdSpec] : []),
+      ...(provider.deployment ? [connectionTextSpec('deployment')] : []),
+      ...(provider.localModels ? [
+        connectionTextSpec('model', provider.localModels),
+        connectionTextSpec('upstreamModel'),
+        connectionSwitchSpec('allowRemote'),
+      ] : []),
+      ...(provider.paidLiquid ? [connectionSwitchSpec('allowPaidLiquid')] : []),
       timeoutSpec,
     ],
     [provider],
@@ -1212,15 +1335,15 @@ function ProviderSettingsForm(props: {
           : credential.configured ? t('keyStatusConfigured') : t('keyStatusMissing'),
         onEdit: (text: string) => actions.edit('apiKey', text),
       }),
-      h(SettingsValueField, {
+      provider.endpointLabel && h(SettingsValueField, {
         key: 'endpoint',
         id: `dsh-system1-${provider.id}-endpoint`,
         label: t(provider.endpointLabel),
-        hint: t(provider.endpointHint),
+        ...(provider.endpointHint ? { hint: t(provider.endpointHint) } : {}),
         overriddenLabel: t('overridden'),
         resetLabel: t('reset'),
         invalidLabel: t('invalidEndpoint'),
-        placeholder: provider.baseURL,
+        ...(provider.baseURL ? { placeholder: provider.baseURL } : {}),
         disabled,
         ...view.fields.baseURL!,
         onEdit: (text: string) => actions.edit('baseURL', text),
@@ -1239,6 +1362,38 @@ function ProviderSettingsForm(props: {
         onEdit: (text: string) => actions.edit(accountId.path, text),
         onReset: () => actions.resetField(accountId.path),
       }),
+      provider.deployment && h(SettingsValueField, {
+        key: 'deployment', id: `dsh-system1-${provider.id}-deployment`,
+        label: t('chooseDeployment'), hint: t('deploymentHint'),
+        overriddenLabel: t('overridden'), resetLabel: t('reset'), invalidLabel: t('required'),
+        disabled, ...view.fields.deployment!,
+        onEdit: (text: string) => actions.edit('deployment', text),
+        onReset: () => actions.resetField('deployment'),
+      }),
+      provider.localModels && h(SettingsValueField, {
+        key: 'upstreamModel', id: `dsh-system1-${provider.id}-upstream-model`,
+        label: t('upstreamModel'), hint: t('upstreamModelHint'),
+        overriddenLabel: t('overridden'), resetLabel: t('reset'), invalidLabel: t('required'),
+        disabled, ...view.fields.upstreamModel!,
+        onEdit: (text: string) => actions.edit('upstreamModel', text),
+        onReset: () => actions.resetField('upstreamModel'),
+      }),
+      provider.localModels && provider.localModels.length > 1 && h(SelectField, {
+        key: 'runtimeModel', id: `dsh-system1-${provider.id}-runtime-model`,
+        label: t('runtimeModel'), hint: t('runtimeModelHint'),
+        overridden: view.fields.model!.overridden, invalid: view.fields.model!.invalid,
+        invalidLabel: t('required'), disabled, t, onReset: () => actions.resetField('model'),
+      }, h(Dropdown, {
+        id: `dsh-system1-${provider.id}-model-select`, label: t('runtimeModel'),
+        value: view.fields.model!.text, placeholder: t('fallbackChooseModel'), disabled,
+        invalid: view.fields.model!.invalid,
+        options: provider.localModels.map((id) => ({ id, label: id })),
+        onChange: (model: string) => actions.edit('model', model),
+      })),
+      provider.localModels && connectionSwitch(t('allowRemoteEndpoint'), t('allowRemoteEndpointHint'),
+        'allowRemote', view.fields.allowRemote!, disabled, actions.edit),
+      provider.paidLiquid && connectionSwitch(t('paidLiquid'), t('paidLiquidHint'),
+        'allowPaidLiquid', view.fields.allowPaidLiquid!, disabled, actions.edit),
       h(SettingsValueField, {
         key: 'timeout',
         id: `dsh-system1-${provider.id}-timeout`,
@@ -1256,6 +1411,38 @@ function ProviderSettingsForm(props: {
       provider.note && h('p', { key: 'note', style: settingsHintStyle }, t(provider.note)),
     ],
   })
+}
+
+function connectionTextSpec(field: string, options?: readonly string[]): SettingsFieldSpec {
+  return {
+    field,
+    format: (value) => typeof value === 'string' ? value : '',
+    parse(text) {
+      const value = text.trim()
+      if (!value) return { kind: 'clear' }
+      return !options || options.includes(value) ? { kind: 'set', value } : undefined
+    },
+  }
+}
+
+function connectionSwitchSpec(field: string): SettingsFieldSpec {
+  return {
+    field,
+    format: (value) => value === true ? 'true' : 'false',
+    parse: (text) => text === 'true' || text === 'false' ? { kind: 'set', value: text === 'true' } : undefined,
+  }
+}
+
+function connectionSwitch(
+  label: string, hint: string, field: string, state: SettingsFieldState, disabled: boolean,
+  onEdit: (field: string, value: string) => void,
+) {
+  return h('section', { key: field, style: featureSwitchCardStyle },
+    h('div', { style: catalogHeadingStyle },
+      h('h5', { style: sectionTitleStyle }, label),
+      h('p', { style: settingsHintStyle }, hint)),
+    h(Switch, { label, checked: state.text === 'true', disabled,
+      onChange: (checked: boolean) => onEdit(field, String(checked)) }))
 }
 
 const endpointSpec: SettingsFieldSpec = {
