@@ -29,7 +29,7 @@ export declare const LOCAL_SYSTEMONE_MODELS: readonly [{
     readonly capabilities: {
         readonly primitives: readonly ['noul', 'choice', 'score'];
         readonly maxQuestions: 64;
-        readonly maxChoiceOptions: 26;
+        readonly maxChoiceOptions: 255;
         readonly maxScoreLevels: 10;
     };
 }, {
