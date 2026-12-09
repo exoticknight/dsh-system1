@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "OpenAI Decisions",
+    "description": "Connects to GPT-6 Luna through the OpenAI Decisions API."
+  }
+}
