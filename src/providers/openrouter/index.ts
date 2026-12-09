@@ -50,4 +50,7 @@ export function apply(ctx: Context, config: Config) {
   const paid = makeProvider(true)
   const resolveDeployment = () => config.allowPaidLiquid.get() ? paid : free
   ctx.effect(() => ctx.system1.registerImplementation(decideOperation, config.id, { ...free, resolveDeployment }))
+  ctx.on('loader/volatile-update', (paths) => {
+    if (paths.some(([field]) => field === 'allowPaidLiquid')) ctx.system1.refreshCatalog()
+  })
 }

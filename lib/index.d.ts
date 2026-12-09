@@ -28,6 +28,8 @@ export default class System1Service extends Service {
     run<I, O, C>(operation: OperationDefinition<I, O, C>, input: NoInfer<I>, options?: OperationRunOptions): Promise<import("./contracts/operation.js").OperationResult<O>>;
     getCatalog(): import("./contracts/operation.js").OperationCatalog;
     subscribeCatalog(listener: () => void): () => void;
+    /** Called by a provider when its live deployment changes the model catalog. */
+    refreshCatalog(): void;
     getAgentTools(): readonly import("./contracts/operation.js").RegisteredOperationTool[];
     isOperationEnabled(id: string): boolean;
     /** Keep the legacy tool component preference separate from actual tool registration. */

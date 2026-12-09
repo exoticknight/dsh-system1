@@ -66,4 +66,7 @@ export function apply(ctx: Context, config: RuntimeConfig) {
     return provider
   }
   ctx.effect(() => ctx.system1.registerImplementation(decideOperation, config.id, { ...provider, resolveDeployment }))
+  ctx.on('loader/volatile-update', (paths) => {
+    if (paths.some(([field]) => field === 'model')) ctx.system1.refreshCatalog()
+  })
 }

@@ -186,13 +186,23 @@ try {
   await ctx.plugin(SettingsForms)
   const form = (id = chineseDecision.id) => ctx.settings.describe().find(({ ns }) => ns === id)
   const setField = (key, value) => ({ op: 'set', path: [key], value })
+  const changeCatalog = async (id, field, value) => {
+    let changed = false
+    const unsubscribe = ctx.system1.subscribeCatalog(() => { changed = true })
+    try {
+      await ctx.settings.mutate(id, [setField(field, value)], form(id).revision)
+      assert.ok(changed, `${id}.${field} did not notify live catalog subscribers`)
+    } finally {
+      unsubscribe()
+    }
+  }
   assert.deepEqual(decisionModels('omai'), ['vlx-decide-1.0-2b'])
-  await ctx.settings.mutate(omai.id, [setField('model', 'vlx-decide-1.0-27b')], form(omai.id).revision)
+  await changeCatalog(omai.id, 'model', 'vlx-decide-1.0-27b')
   assert.equal(form(omai.id).value.model, 'vlx-decide-1.0-27b')
   assert.deepEqual(decisionModels('omai'), ['vlx-decide-1.0-27b'])
   assert.ok(!decisionModels('openrouter').includes('liquid/d1.3-ultra'))
   for (const enabled of [true, false]) {
-    await ctx.settings.mutate(openrouter.id, [setField('allowPaidLiquid', enabled)], form(openrouter.id).revision)
+    await changeCatalog(openrouter.id, 'allowPaidLiquid', enabled)
     assert.equal(decisionModels('openrouter').includes('liquid/d1.3-ultra'), enabled)
   }
   const decideChinese = (model) => ctx.system1.decide({

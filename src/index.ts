@@ -118,6 +118,10 @@ export default class System1Service extends Service {
   subscribeCatalog(listener: () => void) {
     return this.engine.operations.registry.subscribe(listener)
   }
+  /** Called by a provider when its live deployment changes the model catalog. */
+  refreshCatalog(): void {
+    this.engine.operations.registry.changed()
+  }
   getAgentTools() {
     return this.engine.operations.getAgentTools()
   }
