@@ -128,9 +128,10 @@ try {
   await ctx.loader.root.update(compose())
   await ctx.loader.await()
   assert.ok(ctx.system1)
-  const chineseModels = () => ctx.system1.getCatalog().operations
+  const decisionModels = (provider) => ctx.system1.getCatalog().operations
     .find(({ id }) => id === 'decide').providers
-    .find(({ id }) => id === 'chinese-decision')?.models.models.map(({ id }) => id)
+    .find(({ id }) => id === provider)?.models.models.map(({ id }) => id)
+  const chineseModels = () => decisionModels('chinese-decision')
   assert.equal(chineseModels(), undefined)
   fixture.listen(0, '127.0.0.1')
   await once(fixture, 'listening')
@@ -157,25 +158,43 @@ try {
   const { SettingsForms } = await import(
     pathToFileURL(hostBaseRequire.resolve('@deepseek-ai/dsh-settings')).href
   )
-  const chineseEntry = () => [...ctx.loader.entries()]
-    .find((entry) => entry.options.id === chineseDecision.id)
+  const omai = patches[0].insert.find(({ id }) => id === 'system1-omai')
+  const openrouter = patches[0].insert.find(({ id }) => id === 'system1-openrouter')
+  const editable = new Map([chineseDecision, omai, openrouter].map((row) => [
+    row.id, { row, inherited: { ...row.config }, override: {} },
+  ]))
+  omai.disabled = openrouter.disabled = false
+  await ctx.loader.root.update(compose())
+  await ctx.loader.await()
+  const entries = () => [...ctx.loader.entries()].filter((entry) => editable.has(entry.options.id))
   ctx.reflect.provide('profileContext', { home: fileURLToPath(new URL('../../.scratch/fixture-profile/', import.meta.url)) })
-  const inherited = { ...chineseDecision.config }
-  let override = {}
   ctx.reflect.provide('configEditor', {
-    entries: () => [chineseEntry()],
-    configuration: () => [{ entry: chineseEntry(), inherited, override }],
-    async edit(_entry, mutate) {
-      const next = mutate(chineseDecision.config, inherited)
-      override = Object.fromEntries(Object.entries(next).filter(([key, value]) => value !== inherited[key]))
-      chineseDecision.config = { ...inherited, ...override }
+    entries,
+    configuration: () => entries().map((entry) => {
+      const { inherited, override } = editable.get(entry.options.id)
+      return { entry, inherited, override }
+    }),
+    async edit(entry, mutate) {
+      const state = editable.get(entry.options.id)
+      const next = mutate(state.row.config, state.inherited)
+      state.override = Object.fromEntries(Object.entries(next).filter(([key, value]) => value !== state.inherited[key]))
+      state.row.config = { ...state.inherited, ...state.override }
       await ctx.loader.root.update(compose())
       await ctx.loader.await()
     },
   })
   await ctx.plugin(SettingsForms)
-  const form = () => ctx.settings.describe().find(({ ns }) => ns === chineseDecision.id)
+  const form = (id = chineseDecision.id) => ctx.settings.describe().find(({ ns }) => ns === id)
   const setField = (key, value) => ({ op: 'set', path: [key], value })
+  assert.deepEqual(decisionModels('omai'), ['vlx-decide-1.0-2b'])
+  await ctx.settings.mutate(omai.id, [setField('model', 'vlx-decide-1.0-27b')], form(omai.id).revision)
+  assert.equal(form(omai.id).value.model, 'vlx-decide-1.0-27b')
+  assert.deepEqual(decisionModels('omai'), ['vlx-decide-1.0-27b'])
+  assert.ok(!decisionModels('openrouter').includes('liquid/d1.3-ultra'))
+  for (const enabled of [true, false]) {
+    await ctx.settings.mutate(openrouter.id, [setField('allowPaidLiquid', enabled)], form(openrouter.id).revision)
+    assert.equal(decisionModels('openrouter').includes('liquid/d1.3-ultra'), enabled)
+  }
   const decideChinese = (model) => ctx.system1.decide({
     state: 'The customer requests a refund.',
     questions: { q: { type: 'noul', instructions: 'Did the customer ask for a refund?' } },
@@ -323,7 +342,7 @@ try {
     }, null, 2))
   }
   console.log(
-    `Installed dsh ${manifest.version} loader mounted the service, all providers and the agent tool; Chinese Decision settings mutations and tool fallback output passed.`,
+    `Installed dsh ${manifest.version} loader mounted the service, all providers and the agent tool; Chinese Decision, OmAI and OpenRouter settings mutations and tool fallback output passed.`,
   )
   await ctx.loader.root.stop()
   assert.equal(ctx.get('system1'), undefined)

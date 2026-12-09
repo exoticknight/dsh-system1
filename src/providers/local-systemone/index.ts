@@ -20,10 +20,10 @@ export interface Config {
 
 interface RuntimeConfig {
   id: string
-  model: LocalSystemOneModel
+  model: Volatile<LocalSystemOneModel>
   baseURL: Volatile<string | undefined>
-  upstreamModel?: string
-  allowRemote: boolean
+  upstreamModel: Volatile<string | undefined>
+  allowRemote: Volatile<boolean>
   timeoutMs: Volatile<number>
   apiKeyEnv?: string
 }
@@ -31,21 +31,19 @@ interface RuntimeConfig {
 export const inject = ['system1']
 export const Config: Schema<Config, RuntimeConfig> = Schema.object({
   id: Schema.string().default('local-systemone'),
-  model: Schema.union(LOCAL_SYSTEMONE_MODELS.map(({ id }) => Schema.const(id))).default('tev1:0.8b'),
+  model: Schema.union(LOCAL_SYSTEMONE_MODELS.map(({ id }) => Schema.const(id))).default('tev1:0.8b').volatile(),
   baseURL: Schema.string().volatile(),
-  upstreamModel: Schema.string(),
-  allowRemote: Schema.boolean().default(false),
+  upstreamModel: Schema.string().volatile(),
+  allowRemote: Schema.boolean().default(false).volatile(),
   timeoutMs: Schema.number().min(1).max(2147483647).step(1)
     .default(LOCAL_SYSTEMONE_DEFAULT_TIMEOUT_MS).volatile(),
   apiKeyEnv: Schema.string().role('credential-ref').pattern(/^[A-Za-z_][A-Za-z0-9_]*$/u),
 })
 
 export function apply(ctx: Context, config: RuntimeConfig) {
-  const provider = createLocalSystemOneProvider({
-    model: config.model,
-    upstreamModel: config.upstreamModel,
-    allowRemote: config.allowRemote,
-    resolveBaseURL: () => config.baseURL.get(),
+  const makeProvider = (model: LocalSystemOneModel, baseURL: string | undefined,
+    upstreamModel: string | undefined, allowRemote: boolean) => createLocalSystemOneProvider({
+    model, baseURL, upstreamModel, allowRemote,
     resolveTimeoutMs: () => config.timeoutMs.get(),
     resolveApiKey: async () => {
       const ref = config.apiKeyEnv
@@ -54,5 +52,18 @@ export function apply(ctx: Context, config: RuntimeConfig) {
       return credentials ? (await credentials.resolve(credentialRef(ref)))?.value : process.env[ref]
     },
   })
-  ctx.effect(() => ctx.system1.registerImplementation(decideOperation, config.id, provider))
+  const read = () => [
+    config.model.get(), config.baseURL.get(), config.upstreamModel.get(), config.allowRemote.get(),
+  ] as const
+  let snapshot = read()
+  let provider = makeProvider(...snapshot)
+  const resolveDeployment = () => {
+    const next = read()
+    if (next.some((value, index) => value !== snapshot[index])) {
+      provider = makeProvider(...next)
+      snapshot = next
+    }
+    return provider
+  }
+  ctx.effect(() => ctx.system1.registerImplementation(decideOperation, config.id, { ...provider, resolveDeployment }))
 }

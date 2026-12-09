@@ -10,7 +10,7 @@ export { OPENROUTER_MODELS, OPENROUTER_PAID_MODELS } from './models.js'
 export interface Config {
   id: string
   apiKeyEnv: string
-  allowPaidLiquid?: boolean
+  allowPaidLiquid: Volatile<boolean>
   timeoutMs?: Volatile<number | undefined>
 }
 interface ConfigInput {
@@ -30,13 +30,13 @@ export const Config: Schema<ConfigInput, RuntimeConfig> = Schema.object({
     .role('credential-ref')
     .pattern(/^[A-Za-z_][A-Za-z0-9_]*$/u)
     .default('OPENROUTER_API_KEY'),
-  allowPaidLiquid: Schema.boolean().default(false),
+  allowPaidLiquid: Schema.boolean().default(false).volatile(),
   timeoutMs: Schema.number().min(1).max(2147483647).step(1).volatile(),
 })
 
 export function apply(ctx: Context, config: Config) {
-  const provider = createOpenRouterProvider({
-    allowPaidLiquid: config.allowPaidLiquid === true,
+  const makeProvider = (allowPaidLiquid: boolean) => createOpenRouterProvider({
+    allowPaidLiquid,
     resolveApiKey: async () => {
       const ref = config.apiKeyEnv
       if (!isCredentialRefName(ref)) return undefined
@@ -46,5 +46,8 @@ export function apply(ctx: Context, config: Config) {
     },
     resolveTimeoutMs: () => config.timeoutMs?.get(),
   })
-  ctx.effect(() => ctx.system1.registerImplementation(decideOperation, config.id, provider))
+  const free = makeProvider(false)
+  const paid = makeProvider(true)
+  const resolveDeployment = () => config.allowPaidLiquid.get() ? paid : free
+  ctx.effect(() => ctx.system1.registerImplementation(decideOperation, config.id, { ...free, resolveDeployment }))
 }

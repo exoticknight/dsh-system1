@@ -14,10 +14,10 @@ export interface Config {
 }
 interface RuntimeConfig {
     id: string;
-    model: LocalSystemOneModel;
+    model: Volatile<LocalSystemOneModel>;
     baseURL: Volatile<string | undefined>;
-    upstreamModel?: string;
-    allowRemote: boolean;
+    upstreamModel: Volatile<string | undefined>;
+    allowRemote: Volatile<boolean>;
     timeoutMs: Volatile<number>;
     apiKeyEnv?: string;
 }

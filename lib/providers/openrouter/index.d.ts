@@ -5,7 +5,7 @@ export { OPENROUTER_MODELS, OPENROUTER_PAID_MODELS } from './models.js';
 export interface Config {
     id: string;
     apiKeyEnv: string;
-    allowPaidLiquid?: boolean;
+    allowPaidLiquid: Volatile<boolean>;
     timeoutMs?: Volatile<number | undefined>;
 }
 interface ConfigInput {
