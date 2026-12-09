@@ -170,7 +170,7 @@ Enable a provider under **Components**, save its credentials or connection setti
 
 ### Google Gemini
 
-Enable **Google Gemini** and save an AI Studio API key in **Connection settings**. Standalone hosts can use `GEMINI_API_KEY`. Its native [Decisions API](https://aistudio.google.com/docs/decisions-api) supports `noul`, `choice`, and `score`, up to 1,000 questions and 262,144 input tokens.
+Enable **Gemini Decision 1** and save an AI Studio API key in **Connection settings**. Standalone hosts can use `GEMINI_API_KEY`. Its native [Decisions API](https://aistudio.google.com/docs/decisions-api) supports `noul`, `choice`, and `score`, up to 1,000 questions and 262,144 input tokens.
 
 ```ts
 const result = await ctx.system1.decide({

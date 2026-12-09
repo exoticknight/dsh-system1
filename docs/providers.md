@@ -170,7 +170,7 @@ ctx.effect(() => ctx.system1.registerImplementation(decideOperation, 'cloudflare
 
 ### Google Gemini
 
-启用 **Google Gemini**，把 AI Studio API Key 保存到该组件的 **连接设置**。独立运行可使用 `GEMINI_API_KEY`。模型支持 `noul`、`choice`、`score`，最多 1,000 题和 262,144 输入 tokens；使用原生 [Gemini Decisions API](https://aistudio.google.com/docs/decisions-api)。
+启用 **Gemini Decision 1**，把 AI Studio API Key 保存到该组件的 **连接设置**。独立运行可使用 `GEMINI_API_KEY`。模型支持 `noul`、`choice`、`score`，最多 1,000 题和 262,144 输入 tokens；使用原生 [Gemini Decisions API](https://aistudio.google.com/docs/decisions-api)。
 
 ```ts
 const result = await ctx.system1.decide({
