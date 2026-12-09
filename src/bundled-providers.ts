@@ -14,10 +14,10 @@ export const bundledProviderModules = {
   openai: 'dsh-system1/providers/openai',
   baseten: 'dsh-system1/providers/baseten',
   heygen: 'dsh-system1/providers/heygen',
-  ollama: 'dsh-system1/providers/local-systemone',
-  'llama-cpp': 'dsh-system1/providers/local-systemone',
-  omai: 'dsh-system1/providers/local-systemone',
-  hindsight: 'dsh-system1/providers/local-systemone',
+  ollama: 'dsh-system1/providers/ollama',
+  'llama-cpp': 'dsh-system1/providers/llama-cpp',
+  omai: 'dsh-system1/providers/omai',
+  hindsight: 'dsh-system1/providers/hindsight',
   'local-systemone': 'dsh-system1/providers/local-systemone',
 } as const
 
@@ -30,6 +30,9 @@ export function bundledProviderId(rowId: string, moduleName: string): BundledPro
 }
 
 export function isLocalProvider(id: string): boolean {
-  return id === 'laya' || id === 'chinese-decision' ||
-    (Object.hasOwn(bundledProviderModules, id) && bundledProviderModules[id as BundledProviderId] === bundledProviderModules['local-systemone'])
+  return localProviderIds.has(id)
 }
+
+const localProviderIds: ReadonlySet<string> = new Set([
+  'laya', 'chinese-decision', 'ollama', 'llama-cpp', 'omai', 'hindsight', 'local-systemone',
+] satisfies readonly BundledProviderId[])

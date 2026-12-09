@@ -14,10 +14,10 @@ export declare const bundledProviderModules: {
     readonly openai: 'dsh-system1/providers/openai';
     readonly baseten: 'dsh-system1/providers/baseten';
     readonly heygen: 'dsh-system1/providers/heygen';
-    readonly ollama: 'dsh-system1/providers/local-systemone';
-    readonly 'llama-cpp': 'dsh-system1/providers/local-systemone';
-    readonly omai: 'dsh-system1/providers/local-systemone';
-    readonly hindsight: 'dsh-system1/providers/local-systemone';
+    readonly ollama: 'dsh-system1/providers/ollama';
+    readonly 'llama-cpp': 'dsh-system1/providers/llama-cpp';
+    readonly omai: 'dsh-system1/providers/omai';
+    readonly hindsight: 'dsh-system1/providers/hindsight';
     readonly 'local-systemone': 'dsh-system1/providers/local-systemone';
 };
 export type BundledProviderId = keyof typeof bundledProviderModules;

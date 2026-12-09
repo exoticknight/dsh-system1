@@ -94,6 +94,62 @@
       "types": "./lib/providers/openrouter/index.d.ts",
       "import": "./lib/providers/openrouter/index.js"
     },
+    "./providers/openrouter/locale/*.json": "./locale/providers/openrouter/*.json",
+    "./providers/gemini": {
+      "types": "./lib/providers/gemini/index.d.ts",
+      "import": "./lib/providers/gemini/index.js"
+    },
+    "./providers/gemini/locale/*.json": "./locale/providers/gemini/*.json",
+    "./providers/volcengine": {
+      "types": "./lib/providers/volcengine/index.d.ts",
+      "import": "./lib/providers/volcengine/index.js"
+    },
+    "./providers/volcengine/locale/*.json": "./locale/providers/volcengine/*.json",
+    "./providers/microsoft": {
+      "types": "./lib/providers/microsoft/index.d.ts",
+      "import": "./lib/providers/microsoft/index.js"
+    },
+    "./providers/microsoft/locale/*.json": "./locale/providers/microsoft/*.json",
+    "./providers/openai": {
+      "types": "./lib/providers/openai/index.d.ts",
+      "import": "./lib/providers/openai/index.js"
+    },
+    "./providers/openai/locale/*.json": "./locale/providers/openai/*.json",
+    "./providers/baseten": {
+      "types": "./lib/providers/baseten/index.d.ts",
+      "import": "./lib/providers/baseten/index.js"
+    },
+    "./providers/baseten/locale/*.json": "./locale/providers/baseten/*.json",
+    "./providers/heygen": {
+      "types": "./lib/providers/heygen/index.d.ts",
+      "import": "./lib/providers/heygen/index.js"
+    },
+    "./providers/heygen/locale/*.json": "./locale/providers/heygen/*.json",
+    "./providers/local-systemone": {
+      "types": "./lib/providers/local-systemone/index.d.ts",
+      "import": "./lib/providers/local-systemone/index.js"
+    },
+    "./providers/local-systemone/locale/*.json": "./locale/providers/local-systemone/*.json",
+    "./providers/ollama": {
+      "types": "./lib/providers/local-systemone/index.d.ts",
+      "import": "./lib/providers/local-systemone/index.js"
+    },
+    "./providers/ollama/locale/*.json": "./locale/providers/ollama/*.json",
+    "./providers/llama-cpp": {
+      "types": "./lib/providers/local-systemone/index.d.ts",
+      "import": "./lib/providers/local-systemone/index.js"
+    },
+    "./providers/llama-cpp/locale/*.json": "./locale/providers/llama-cpp/*.json",
+    "./providers/omai": {
+      "types": "./lib/providers/local-systemone/index.d.ts",
+      "import": "./lib/providers/local-systemone/index.js"
+    },
+    "./providers/omai/locale/*.json": "./locale/providers/omai/*.json",
+    "./providers/hindsight": {
+      "types": "./lib/providers/local-systemone/index.d.ts",
+      "import": "./lib/providers/local-systemone/index.js"
+    },
+    "./providers/hindsight/locale/*.json": "./locale/providers/hindsight/*.json",
     "./tool": {
       "types": "./lib/tool/index.d.ts",
       "import": "./lib/tool/index.js"

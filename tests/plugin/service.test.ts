@@ -1,5 +1,6 @@
 import { decideOperation } from '../../src/index.js'
 import type { DecisionTransport } from '../../src/providers/decision-implementation.js'
+import { decisionImplementation } from '../../src/providers/decision-implementation.js'
 import { decisionFixture } from '../shared/decision-fixture.js'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
@@ -111,6 +112,37 @@ test('public attachment structure keeps provider policy separate from resource-s
     }),
     System1InputError,
   )
+})
+
+test('PDFs reach a PDF-capable model without reaching an incompatible primary', async (t) => {
+  const { ctx } = await setup(t, { fallbackModels: [{ provider: 'pdf', model: 'pdf-model' }] })
+  const documents = [{ mediaType: 'application/pdf', data: 'JVBERi0xLjQK' }] as const
+  let textCalls = 0
+  ctx.system1.registerImplementation(decideOperation, 'test', decisionFixture({
+    ...provider, async evaluate() { textCalls++; return ok },
+  }))
+  ctx.system1.registerImplementation(decideOperation, 'pdf', decisionImplementation(
+    [{ id: 'pdf-model' }],
+    () => capabilitiesFor(['noul'], {
+      documents: { formats: ['application/pdf'], maxCount: 1, maxBytesPerItem: 16 },
+    }),
+    {
+      ...provider,
+      async evaluate(request) {
+        assert.deepEqual(request.documents, documents)
+        return { ...ok, model: 'pdf-model' }
+      },
+    },
+    'PDF fixture',
+  ))
+  const result = await ctx.system1.decide({ state: 'Check the document', questions, documents })
+  assert.equal(textCalls, 0)
+  assert.equal(result.answers.q.status, 'ok')
+  assert.equal(result.meta.executed?.model, 'pdf-model')
+  const manifest = ctx.system1.getCatalog().operations.find(({ id }) => id === 'decide')
+    ?.providers.find(({ id }) => id === 'pdf')?.models
+  assert.ok(manifest?.kind === 'fixed')
+  assert.deepEqual(manifest.models[0]?.inputs, ['text', 'document'])
 })
 
 test('runtime capability declarations require all count and attachment limits and warn once', async () => {

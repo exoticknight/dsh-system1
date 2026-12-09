@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Ollama",
+    "description": "连接本地 Ollama，使用其中支持决策的模型。"
+  }
+}
