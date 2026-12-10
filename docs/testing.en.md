@@ -76,6 +76,29 @@ llama-server -m clef-omni-Pollard-IQ2_XXS.gguf --mmproj mmproj-clef-omni-BF16.gg
 
 For `clef-omni-gguf`, pass `text png jpeg webp wav mp4 png-blue wav-elephant mp4-reverse`. The last three keep the questions and option order fixed: supply a blue `blue.png`, change “zebra” to “elephant” in `elephant.wav`, and reverse the video in `reverse.mp4`. All three decisions were correct in each of the nine requests. Reversing the video lowered the choice probability for green → blue from 98.6% to 2.6%.
 
+## Hindsight local probe
+
+In a Python 3.12 environment on Linux or WSL, start the Transformers server shipped with [Hindsight 1127](https://huggingface.co/hindsight-ai/hs-decide-1-flash/tree/1127). This CPU setup caps each request at 4,096 tokens:
+
+```sh
+python3.12 -m venv .venv-hindsight
+. .venv-hindsight/bin/activate
+pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.10.0'
+pip install 'huggingface-hub>=1.0'
+hf download hindsight-ai/hs-decide-1-flash --revision 1127 --local-dir hs-decide-1-flash
+pip install './hs-decide-1-flash/serving[server]' 'transformers==5.17.0'
+OMP_NUM_THREADS=6 hindsight-decision serve ./hs-decide-1-flash --engine transformers --device cpu --host 127.0.0.1 --port 18897 --max-request-tokens 4096
+```
+
+In another terminal, run the English and Chinese refund-ticket probes from this repository:
+
+```sh
+pnpm build
+node scripts/probe/local-decision.mjs hs-decide-1-flash http://127.0.0.1:18897 . text text-zh
+```
+
+On 2026-12-10, the WSL CPU run correctly identified the refund request, picked billing, and scored the number of charges for both tickets, with complete choice and score distributions. This Transformers server accepts text or JSON state. Once it is running, enable **Hindsight Decision** in DSH and select `hs-decide-1-flash` under **Operations → Decision**. The component is disabled by default.
+
 ## Nace credentials and live probe
 
 The DSH provider stores its API key in DSH credentials under `NACE_API_KEY`; the live probe instead reads `NACE_API_KEY` from the repository-root `.env.local`. Add the key there without committing the file. The probe defaults to `drex-max-v1.2` at the official endpoint, or to `drex-v2.0` when `NACE_BASE_URL` points to a compatible deployment. Set `NACE_MODEL` to select a different model supported by that deployment.

@@ -22,12 +22,31 @@ const answers = {
 }
 const fixture = (model: string) => Response.json({ model, answers, usage: { input_tokens: 84 } })
 
-test('local presets without either kind of support evidence remain unavailable', () => {
-  const unavailable = 'hs-decide-1-flash' as local.LocalSystemOneModel
-  assert.ok(!local.LOCAL_SYSTEMONE_MODELS.some(({ id }) => id === unavailable))
-  assert.throws(() => local.createLocalSystemOneProvider({ model: unavailable }), TypeError)
+test('slow local runtimes have a separate default invocation budget', () => {
   for (const model of ['tev1:0.8b', 'vlx-decide-1.0-2b'] as const)
     assert.equal(local.createLocalSystemOneProvider({ model }).timeoutMs(), 180_000)
+})
+
+test('Hindsight keeps structured state and serializes JSON scalar state for the text-only endpoint', async () => {
+  const model = 'hs-decide-1-flash'
+  const sent: unknown[] = []
+  const provider = local.createLocalSystemOneProvider({
+    model,
+    fetch: async (url, init) => {
+      assert.equal(url, 'http://127.0.0.1:18897/v1/systemone')
+      sent.push(JSON.parse(String(init?.body)))
+      return fixture(model)
+    },
+  })
+  for (const state of [{ request: 'Refund' }, ['Refund'], false, null] as const)
+    await provider.evaluate({ model, requestId: 'fixture', state, questions }, signals())
+  const states = [{ request: 'Refund' }, ['Refund'], 'false', 'null']
+  assert.deepEqual(sent, states.map((state) => ({ model, state, questions })))
+  await assert.rejects(provider.evaluate({
+    model, requestId: 'fixture', state: 'Evidence', questions,
+    images: [{ mediaType: 'image/png', data: 'AQID' }],
+  }, signals()), (error: unknown) => error instanceof System1ProviderError && error.requestSent === false)
+  assert.equal(sent.length, states.length)
 })
 
 test('llama.cpp Liquid scores translate a verified median bucket to the expected level', async () => {

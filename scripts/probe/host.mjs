@@ -60,6 +60,8 @@ const compose = () => composeEntries([patches], (message) => {
 })
 const chineseDecision = patches[0].insert.find(({ id }) => id === 'system1-chinese-decision')
 assert.equal(chineseDecision?.disabled, true, 'Chinese Decision must be opt-in.')
+const hindsight = patches[0].insert.find(({ id }) => id === 'system1-hindsight')
+assert.equal(hindsight?.disabled, true, 'Hindsight must be opt-in.')
 const agentTool = patches[0].insert.find(({ id }) => id === 'system1-tool')
 assert.ok(agentTool, 'System1 tool entry is missing from the bundle patch.')
 // Plugin page titles and descriptions, read the way DSH reads them.
@@ -135,6 +137,7 @@ try {
   assert.equal(chineseModels(), undefined)
   assert.equal(decisionModels('gemini'), undefined, 'Gemini must start disabled')
   assert.equal(decisionModels('openrouter'), undefined, 'OpenRouter must start disabled')
+  assert.equal(decisionModels('hindsight'), undefined, 'Hindsight must start disabled')
   fixture.listen(0, '127.0.0.1')
   await once(fixture, 'listening')
   const fixtureURL = `http://127.0.0.1:${fixture.address().port}`
@@ -162,11 +165,12 @@ try {
   )
   const ollama = patches[0].insert.find(({ id }) => id === 'system1-ollama')
   const omai = patches[0].insert.find(({ id }) => id === 'system1-omai')
-  const editable = new Map([chineseDecision, ollama, omai].map((row) => [
+  const editable = new Map([chineseDecision, ollama, omai, hindsight].map((row) => [
     row.id, { row, inherited: { ...row.config }, override: {} },
   ]))
   ollama.disabled = false
   omai.disabled = false
+  hindsight.disabled = false
   await ctx.loader.root.update(compose())
   await ctx.loader.await()
   const entries = () => [...ctx.loader.entries()].filter((entry) => editable.has(entry.options.id))
@@ -208,6 +212,8 @@ try {
   await changeCatalog(omai.id, 'model', 'vlx-decide-1.0-27b')
   assert.equal(form(omai.id).value.model, 'vlx-decide-1.0-27b')
   assert.deepEqual(decisionModels('omai'), ['vlx-decide-1.0-27b'])
+  assert.deepEqual(decisionModels('hindsight'), ['hs-decide-1-flash'])
+  assert.equal(form(hindsight.id).value.baseURL, 'http://127.0.0.1:18897')
   const decideChinese = (model) => ctx.system1.decide({
     state: 'The customer requests a refund.',
     questions: { q: { type: 'noul', instructions: 'Did the customer ask for a refund?' } },
@@ -355,7 +361,7 @@ try {
     }, null, 2))
   }
   console.log(
-    `Installed dsh ${manifest.version} loader mounted the service, all bundled providers and the agent tool; Chinese Decision, Ollama and OmAI settings mutations and tool fallback output passed.`,
+    `Installed dsh ${manifest.version} loader mounted the service, all bundled providers and the agent tool; Chinese Decision, Ollama, OmAI and Hindsight settings and tool fallback output passed.`,
   )
   await ctx.loader.root.stop()
   assert.equal(ctx.get('system1'), undefined)

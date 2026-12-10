@@ -19,6 +19,7 @@ declare const en: {
     providerOllama: string;
     providerLlamaCpp: string;
     providerOmAI: string;
+    providerHindsight: string;
     providerLocalSystemOne: string;
     deploymentLocal: string;
     protocolCompatible: string;

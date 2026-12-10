@@ -12,6 +12,7 @@ export const bundledProviderModules = {
   ollama: 'dsh-system1/providers/ollama',
   'llama-cpp': 'dsh-system1/providers/llama-cpp',
   omai: 'dsh-system1/providers/omai',
+  hindsight: 'dsh-system1/providers/hindsight',
   'local-systemone': 'dsh-system1/providers/local-systemone',
 } as const
 
@@ -28,5 +29,5 @@ export function isLocalProvider(id: string): boolean {
 }
 
 const localProviderIds: ReadonlySet<string> = new Set([
-  'laya', 'chinese-decision', 'ollama', 'llama-cpp', 'omai', 'local-systemone',
+  'laya', 'chinese-decision', 'ollama', 'llama-cpp', 'omai', 'hindsight', 'local-systemone',
 ] satisfies readonly BundledProviderId[])

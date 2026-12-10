@@ -76,6 +76,29 @@ llama-server -m clef-omni-Pollard-IQ2_XXS.gguf --mmproj mmproj-clef-omni-BF16.gg
 
 选择 `clef-omni-gguf`，探针参数用 `text png jpeg webp wav mp4 png-blue wav-elephant mp4-reverse`。后三项保持问题和选项顺序不变，只替换附件：纯蓝的 `blue.png`、将 zebra 改读为 elephant 的 `elephant.wav`、蓝屏接绿屏的 `reverse.mp4`。九次请求的三种决策均正确；正放和倒放时，模型选择“绿→蓝”的概率从 98.6% 降到 2.6%。
 
+## Hindsight 本地探针
+
+在 Linux 或 WSL 的 Python 3.12 环境中，启动 [Hindsight 1127](https://huggingface.co/hindsight-ai/hs-decide-1-flash/tree/1127) 随权重提供的 Transformers 服务。下例使用 CPU，将本次服务的请求窗口设为 4096 tokens：
+
+```sh
+python3.12 -m venv .venv-hindsight
+. .venv-hindsight/bin/activate
+pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.10.0'
+pip install 'huggingface-hub>=1.0'
+hf download hindsight-ai/hs-decide-1-flash --revision 1127 --local-dir hs-decide-1-flash
+pip install './hs-decide-1-flash/serving[server]' 'transformers==5.17.0'
+OMP_NUM_THREADS=6 hindsight-decision serve ./hs-decide-1-flash --engine transformers --device cpu --host 127.0.0.1 --port 18897 --max-request-tokens 4096
+```
+
+再开一个终端，在本仓库测试中英文退款工单：
+
+```sh
+pnpm build
+node scripts/probe/local-decision.mjs hs-decide-1-flash http://127.0.0.1:18897 . text text-zh
+```
+
+2026-12-10 在 WSL CPU 实测，两个工单的退款判断、财务分流与扣款次数三题均答对，选择和评分均返回完整分布。该 Transformers 服务只接收文本或 JSON 状态。DSH 组件随包提供，默认关闭；运行服务后启用 **Hindsight Decision**，在 **操作 → 决策** 选择 `hs-decide-1-flash`。
+
 ## Nace 凭据与真实探针
 
 DSH 的 `nace` provider 将 API Key 存入 DSH credentials，引用名为 `NACE_API_KEY`；真实探针从仓库根目录的 `.env.local` 读取该变量。将密钥写入被 Git 忽略的 `.env.local`，不要提交。探针在官方端点默认使用 `drex-max-v1.2`；如用 `NACE_BASE_URL` 指定兼容服务，则默认使用 `drex-v2.0`。通过 `NACE_MODEL` 显式指定该部署支持的模型。

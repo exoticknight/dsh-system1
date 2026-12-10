@@ -1,4 +1,5 @@
 import type { ModelCapabilities, ProviderModel } from '../../contracts/provider.js'
+import { HINDSIGHT_LOCAL_BASE_URL } from './support.js'
 
 export const LOCAL_SYSTEMONE_DEFAULT_TIMEOUT_MS = 60_000
 
@@ -72,7 +73,7 @@ export const LOCAL_SYSTEMONE_MODELS = [
     capabilities: omai,
   },
   {
-    id: 'hs-decide-1-flash', title: 'Hindsight Decision Flash 0.8B', runtime: 'hindsight', baseURL: pythonURL,
+    id: 'hs-decide-1-flash', title: 'Hindsight Decision Flash 0.8B', runtime: 'hindsight', baseURL: HINDSIGHT_LOCAL_BASE_URL,
     upstreamModel: 'hs-decide-1-flash',
     capabilities: { ...shared, maxChoiceOptions: 255, maxScoreLevels: 10 },
   },

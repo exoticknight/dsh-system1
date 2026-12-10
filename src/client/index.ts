@@ -14,7 +14,9 @@ import { CHINESE_DECISION_DESKTOP_MODEL, CHINESE_DECISION_DEFAULT_BASE_URL } fro
 import { bundledProviderId, bundledProviderModules, isLocalProvider } from '../bundled-providers.js'
 import type { BundledProviderId } from '../bundled-providers.js'
 import { LIQUID_BASE_URL } from '../providers/liquid/models.js'
-import { COMPATIBLE_OMAI, SUPPORTED_OMAI, VERIFIED_LLAMA_CPP, VERIFIED_OLLAMA } from '../providers/local-systemone/support.js'
+import {
+  COMPATIBLE_OMAI, HINDSIGHT_LOCAL_BASE_URL, SUPPORTED_OMAI, VERIFIED_HINDSIGHT, VERIFIED_LLAMA_CPP, VERIFIED_OLLAMA,
+} from '../providers/local-systemone/support.js'
 import type { OperationCatalogEntry } from '../contracts/operation.js'
 import { projectCatalog, settingsRemote } from '../settings-wire.js'
 import type { SettingsCatalog } from '../settings-wire.js'
@@ -88,6 +90,7 @@ const en = {
   providerOllama: 'Ollama',
   providerLlamaCpp: 'llama.cpp',
   providerOmAI: 'OmAI VLX-Decide',
+  providerHindsight: 'Hindsight Decision',
   providerLocalSystemOne: 'Self-hosted System One',
   deploymentLocal: 'Local deployment supported',
   protocolCompatible: 'Protocol compatible',
@@ -240,6 +243,7 @@ const zh = {
   providerOllama: 'Ollama',
   providerLlamaCpp: 'llama.cpp',
   providerOmAI: 'OmAI VLX-Decide',
+  providerHindsight: 'Hindsight Decision',
   providerLocalSystemOne: '自托管 System One',
   deploymentLocal: '支持本地部署',
   protocolCompatible: '同协议兼容',
@@ -521,6 +525,7 @@ const PROVIDERS: ReadonlyArray<ProviderSettings> = [
   localRuntime('ollama', 'providerOllama', 'http://127.0.0.1:11434', VERIFIED_OLLAMA),
   ...VERIFIED_LLAMA_CPP.length ? [localRuntime('llama-cpp', 'providerLlamaCpp', 'http://127.0.0.1:8080', VERIFIED_LLAMA_CPP)] : [],
   localRuntime('omai', 'providerOmAI', 'http://127.0.0.1:8000', SUPPORTED_OMAI),
+  localRuntime('hindsight', 'providerHindsight', HINDSIGHT_LOCAL_BASE_URL, VERIFIED_HINDSIGHT),
   localRuntime('local-systemone', 'providerLocalSystemOne', '', ['compatible']),
 ]
 

@@ -77,7 +77,7 @@ const service=await ctx.plugin(Service,{defaultModel:{provider:'test',model:'fix
 for (const {id} of LOCAL_SYSTEMONE_MODELS)
   assert.equal(createLocalSystemOneProvider({model:id}).models.kind,'fixed')
 const publicBundle=readFileSync(new URL('../cordis.patch.yml',import.meta.resolve('dsh-system1')),'utf8')
-for (const id of ['volcengine','microsoft','openai','baseten','heygen','hindsight']) {
+for (const id of ['volcengine','microsoft','openai','baseten','heygen']) {
   assert.ok(!publicBundle.includes('id: system1-'+id), 'Pending provider is bundled: '+id)
   assert.throws(
     ()=>import.meta.resolve('dsh-system1/providers/'+id),
@@ -88,7 +88,7 @@ const newProviders: Record<string, string> = {
   gemini: 'gemini-decision-1',
   openrouter: 'antdigital/lingdt-decision-fast-1.0:free',
   ollama: 'tev1:0.8b', 'llama-cpp': 'd1-2b-gguf', omai: 'vlx-decide-1.0-2b',
-  'local-systemone': 'compatible',
+  hindsight: 'hs-decide-1-flash', 'local-systemone': 'compatible',
 }
 for (const [providerId, model] of Object.entries(newProviders)) {
   const prefix='dsh-system1/providers/'+providerId
@@ -101,6 +101,8 @@ for (const [providerId, model] of Object.entries(newProviders)) {
     assert.ok(manifest.models.some(({id})=>id===model), 'Missing model '+model)
   if (providerId==='gemini' && manifest.kind==='fixed')
     assert.deepEqual(manifest.models.find(({id})=>id===model)?.inputs,['text','image','audio','video','document'])
+  if (providerId==='hindsight' && manifest.kind==='fixed')
+    assert.deepEqual(manifest.models.find(({id})=>id===model)?.inputs,['text'])
   for(const locale of ['en','zh']) {
     const meta=JSON.parse(readFileSync(new URL(import.meta.resolve(prefix+'/locale/'+locale+'.json')),'utf8'))
     assert.ok(meta.meta.title && meta.meta.description, 'Missing locale for '+providerId)

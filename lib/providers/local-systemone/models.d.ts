@@ -156,7 +156,7 @@ export declare const LOCAL_SYSTEMONE_MODELS: readonly [{
     readonly id: 'hs-decide-1-flash';
     readonly title: 'Hindsight Decision Flash 0.8B';
     readonly runtime: 'hindsight';
-    readonly baseURL: "http://127.0.0.1:8000";
+    readonly baseURL: "http://127.0.0.1:18897";
     readonly upstreamModel: 'hs-decide-1-flash';
     readonly capabilities: {
         readonly primitives: readonly ['noul', 'choice', 'score'];

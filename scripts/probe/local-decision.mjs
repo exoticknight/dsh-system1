@@ -2,8 +2,8 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
-import System1, { decideOperation } from '../../lib/index.js'
-import { createLocalSystemOneProvider } from '../../lib/providers/local-systemone/adapter.js'
+import System1 from '../../lib/index.js'
+import * as localSystemOne from '../../lib/providers/local-systemone/index.js'
 
 const [model, endpoint, directory, ...types] = process.argv.slice(2)
 const selected = types.length ? types : ['text']
@@ -73,8 +73,9 @@ const samples = selected.map((kind) => {
 })
 const ctx = new Context()
 const service = await ctx.plugin(System1)
-const dispose = ctx.system1.registerImplementation(decideOperation, 'local-live',
-  createLocalSystemOneProvider({ model, baseURL: address.href, timeoutMs: 180_000 }))
+const provider = await ctx.plugin(localSystemOne, {
+  id: 'local-live', model, baseURL: address.href, timeoutMs: 180_000,
+})
 try {
   for (const { kind, ...input } of samples) {
     const started = performance.now()
@@ -94,7 +95,7 @@ try {
     if (!correct) process.exitCode = 1
   }
 } finally {
-  dispose()
+  await provider.dispose()
   await service.dispose()
 }
 

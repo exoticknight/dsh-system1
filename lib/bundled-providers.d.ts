@@ -12,6 +12,7 @@ export declare const bundledProviderModules: {
     readonly ollama: 'dsh-system1/providers/ollama';
     readonly 'llama-cpp': 'dsh-system1/providers/llama-cpp';
     readonly omai: 'dsh-system1/providers/omai';
+    readonly hindsight: 'dsh-system1/providers/hindsight';
     readonly 'local-systemone': 'dsh-system1/providers/local-systemone';
 };
 export type BundledProviderId = keyof typeof bundledProviderModules;

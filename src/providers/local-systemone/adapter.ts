@@ -76,6 +76,11 @@ export function createLocalSystemOneProvider(options: LocalSystemOneOptions = {}
           questions, ...(files.length ? { files } : {}),
         } }
       }
+      if (model.runtime === 'hindsight') {
+        // Hindsight accepts text, arrays and objects as state, but not JSON scalars.
+        return { body: { state: state !== null && typeof state === 'object' ? state
+          : typeof state === 'string' ? state : JSON.stringify(state), questions } }
+      }
       if (model.runtime === 'omai') {
         const body = {
           state,
