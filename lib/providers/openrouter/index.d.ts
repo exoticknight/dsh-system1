@@ -1,7 +1,9 @@
 import type { Context, Volatile } from '@deepseek-ai/cordis';
 import Schema from '@deepseek-ai/schemastery';
-export { createOpenRouterProvider, type OpenRouterOptions } from './adapter.js';
+import { type OpenRouterOptions } from './adapter.js';
+export type { OpenRouterOptions } from './adapter.js';
 export { OPENROUTER_MODELS } from './models.js';
+export declare function createOpenRouterProvider(options?: OpenRouterOptions): import("../../index.js").DecideImplementation & import("../decision-implementation.js").DecisionTransport;
 export interface Config {
     id: string;
     apiKeyEnv: string;

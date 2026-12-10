@@ -182,6 +182,7 @@ export class System1Engine {
           ...model,
           error: { code: outcome.error.code, message: outcome.error.message },
         })
+        if (outcome.doNotForward) return failure(outcome.error, { attempts })
         continue
       }
       const { result } = outcome
@@ -298,6 +299,7 @@ export class System1Engine {
               ...(req.images ? { images: req.images } : {}),
               ...(req.audio ? { audio: req.audio } : {}),
               ...(req.videos ? { videos: req.videos } : {}),
+              ...(req.documents ? { documents: req.documents } : {}),
               ...(req.longContext ? { longContext: true } : {}),
             }),
             { model: selected.id, signal, requestId },
@@ -323,7 +325,7 @@ export class System1Engine {
       if (sent && aliasTarget) seen.add(aliasTarget)
       if (error instanceof System1ProviderError) {
         const detail = errorSchema.safeParse(error.detail)
-        if (detail.success) return { error: detail.data, sent }
+        if (detail.success) return { error: detail.data, sent, doNotForward: error.disposition === 'do-not-forward' }
       }
       return {
         error: {
@@ -339,4 +341,4 @@ type ParsedResponse = ReturnType<typeof responseSchema.parse>
 
 type AttemptOutcome =
   | { result: ParsedResponse }
-  | { error: DecisionError; sent: boolean }
+  | { error: DecisionError; sent: boolean; doNotForward?: boolean }

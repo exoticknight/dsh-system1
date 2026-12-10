@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Hindsight",
+    "description": "通过自托管的 Hindsight 服务运行 hs-decide-1-flash 文本模型。"
+  }
+}

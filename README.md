@@ -2,7 +2,7 @@
 
 # dsh-system1
 
-**Structured decisions and evidence location for DSH agents and plugins.** Use `ctx.system1.decide()` or the `system1_decide` Agent tool to classify, filter, or score. Use [Locate](docs/locate.en.md) to highlight matching text or draw boxes over objects in one image, through `ctx.system1.locate()` or the opt-in `system1_locate` tool. System1 connects TypeSafe Jev, Cloudflare Clef, Nace Drex, meraGPT Decider 1.1, Liquid AI d1.2, self-hosted Laya and Chinese Decision, and compatible custom providers.
+**Structured decisions and evidence location for DSH agents and plugins.** Use `ctx.system1.decide()` or the `system1_decide` Agent tool to classify, filter, or score. Use [Locate](docs/locate.en.md) to highlight matching text or draw boxes over objects in one image, through `ctx.system1.locate()` or the opt-in `system1_locate` tool.
 
 [![CI](https://github.com/exoticknight/dsh-system1/actions/workflows/check.yml/badge.svg)](https://github.com/exoticknight/dsh-system1/actions/workflows/check.yml) [![npm version](https://img.shields.io/npm/v/dsh-system1)](https://www.npmjs.com/package/dsh-system1) [![License](https://img.shields.io/github/license/exoticknight/dsh-system1)](LICENSE) [![Maintained with RED](https://img.shields.io/badge/maintained_with-RED-C1121F)](https://github.com/exoticknight/red)
 
@@ -15,20 +15,27 @@ English | [简体中文](README.zh-CN.md)
 
 ## Providers and models
 
-Choose a built-in provider or add one that implements the public provider contract. Model options and supported inputs vary by provider and model.
+Choose a provider component to route the request, then a model to answer it. For example, Cloudflare developed Clef-Omni: select the Cloudflare component for Workers AI, or the llama.cpp component to run the GGUF weights locally.
 
-| Provider | Model options | Deployment and notable support |
+| DSH provider component | Model options | Deployment and notable support |
 | --- | --- | --- |
 | TypeSafe (`typesafe`) | `jev-latest`, `jev-preview`, `jev-1.14.0`, `jev-1.13.0` | Hosted Jev; PNG/JPEG; `box` requires `jev-1.14.0` or `jev-preview`; optional 262k context. |
 | Cloudflare (`cloudflare`) | `clef`, `clef-flash`, `clef-omni` | Workers AI or a compatible local Clef service; PNG/JPEG/WebP; `clef-omni` also accepts audio and video. |
 | Nace.AI (`nace`) | `drex-max-v1.2`, `drex-max-finance` | Hosted Drex; both models accept images and up to 262,144 tokens per request. |
 | meraGPT (`meragpt`) | `decider-1`, `decider-1.1` | Hosted Decider 1.1; accepts PNG/JPEG/WebP and up to 32,768 tokens for state plus any one question. |
-| Liquid AI (`liquid`) | `d1.2`, `d1.2-ultra` | Hosted decision models; accept text, images, and WAV/MP3 audio. |
+| Liquid AI (`liquid`) | `d1.2`, `d1.2-ultra`, `d1.3-ultra` | Direct hosted decisions on text, images, and WAV/MP3 audio. |
 | Laya (`laya`) | `auto`, `english`, `multilingual`, `typed-decisions` | Self-hosted [Laya server](https://github.com/NandhaKishorM/laya); text only; API key optional. |
 | [Chinese Decision](docs/providers.en.md#chinese-decision) (`chinese-decision`) | `chinese-decision` | Opt-in desktop component; uses your server’s checkpoint for text decisions; no API key. |
+| [Gemini](docs/providers.en.md#google-gemini) (`gemini`) | `gemini-decision-1` | Opt-in hosted API; live-tested with text, images, audio, video, and PDF. |
+| [OpenRouter](docs/providers.en.md#choose-openrouter-for-one-call) (`openrouter`) | Perplexity Decider v1.3, Ant Digital LingDT Decision Fast 1.0 | Opt-in hosted API; pinned free text decision routes. |
+| Ollama (`ollama`) | `tev1:0.8b`, `laya:322m-multilingual-bf16`, `nimble:9b-q4_K_M`, `d3:2b-q8_0`, `clef-flash-local:9b-q8_0` | All five take text. d3 and Clef Flash also take PNG/JPEG/WebP. Clef Flash uses the tested low-memory settings. |
+| llama.cpp (`llama-cpp`) | `d1-2b-gguf`, `d1-omni-2b-gguf`, `clef-omni-gguf` | Local runtime; all three take images and MP4. Both Omni models also take WAV. |
+| OmAI (`omai`) | `vlx-decide-1.0-2b`, `vlx-decide-1.0-27b` | Self-hosted; text, images, MP4. The 2B checkpoint was tested; 27B is protocol compatible. |
+| Hindsight (`hindsight`) | `hs-decide-1-flash` | Self-hosted; text and JSON inputs verified on the Transformers CPU server. |
+| Self-hosted System One (`local-systemone`) | `LemonDecider-4B-v3.2` (inclusionAI); enter your server’s model ID for a custom connection | LemonDecider takes text/JSON and one image; `compatible` is the generic text connection preset. |
 | Custom | — | Any backend implementing the public provider contract. |
 
-See [provider setup](docs/providers.en.md) for credentials, endpoints, and limits. Both Liquid models passed [live text, image, and audio checks](docs/testing.en.md#liquid-ai-live-probe).
+See [provider setup](docs/providers.en.md) for credentials, endpoints, and limits. The Liquid models passed [live text, image, and audio checks](docs/testing.en.md#liquid-ai-live-probe).
 
 [System One models](https://systemonemodels.org/guides/what-is-a-system-one-model/) are decision models that return typed answers with probabilities instead of generated text. The name borrows Kahneman's "fast thinking": they handle narrow judgments such as gating, routing, and scoring, while the main LLM writes and reasons.
 

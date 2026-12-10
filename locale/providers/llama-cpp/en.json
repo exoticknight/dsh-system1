@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "llama.cpp",
+    "description": "Run supported GGUF decision models on your own llama.cpp server."
+  }
+}

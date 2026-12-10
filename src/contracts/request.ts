@@ -21,6 +21,7 @@ export interface FallbackAttempt extends ModelRef {
 export type ImageMediaType = 'image/png' | 'image/jpeg' | 'image/webp'
 export type AudioMediaType = 'audio/wav' | 'audio/mpeg'
 export type VideoMediaType = 'video/mp4' | 'video/webm'
+export type DocumentMediaType = 'application/pdf'
 export interface ImageInput {
   /** MIME type of the decoded image bytes. */
   readonly mediaType: ImageMediaType
@@ -36,6 +37,11 @@ export interface AudioInput {
 export interface VideoInput {
   /** MIME type of the decoded video bytes. */
   readonly mediaType: VideoMediaType
+  /** Standard padded base64 without a data-URL prefix. */
+  readonly data: string
+}
+export interface DocumentInput {
+  readonly mediaType: DocumentMediaType
   /** Standard padded base64 without a data-URL prefix. */
   readonly data: string
 }
@@ -59,6 +65,8 @@ export interface DecideRequest<Q extends Questions = Questions> {
   readonly audio?: readonly AudioInput[] | undefined
   /** Video clips attached to the shared state and made available to every question. */
   readonly videos?: readonly VideoInput[] | undefined
+  /** PDF documents attached to the shared state and visible to every question. */
+  readonly documents?: readonly DocumentInput[] | undefined
   /** Opt in to a provider's extended-context mode when it supports one. */
   readonly longContext?: boolean | undefined
   readonly model?: ModelRef | undefined

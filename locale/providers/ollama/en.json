@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Ollama",
+    "description": "Use supported decision models in a local Ollama instance."
+  }
+}

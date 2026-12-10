@@ -51,6 +51,10 @@ export declare function parseRequest(input: unknown): {
         mediaType: "video/mp4" | "video/webm";
         data: string;
     }[] | undefined;
+    documents?: {
+        mediaType: "application/pdf";
+        data: string;
+    }[] | undefined;
     longContext?: boolean | undefined;
     model?: {
         provider: string;
@@ -118,6 +122,11 @@ export declare const capabilitiesSchema: z.ZodObject<{
             "video/mp4": "video/mp4";
             "video/webm": "video/webm";
         }>>;
+        maxCount: z.ZodNumber;
+        maxBytesPerItem: z.ZodNumber;
+    }, z.core.$strict>>;
+    documents: z.ZodOptional<z.ZodObject<{
+        formats: z.ZodArray<z.ZodLiteral<"application/pdf">>;
         maxCount: z.ZodNumber;
         maxBytesPerItem: z.ZodNumber;
     }, z.core.$strict>>;

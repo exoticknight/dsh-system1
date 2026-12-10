@@ -9,26 +9,13 @@ const { readCurrentReleaseNotice } = await import(
   pathToFileURL(resolve('scripts/release-notes.mjs')).href,
 )
 
-test('release notice validation allows five and rejects six highlights per locale', () => {
-  const validRoot = createReleaseRoot({ zh: createHighlights(5), en: createHighlights(5) })
+test('bilingual release notices retain every provider and fix', () => {
+  const highlights = { zh: createHighlights(12), en: createHighlights(12) }
+  const root = createReleaseRoot(highlights)
   try {
-    assert.equal(readCurrentReleaseNotice(validRoot).version, '1.2.3')
+    assert.deepEqual(readCurrentReleaseNotice(root).highlights, highlights)
   } finally {
-    rmSync(validRoot, { recursive: true, force: true })
-  }
-
-  for (const locale of ['zh', 'en'] as const) {
-    const highlights = { zh: createHighlights(1), en: createHighlights(1) }
-    highlights[locale] = createHighlights(6)
-    const invalidRoot = createReleaseRoot(highlights)
-    try {
-      assert.throws(
-        () => readCurrentReleaseNotice(invalidRoot),
-        new RegExp(`at most 5 ${locale} highlights`),
-      )
-    } finally {
-      rmSync(invalidRoot, { recursive: true, force: true })
-    }
+    rmSync(root, { recursive: true, force: true })
   }
 })
 

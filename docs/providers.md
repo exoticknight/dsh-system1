@@ -14,7 +14,7 @@
 | `laya` | `auto`、`english`、`multilingual`、`typed-decisions` | 800 ms | `http://127.0.0.1:8000` | `LAYA_API_KEY`，可选 |
 | `chinese-decision` | `chinese-decision`（桌面，可选启用） | 10,000 ms | `http://127.0.0.1:8787` | 无 |
 | `meragpt` | `decider-1`、`decider-1.1` | 10,000 ms | `https://meragpt.com` | `MERAGPT_API_KEY` |
-| `liquid` | `d1.2`、`d1.2-ultra` | 10,000 ms | `https://api.liquid.ai/decisions` | `LIQUID_API_KEY` |
+| `liquid` | `d1.2`、`d1.2-ultra`、`d1.3-ultra` | 10,000 ms | `https://api.liquid.ai/decisions` | `LIQUID_API_KEY` |
 | `nace` | `drex-max-v1.2`、`drex-max-finance`（托管） | 60,000 ms | `https://console.nace.ai` | `NACE_API_KEY` |
 | `cloudflare` | `clef`、`clef-flash`、`clef-omni` | 800 ms | `https://api.cloudflare.com/client/v4` | `CLOUDFLARE_API_TOKEN` |
 
@@ -104,11 +104,11 @@ API 使用预付费额度。发起探针或推理前请确认账户余额；额�
 
 ## Liquid AI
 
-在 `liquid` 设置页保存 API Key，凭据引用为 `LIQUID_API_KEY`。默认 `baseURL` 是 `https://api.liquid.ai/decisions`；自定义地址须包含兼容的路径前缀，插件会追加 `/v1/systemone`。选择 `d1.2` 或 `d1.2-ultra`，默认超时 10,000 ms。
+在 `liquid` 设置页保存 API Key，凭据引用为 `LIQUID_API_KEY`。默认 `baseURL` 是 `https://api.liquid.ai/decisions`；自定义地址须包含兼容的路径前缀，插件会追加 `/v1/systemone`。决策可选 `d1.2`、`d1.2-ultra` 或 `d1.3-ultra`，默认超时 10,000 ms。新款已通过[官方直连实测](testing.md#liquid-ai-真实探针)：文本、PNG/JPEG/WebP、WAV/MP3。
 
-两款模型均支持 `noul`、`choice` 和 `score`。单次最多 128 道题；共享 state、媒体和任一单题合计最多 65,536 tokens。可以在同一请求中附带最多 8 张 PNG/JPEG/WebP 图片与最多 8 段 WAV/MP3 音频，音频总长最多 300 秒。完整 JSON 请求体（含编码后的附件）须小于 4.5 MB（4,500,000 字节）；大附件宜先压缩。格式和后端限制见 [Liquid 接口文档](https://docs.liquid.ai/lfm/models/d1)。
+这些决策模型均支持 `noul`、`choice` 和 `score`。单次最多 128 道题；共享 state、媒体和任一单题合计最多 65,536 tokens。可以在同一请求中附带最多 8 张 PNG/JPEG/WebP 图片与最多 8 段 WAV/MP3 音频，音频总长最多 300 秒。完整 JSON 请求体（含编码后的附件）须小于 4.5 MB（4,500,000 字节）；大附件宜先压缩。格式和后端限制见 [Liquid 接口文档](https://docs.liquid.ai/lfm/models/d1)。
 
-两款模型都已通过真实接口的文本评分、图片分类和音频判断。见[运行探针与实测样例](testing.md#liquid-ai-真实探针)。
+模型均已通过真实接口的文本、图片和音频实测。见[运行探针与实测样例](testing.md#liquid-ai-真实探针)。
 
 ### 文本与图片定位
 
@@ -154,9 +154,54 @@ ctx.effect(() => ctx.system1.registerImplementation(decideOperation, 'cloudflare
 
 凭据申请和真实调用探针见[测试与真实模型验证](testing.md#cloudflare-凭据)。
 
+## 启用更多决策服务
+
+在 **组件** 中启用所需服务，保存其凭据或连接设置，再从 **操作 → 决策** 选模型。模型旁的标签显示部署方式和可接收的输入；同一服务的不同模型可以有不同标签。新增组件默认关闭，启用组件不会改动现有主模型和备用顺序。
+
+### Google Gemini
+
+在 **组件** 中启用 **Gemini**，到 **连接设置** 保存 AI Studio API Key，再在 **操作 → 决策** 选择 `gemini-decision-1`。独立宿主可使用 `GEMINI_API_KEY`。该模型通过 Google 的[决策 API](https://aistudio.google.com/docs/decisions-api)提供 `noul`、`choice`、`score`。
+
+已真实验证的输入：文本、PNG/JPEG/WebP、WAV/MP3、MP4/WebM 和 PDF。PDF 使用 `documents: [{ mediaType: 'application/pdf', data }]`，其中 `data` 为 Base64。见[验收记录](testing.md#gemini-真实探针)。
+
+请求会发送给 Google。免费层只提交合成素材或明确允许外发的内容。Gemini 因内容政策拦截整份输入时，DSH 不会把它转发给备用服务。
+
+### 自托管运行时
+
+先自行启动服务，再启用对应组件并选择与服务一致的模型预设。模型不会随插件下载。如果使用不同本地端口，修改服务根地址，省略 `/v1/systemone`。多个服务可用不同实例 ID 同时挂载。
+
+| 组件 | 本包预设 | 送给该预设的输入 |
+| --- | --- | --- |
+| [Ollama](https://docs.ollama.com/capabilities/decision)（`ollama`） | `tev1:0.8b`、`laya:322m-multilingual-bf16`、`nimble:9b-q4_K_M` | 文本；已在 0.40.21 实测。默认端口 11434，超时 180 秒，以便冷启动 |
+| Ollama（`ollama`） | [`d3:2b-q8_0`](https://ollama.com/library/d3:2b-q8_0) | 文本、PNG/JPEG/WebP；在 Windows Ollama 0.40.21 实测。运行 `ollama pull d3:2b-q8_0` 后选择同名预设 |
+| Ollama（`ollama`） | [`clef-flash-local:9b-q8_0`](#clef-flash-本机预设) | 文本、PNG/JPEG/WebP；基于官方 Clef Flash Q8_0 权重，使用本机低内存参数 |
+| [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md#post-v1systemone-typesafe-compatible-system-one-api)（`llama-cpp`） | `d1-2b-gguf`、`d1-omni-2b-gguf` | 两款均支持文本、PNG/JPEG/WebP、MP4；d1-Omni 另支持 WAV。实测 b12977 和对应投影器，服务端 PATH 需有 FFmpeg 和 FFprobe |
+| llama.cpp（`llama-cpp`） | `clef-omni-gguf` | 文本、PNG/JPEG/WebP、WAV、MP4；已在 b12977 实测 [IQ2_XXS 权重和配套 BF16 投影器](https://huggingface.co/PollardWeights/clef-omni-Pollard/tree/f410b0a36942ace2be3114f3ed0a40a67d044a50)，服务端需有 FFmpeg 和 FFprobe |
+| [OmAI](https://huggingface.co/omlab/VLX-Decide-1.0-2B#serve-locally)（`omai`） | `vlx-decide-1.0-2b`（本机实测）、`vlx-decide-1.0-27b`（同协议兼容） | 文本、PNG/JPEG/WebP、MP4。默认端口 8000，超时 180 秒 |
+| [Hindsight](https://huggingface.co/hindsight-ai/hs-decide-1-flash/tree/1127)（`hindsight`） | `hs-decide-1-flash` | 文本；用原厂 Transformers 服务在 CPU 上实测中文和英文。默认端口 18897，见[启动与探针](testing.md#hindsight-本地探针) |
+| 自托管 System One（`local-systemone`） | `LemonDecider-4B-v3.2`（inclusionAI） | 文本/JSON 和一张 PNG、JPEG 或 WebP；WSL CPU 上实测原厂 BF16 HTTP 服务，端口 18174；见[启动和探针](testing.md#lemondecider-本地探针) |
+| 自托管 System One（`local-systemone`） | `compatible` | 文本。填写服务根地址和其实际模型 ID；服务须返回三种原语的 System One 响应 |
+
+默认只允许本机回环地址；远程自托管须明确打开 **允许连接远程自托管服务**，并使用你信任的 HTTPS 服务。「支持本地部署」说明可以本地运行，不代表当前实例已经配置在本机。如果素材只能留在本机，请确认每个选中的模型（包括备用模型）实际都在本机运行。
+
+切换到 27B 时，连接启动了 27B 权重的服务。默认核对响应模型名 `VLX-Decide-1.0-27B`；如果启动时用 `--name` 设置了别名，将同一名称填入 **服务端模型 ID**。[OmAI 官方 27B 配置](https://huggingface.co/omlab/VLX-Decide-1.0-27B/tree/0d85262fb80f4682770b68843f38d89717565345)要求 80 GB 显存。
+
+还没有核实腾讯 WeMM-Decision 4B 原厂服务的公开 HTTP 契约。已有可用的 System One 包装服务时，可先用 `compatible` 跑文本对照；该预设不声明 WeMM 专用图片协议。
+
+#### Clef Flash 本机预设
+
+拉取[官方 Clef Flash Q8_0](https://ollama.com/library/clef-flash:9b-q8_0)，再用包内的 [Modelfile](../examples/ollama/clef-flash.Modelfile) 创建本机标签。它复用原权重和图像投影器，只把上下文设为 4,096 token、批大小设为 2,048。
+
+```sh
+ollama pull clef-flash:9b-q8_0
+ollama create clef-flash-local:9b-q8_0 -f examples/ollama/clef-flash.Modelfile
+```
+
+在 Ollama 组件的 **模型预设** 选择 `clef-flash-local:9b-q8_0`。本机参数在 Windows Ollama 0.40.21、RTX 3080 10 GB 上通过文本和图片实测。
+
 ## 按调用使用 OpenRouter
 
-独立加载 `dsh-system1/providers/openrouter`，然后对这次 `decide()` 显式选用 `perplexity/pplx-decider-v1.3:free`。插件默认从 `OPENROUTER_API_KEY` 读取凭据，开启 DSH credentials 服务时解析同名凭据引用；可通过 `apiKeyEnv` 指定另一引用。使用专用 OpenRouter API key；先确认该 key 所属工作空间没有任何自配或共享的上游供应商凭据（BYOK）。
+在 **组件** 启用 **OpenRouter**，到 **连接设置** 保存 Key，再在 **操作 → 决策** 选模型。也可独立加载 `dsh-system1/providers/openrouter`。默认凭据引用为 `OPENROUTER_API_KEY`；可用 `apiKeyEnv` 指定其他引用。请使用未配置或共享上游供应商凭据（BYOK）的工作空间专用 Key。
 
 ```ts
 import * as openrouter from 'dsh-system1/providers/openrouter'
@@ -169,4 +214,4 @@ const decision = await ctx.system1.decide({
 })
 ```
 
-使用文本或 JSON（JSON 会序列化成文本），支持 `noul`、`choice`、`score`。请求固定发到 OpenRouter Decisions alpha 的 Perplexity 免费端点；仅接收指定版本、费用为零且 `is_byok:false` 的响应。该字段在调用后检查结果，不能阻止或撤销供应商已经产生的费用。逐题拒答或缺失概率时检查 `answers[id].status`。免费额度或端点可能调整；遇到限流或路由不可用请按错误处理。这一路由不会在 OpenRouter 内改用其他模型或供应商。显式 `model` 也不会进入你自己配置的服务兜底链。
+两条已实测的免费线路是 `perplexity/pplx-decider-v1.3:free` 和 [`antdigital/lingdt-decision-fast-1.0:free`](https://openrouter.ai/antdigital/lingdt-decision-fast-1.0%3Afree)。它们接受文本或 JSON（序列化为文本），支持 `noul`、`choice`、`score`。请求固定上游，响应必须匹配指定版本，费用为零且 `is_byok:false`。费用和 BYOK 是响应检查，不能阻止或撤销上游已经产生的费用。逐题拒答或缺失概率时看 `answers[id].status`。显式指定 `model` 会跳过 DSH 的备用路由。

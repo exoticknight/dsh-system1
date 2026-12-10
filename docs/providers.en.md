@@ -14,7 +14,7 @@ An enabled operation can use a per-call `model: { provider, model }` instead of 
 | `laya` | `auto`, `english`, `multilingual`, `typed-decisions` | 800 ms | `http://127.0.0.1:8000` | Optional `LAYA_API_KEY` |
 | `chinese-decision` | `chinese-decision` (desktop, opt-in) | 10,000 ms | `http://127.0.0.1:8787` | None |
 | `meragpt` | `decider-1`, `decider-1.1` | 10,000 ms | `https://meragpt.com` | `MERAGPT_API_KEY` |
-| `liquid` | `d1.2`, `d1.2-ultra` | 10,000 ms | `https://api.liquid.ai/decisions` | `LIQUID_API_KEY` |
+| `liquid` | `d1.2`, `d1.2-ultra`, `d1.3-ultra` | 10,000 ms | `https://api.liquid.ai/decisions` | `LIQUID_API_KEY` |
 | `nace` | `drex-max-v1.2`, `drex-max-finance` (hosted) | 60,000 ms | `https://console.nace.ai` | `NACE_API_KEY` |
 | `cloudflare` | `clef`, `clef-flash`, `clef-omni` | 800 ms | `https://api.cloudflare.com/client/v4` | `CLOUDFLARE_API_TOKEN` |
 
@@ -104,11 +104,11 @@ The API uses prepaid credit. Check your balance before inference; HTTP 402 indic
 
 ## Liquid AI
 
-Save your API key on the `liquid` settings page under `LIQUID_API_KEY`. The default `baseURL` is `https://api.liquid.ai/decisions`. Include the compatible path prefix in custom base URLs; the plugin appends `/v1/systemone`. Choose `d1.2` or `d1.2-ultra`. The default timeout is 10,000 ms.
+Save your API key on the `liquid` settings page under `LIQUID_API_KEY`. The default `baseURL` is `https://api.liquid.ai/decisions`. Include the compatible path prefix in custom base URLs; the plugin appends `/v1/systemone`. Decision supports `d1.2`, `d1.2-ultra`, and `d1.3-ultra`, with a default timeout of 10,000 ms. The new model passed [direct API tests](testing.en.md#liquid-ai-live-probe) for text, PNG/JPEG/WebP, and WAV/MP3.
 
-Both models support `noul`, `choice`, and `score`. Send up to 128 questions; the shared state and media plus any one question can use up to 65,536 tokens. A request can include up to eight PNG/JPEG/WebP images and up to eight WAV/MP3 clips, with up to 300 seconds of audio total. Keep the whole JSON body, including encoded attachments, under 4.5 MB (4,500,000 bytes). For formats and backend limits, see the [Liquid API reference](https://docs.liquid.ai/lfm/models/d1).
+These decision models support `noul`, `choice`, and `score`. Send up to 128 questions; the shared state and media plus any one question can use up to 65,536 tokens. A request can include up to eight PNG/JPEG/WebP images and up to eight WAV/MP3 clips, with up to 300 seconds of audio total. Keep the whole JSON body, including encoded attachments, under 4.5 MB (4,500,000 bytes). For formats and backend limits, see the [Liquid API reference](https://docs.liquid.ai/lfm/models/d1).
 
-Both models passed live text scoring, image classification, and audio checks. See [the probe and live example results](testing.en.md#liquid-ai-live-probe).
+These models passed live text, image, and audio checks. See [the probe and live example results](testing.en.md#liquid-ai-live-probe).
 
 ### Locate text or image regions
 
@@ -154,8 +154,53 @@ ctx.effect(() => ctx.system1.registerImplementation(decideOperation, 'cloudflare
 
 See [testing and live model validation](testing.en.md#cloudflare-credentials) for creating credentials and running the live probe.
 
+## Enable more decision providers
+
+Enable a provider under **Components**, save its credentials or connection settings, then select a model in **Operations → Decision**. Model tags show deployment and supported inputs. The additional components start disabled; enabling one does not change saved routes.
+
+### Google Gemini
+
+Enable **Gemini** under **Components**, save your AI Studio API key in **Connection settings**, then select `gemini-decision-1` under **Operations → Decision**. Standalone hosts can set `GEMINI_API_KEY`. Google's [Decisions API](https://aistudio.google.com/docs/decisions-api) serves `noul`, `choice`, and `score`.
+
+Live-tested inputs: text, PNG/JPEG/WebP, WAV/MP3, MP4/WebM, and PDF. Pass a PDF as `documents: [{ mediaType: 'application/pdf', data }]`, with Base64 `data`. See the [live probe results](testing.en.md#gemini-live-probe).
+
+Requests go to Google. On the free tier, send only synthetic content or material you are allowed to share. If Gemini blocks the shared input under its content policy, DSH does not forward that input to a fallback.
+
+### Self-hosted runtimes
+
+Start a service you manage first, then enable its component and choose the matching model preset. The plugin does not download models. Use the server root without `/v1/systemone` when changing the port. Mount servers with distinct instance IDs to use them together.
+
+| Component | Presets | Supported inputs |
+| --- | --- | --- |
+| [Ollama](https://docs.ollama.com/capabilities/decision) (`ollama`) | `tev1:0.8b`, `laya:322m-multilingual-bf16`, `nimble:9b-q4_K_M` | Text; tested on 0.40.21. Default port 11434 and timeout 180 s to allow for model loading |
+| Ollama (`ollama`) | [`d3:2b-q8_0`](https://ollama.com/library/d3:2b-q8_0) | Text, PNG/JPEG/WebP; verified on Windows Ollama 0.40.21. Run `ollama pull d3:2b-q8_0` and select the matching preset |
+| Ollama (`ollama`) | [`clef-flash-local:9b-q8_0`](#clef-flash-ollama-profile) | Text, PNG/JPEG/WebP; official Clef Flash Q8_0 weights with lower-memory settings |
+| [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md#post-v1systemone-typesafe-compatible-system-one-api) (`llama-cpp`) | `d1-2b-gguf`, `d1-omni-2b-gguf` | Both: text, PNG/JPEG/WebP, MP4. Omni also accepts WAV. Tested with b12977 and matching projectors; put both FFmpeg and FFprobe on the server PATH |
+| llama.cpp (`llama-cpp`) | `clef-omni-gguf` | Text, PNG/JPEG/WebP, WAV and MP4. Verified on b12977 with [IQ2_XXS weights and the matching BF16 projector](https://huggingface.co/PollardWeights/clef-omni-Pollard/tree/f410b0a36942ace2be3114f3ed0a40a67d044a50); put FFmpeg and FFprobe on the server PATH |
+| [OmAI](https://huggingface.co/omlab/VLX-Decide-1.0-2B#serve-locally) (`omai`) | `vlx-decide-1.0-2b` (live-tested locally), `vlx-decide-1.0-27b` (protocol compatible) | Text, PNG/JPEG/WebP, MP4. Default port 8000 and timeout 180 s |
+| [Hindsight](https://huggingface.co/hindsight-ai/hs-decide-1-flash/tree/1127) (`hindsight`) | `hs-decide-1-flash` | Text; English and Chinese verified on the official CPU Transformers server. Default port 18897; see [setup and probe](testing.en.md#hindsight-local-probe) |
+| Self-hosted System One (`local-systemone`) | `LemonDecider-4B-v3.2` (inclusionAI) | Text/JSON and one PNG, JPEG or WebP. Verified with the original BF16 HTTP server on WSL CPU, port 18174; see [setup](testing.en.md#lemondecider-local-probe) |
+| Self-hosted System One (`local-systemone`) | `compatible` | Text. Enter the server root and upstream model ID; that server must return System One answers for all three primitives |
+
+Self-hosted endpoints default to loopback. To use a remote server you trust, enable **Allow a remote self-hosted endpoint** and configure HTTPS. To keep the input on this machine, use only models whose endpoints run on this machine, including fallbacks. The local deployment tag describes a supported deployment option, not the address configured for the instance.
+
+Point the 27B preset at a server running the 27B weights. DSH checks that the response identifies itself as `VLX-Decide-1.0-27B`. If you started the server with a custom `--name`, enter that name as the **Server model ID**. [OmAI's reference 27B setup](https://huggingface.co/omlab/VLX-Decide-1.0-27B/tree/0d85262fb80f4682770b68843f38d89717565345) calls for an 80 GB GPU.
+
+The native Tencent WeMM-Decision 4B HTTP schema is unverified. If you already run it behind a compatible System One server, use the `compatible` preset for text; it does not advertise a WeMM-specific image protocol.
+
+#### Clef Flash Ollama profile
+
+Pull the [official Clef Flash Q8_0 package](https://ollama.com/library/clef-flash:9b-q8_0), then use the included [Modelfile](../examples/ollama/clef-flash.Modelfile) to create the local tag. It reuses the weights and image projector with a 4,096-token context and a batch size of 2,048.
+
+```sh
+ollama pull clef-flash:9b-q8_0
+ollama create clef-flash-local:9b-q8_0 -f examples/ollama/clef-flash.Modelfile
+```
+
+In the Ollama component, set **Model preset** to `clef-flash-local:9b-q8_0`. This profile passed text and image probes on Windows Ollama 0.40.21 with a 10 GB RTX 3080.
+
 ## Choose OpenRouter for one call
 
-Load `dsh-system1/providers/openrouter` separately, then pass `{ provider: 'openrouter', model: 'perplexity/pplx-decider-v1.3:free' }` as the `model` for `decide()`. The component resolves `OPENROUTER_API_KEY` through the DSH credential service when present, otherwise from the environment. Set `apiKeyEnv` to use another credential reference. Before calling, use a dedicated OpenRouter API key from a workspace with no upstream provider credentials (BYOK), including credentials shared from another workspace.
+Enable **OpenRouter** under **Components**, save the key in **Connection settings**, then select a model under **Operations → Decision**. Standalone hosts can load `dsh-system1/providers/openrouter` and explicitly pass a model to `decide()`. The default credential reference is `OPENROUTER_API_KEY`; set `apiKeyEnv` to use another. Use a dedicated key from a workspace with no configured or shared upstream provider credentials (BYOK).
 
-The route supports text and JSON (serialized as text), with `noul`, `choice`, and `score`. It calls the OpenRouter Decisions alpha endpoint and accepts only the pinned Perplexity build with reported zero cost and `is_byok:false`. The BYOK flag is checked after the call and cannot prevent or reverse an upstream charge. Check each `answers[id].status` for refusals and missing distributions. OpenRouter controls free quota and endpoint availability. This route will not switch to another OpenRouter model or supplier. Passing an explicit model also skips any fallback chain you configured in the service.
+The live-tested free routes are `perplexity/pplx-decider-v1.3:free` and [`antdigital/lingdt-decision-fast-1.0:free`](https://openrouter.ai/antdigital/lingdt-decision-fast-1.0%3Afree). Both accept text and JSON (serialized as text), with `noul`, `choice`, and `score`. Requests pin the upstream supplier and require the expected build, reported zero cost, and `is_byok:false`. Cost and BYOK are checked after the call and cannot prevent or reverse an upstream charge. Check each `answers[id].status` for refusals and missing distributions. Specifying a model skips DSH's fallback chain.

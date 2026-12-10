@@ -1,3 +1,4 @@
+import { decisionInputs } from '../contracts/decision-inputs.js'
 import type {
   DecideImplementation,
   ModelCapabilities,
@@ -30,12 +31,7 @@ export function decisionImplementation<M extends ProviderModel>(
         return {
           ...model,
           capabilities,
-          inputs: [
-            'text',
-            ...(capabilities.images ? ['image'] : []),
-            ...(capabilities.audio ? ['audio'] : []),
-            ...(capabilities.videos ? ['video'] : []),
-          ],
+          inputs: decisionInputs(capabilities),
         }
       }),
     },

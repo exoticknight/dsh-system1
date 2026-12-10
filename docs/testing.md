@@ -23,6 +23,8 @@
 | `meragpt` | 托管 API | `MERAGPT_API_KEY` | `MERAGPT_MODEL`，默认 `decider-1`；`MERAGPT_BASE_URL` |
 | `liquid` | 托管 API | `LIQUID_API_KEY` | `LIQUID_MODEL`，默认 `d1.2`；`LIQUID_BASE_URL` |
 | `cloudflare` | 托管 API | `CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID` | `CLOUDFLARE_MODEL`，默认 `clef-flash` |
+| `gemini` | 托管 API | `GEMINI_API_KEY` | — |
+| `openrouter-ant` | 托管 API | `OPENROUTER_FREE_PROBE_API_KEY` | — |
 | `laya` | 本地服务 | Python；首次运行自动准备 | `LAYA_BASE_URL`、`LAYA_MODEL`（默认 `auto`）、`LAYA_TIMEOUT_MS`、`LAYA_API_KEY` |
 | `clef-local` | 本地服务 | Python、Git LFS；首次运行自动准备 | `CLEF_LOCAL_PORT`（默认 `8765`）、`CLEF_DEVICE` |
 
@@ -30,11 +32,100 @@
 
 - `noul`、`choice`、`score` 三道题均为 `ok`，概率在 [0, 1] 内，分布之和为 1；
 - 服务报告实际执行的 provider 与模型；
-- 预取消返回 `cancelled`，未知模型在网络调用前返回 `unsupported`，1 ms 预算返回 `timeout`。`clef-local` 跳过超时检查以免留下长时间运行的 CPU 推理；`nace`、`meragpt` 和 `liquid` 跳过此检查，避免额外发送计费请求。
+- 预取消返回 `cancelled`，未知模型在网络调用前返回 `unsupported`，1 ms 预算返回 `timeout`。`clef-local` 跳过超时检查以免留下长时间运行的 CPU 推理；`gemini`、`nace`、`meragpt` 和 `liquid` 跳过此检查，避免额外使用额度。
 
 本地服务还会检查 `/health`：`laya` 要求实际模型是服务已加载的 checkpoint，并输出 revision 与设备；`clef-local` 要求固定的权重 revision 并输出量化信息。
 
 退出码：`0` 通过，`1` 结果不符合契约或调用失败，`2` 缺少配置。单次响应只证明调用链路可用，不代表模型质量或延迟基准。
+
+## 新增托管模型的支持门槛
+
+只有在真实端点用有效凭据验证对应模型、三种决策原语以及准备对外标注的每种输入后，才加入正式组件和支持文档。模拟响应、能保存设置或 HTTP 200 都不能替代这一步。验收记录应带实际执行的模型、已测输入和日期。
+
+火山方舟、Microsoft Foundry、OpenAI Decisions、Baseten、HeyGen，以及 **经 OpenRouter 调用**的 Liquid d1.3-ultra 仍待实测。
+
+## OpenRouter 蚂蚁 LingDT 真实探针
+
+2026-12-10 使用专用免费探针 Key 向 OpenRouter 发送一条合成工单。实际由 Ant Digital 的 `antdigital/lingdt-decision-fast-1.0-20261126` 执行：退款判断、财务分类和扣款次数评分均正确，报告费用为 0，`is_byok:false`。复验：配置 `OPENROUTER_FREE_PROBE_API_KEY`，运行 `pnpm build`、`pnpm probe openrouter-ant`；固定上游和免费价上限，不执行额外的短超时请求。
+
+## Gemini 真实探针
+
+2026-12-09 通过 Google Decisions API 实测 `gemini-decision-1`：9 次请求均返回 `noul`、`choice`、`score` 和完整分布。纯文本判断退款分流，媒体请求不携带提示答案的文本：图片识别红色，音频识别说出的「斑马」，视频识别从绿到蓝的顺序，PDF 识别 21 天退款期限。验证格式为 PNG/JPEG/WebP、WAV/MP3、MP4/WebM、PDF。共报告 6,419 个输入 token 和 0 个输出 token。
+
+在本地 `.env.local` 配置 `GEMINI_API_KEY` 并确认可使用项目额度。运行 `pnpm build` 和 `pnpm probe gemini` 发送一条合成文本请求。媒体探针用 `node scripts/probe/gemini-media.mjs <合成素材目录> [png jpeg webp wav mp3 mp4 webm pdf]`，每种格式各发一条请求。素材名：纯红 `red.png`、`red.jpg`、`red.webp`；朗读 “The animal I saw was a zebra.” 的 `zebra.wav`、`zebra.mp3`；绿屏接蓝屏的 `transition.mp4`、`transition.webm`；写有 “The refund window is 21 days.” 的 `refund.pdf`。
+
+## 本地决策模型实测
+
+2026-12-10 在 Windows 的 Ollama 0.40.21 实测两个本地模型。Tev1 0.8B 用英文退款工单，Laya 322M Multilingual BF16 用中文退款工单；两款都正确返回 `noul`、`choice`、`score` 和完整分布。包含模型冷启动的首次请求分别约 102 秒、119 秒；Ollama 组件默认给 180 秒预算。
+
+模型已下载、Ollama 已启动后，运行 `pnpm build` 和 `node scripts/probe/local-decision.mjs tev1:0.8b http://127.0.0.1:11434`。Laya 中文探针用 `node scripts/probe/local-decision.mjs laya:322m-multilingual-bf16 http://127.0.0.1:11434 . text-zh`。探针经过插件决策服务，并检查三原语输出与预期答案，不仅检查 HTTP 状态。
+
+同一 Windows 运行时的 `d3:2b-q8_0` 通过英文、PNG、JPEG、WebP 探针。保持三道题和选项顺序不变，只将红色 PNG 换成蓝色 PNG，选择「红」的概率从 99.91% 降到 0.11%。RTX 3080 上含加载的首次请求约 13 秒。复验使用 `node scripts/probe/local-decision.mjs d3:2b-q8_0 http://127.0.0.1:11434 <素材目录> text png png-blue jpeg webp`，素材为纯色 `red.png`、`blue.png`、`blue.jpg` 和 `green.webp`。
+
+`nimble:9b-q4_K_M` 在同一运行时通过两条英文工单，均返回三原语、三个分类选项及三个评分等级的完整分布。从重复扣款改为软件崩溃且未扣款时，退款概率从 99.84% 降到 1.50%，分流从财务切换到技术，扣款等级从「至少两次」变为「未扣款」。首次请求约 25 秒；本地回包精度足以直接通过分布校验。
+
+本机启动官方 `clef-flash:9b-q8_0` 时，上下文与自动选定的批大小均为 16,384，约 17 GiB 的 CUDA 计算缓冲区在该 10 GB 卡上分配失败。用 [Clef Flash 本机预设](providers.md#clef-flash-本机预设)复用原权重和投影器后，文本及 PNG/JPEG/WebP 的五次请求全部通过；红 PNG 换成蓝 PNG 时选「红」的概率从 98.17% 降到 1.01%。Ollama 报告 36% CPU / 64% GPU，冷启动请求约 10 秒。复验时将上面的 d3 探针标签改为 `clef-flash-local:9b-q8_0`。
+
+Windows 上拉取 `strands-decider:2b` 和 `pplx-decider-flash:4b` 均被 Ollama 拒绝：该标签要求 MLX，而本机运行时没有 MLX。因此两款不列入已实测预设。
+
+同日在 WSL CPU 上运行 llama.cpp b12977 及官方 GGUF：d1-2B（Q4_K_M + F16 投影器）通过文本、PNG/JPEG/WebP 和 MP4；d1-Omni-2B（Q8_0 + Q8_0 投影器）另通过 WAV。WebP 和 MP4 需要 FFmpeg、FFprobe；两者都放到服务进程的 PATH 后复验通过。该版 llama.cpp 为两款 d1 返回评分中位等级，适配器核对分布后换算为 System1 的期望值；d1-Omni 的真实文本评分从服务返回的 `1` 正确换算为 `0.9677458`。
+
+OmAI 测试只跑 2B：原厂 BF16 权重与 HTTP 服务在 WSL CPU、PyTorch 2.10.0、Transformers 5.17.0 下，通过文本、PNG/JPEG/WebP 和 MP4，5 次合成请求的三种决策均正确。视频识别出了从绿色到蓝色的顺序，耗时约 62 秒，因此 OmAI 默认超时为 180 秒。CPU 验收环境不安装 GPU 专用的 flash-linear-attention 或 causal-conv1d，使用 PyTorch 参考实现。
+
+对同系列的较大本地模型，可根据已实测的小模型确认协议兼容。OmAI 27B 的 HTTP 处理器和输入契约与已测 2B 完全一致，服务启动脚本只调整了默认模型名和批大小，故标为「同协议兼容」。本次没有加载 27B 权重；回包检查覆盖了 27B 预设误连 2B 服务的情况。
+
+媒体探针用 `node scripts/probe/local-decision.mjs <预设> <本机服务根地址> <合成素材目录> text png jpeg webp mp4`；为 `d1-omni-2b-gguf` 另加 `wav`。图片分别用红色 `red.png`、蓝色 `blue.jpg`、绿色 `green.webp`，视频用绿屏接蓝屏的 `transition.mp4`，音频用朗读 “The animal I saw was a zebra.” 的 `zebra.wav`。
+
+本地 Clef-Omni 用 llama.cpp b12977 在 WSL CPU 上启动：
+
+```sh
+llama-server -m clef-omni-Pollard-IQ2_XXS.gguf --mmproj mmproj-clef-omni-BF16.gguf -ngl 0 -t 6 -c 2048 -b 2048 -ub 2048 -np 1 --no-warmup
+```
+
+选择 `clef-omni-gguf`，探针参数用 `text png jpeg webp wav mp4 png-blue wav-elephant mp4-reverse`。后三项保持问题和选项顺序不变，只替换附件：纯蓝的 `blue.png`、将 zebra 改读为 elephant 的 `elephant.wav`、蓝屏接绿屏的 `reverse.mp4`。九次请求的三种决策均正确；正放和倒放时，模型选择“绿→蓝”的概率从 98.6% 降到 2.6%。
+
+## Hindsight 本地探针
+
+在 Linux 或 WSL 的 Python 3.12 环境中，启动 [Hindsight 1127](https://huggingface.co/hindsight-ai/hs-decide-1-flash/tree/1127) 随权重提供的 Transformers 服务。下例使用 CPU，将本次服务的请求窗口设为 4096 tokens：
+
+```sh
+python3.12 -m venv .venv-hindsight
+. .venv-hindsight/bin/activate
+pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.10.0'
+pip install 'huggingface-hub>=1.0'
+hf download hindsight-ai/hs-decide-1-flash --revision 1127 --local-dir hs-decide-1-flash
+pip install './hs-decide-1-flash/serving[server]' 'transformers==5.17.0'
+OMP_NUM_THREADS=6 hindsight-decision serve ./hs-decide-1-flash --engine transformers --device cpu --host 127.0.0.1 --port 18897 --max-request-tokens 4096
+```
+
+再开一个终端，在本仓库测试中英文退款工单：
+
+```sh
+pnpm build
+node scripts/probe/local-decision.mjs hs-decide-1-flash http://127.0.0.1:18897 . text text-zh
+```
+
+2026-12-10 在 WSL CPU 实测，两个工单的退款判断、财务分流与扣款次数三题均答对，选择和评分均返回完整分布。该 Transformers 服务只接收文本或 JSON 状态。DSH 组件随包提供，默认关闭；运行服务后启用 **Hindsight Decision**，在 **操作 → 决策** 选择 `hs-decide-1-flash`。
+
+## LemonDecider 本地探针
+
+在 Linux 或 WSL 的 Python 3.12 环境启动 [inclusionAI 的 LemonDecider 4B v3.2 原厂 HTTP 服务](https://huggingface.co/inclusionAI/LemonDecider/tree/4193a122beb01e1ecaf796daf288d5f4b949bae9)：
+
+```sh
+python3.12 -m venv .venv-lemon
+. .venv-lemon/bin/activate
+pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.10.0' 'torchvision==0.25.0'
+pip install 'huggingface-hub==1.24.0'
+hf download inclusionAI/LemonDecider --revision 4193a122beb01e1ecaf796daf288d5f4b949bae9 --local-dir lemondecider-v3.2
+pip install -r lemondecider-v3.2/requirements.txt
+OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 python lemondecider-v3.2/model.py --serve --device cpu --host 127.0.0.1 --port 18174 --image-max-pixels 65536
+```
+
+在 DSH 启用 **自托管 System One**，选择 `LemonDecider-4B-v3.2`。预设默认连接 `http://127.0.0.1:18174`，并检查实际回报的模型 ID。每次可附一张图片。权重本身为 9.08 GB；为 PyTorch 留出额外内存，内存紧张时建议轮流运行大型 CPU 模型。
+
+2026-12-10 在 WSL CPU 用原厂 BF16 权重、PyTorch 2.10.0 和 Transformers 5.17.0 实测：中文 JSON 和红、蓝两张 PNG 的三原语均返回正确结果与完整分布，文本约 14 秒，单图约 19–21 秒。蓝色 JPEG、绿色 WebP 也通过 DSH 实测。图片测试进程在 9.5 GiB 内存上限下的实测峰值为 8.37 GiB。
+
+运行 `pnpm build`，再运行 `node scripts/probe/local-decision.mjs LemonDecider-4B-v3.2 http://127.0.0.1:18174 <素材目录> text-zh png png-blue jpeg webp`。提供纯色 `red.png`、`blue.png`、`blue.jpg` 和 `green.webp`。
 
 ## Nace 凭据与真实探针
 
@@ -57,7 +148,9 @@ Finance 文本推理可将 `NACE_MODEL` 设为 `drex-max-finance` 后运行同�
 
 ## Liquid AI 真实探针
 
-在仓库根目录的 `.env.local` 设置 `LIQUID_API_KEY`。运行 `pnpm build` 后，用 `pnpm probe liquid` 测试默认模型 `d1.2`；要测试 `d1.2-ultra`，先设置 `LIQUID_MODEL=d1.2-ultra`。探针会发送一次含三种原语的文本请求，可能使用账户额度。要检查多模态，用 [Liquid 模型](providers.md#liquid-ai)调用 `decide()`，同时传入 `state`、`images` 和 `audio`。
+在仓库根目录的 `.env.local` 设置 `LIQUID_API_KEY`。运行 `pnpm build` 后，用 `pnpm probe liquid` 测试默认模型 `d1.2`；要测试 Ultra，设置 `LIQUID_MODEL=d1.2-ultra` 或 `d1.3-ultra`。探针发送一条含三种原语的合成文本请求，可能使用账户额度。
+
+2026-12-10 通过 Liquid 官方端点实测 `d1.3-ultra`。三次合成请求分别覆盖纯文本、PNG + WAV、JPEG + WebP + MP3，共 10 题全部正确，服务均回报 `d1.3-ultra`。用不同颜色分别检验 JPEG、WebP 是否被正确读取。服务共报告 536 个输入 token、0 个输出 token。此次验收覆盖决策，定位目录保持原有两个型号。
 
 一次多模态验收中，两款模型各收到一份标记为高优先级的合成工单、一张纯红 PNG 和一段 2.8 秒的英文合成 WAV，内容是「我看见的是一只斑马」。同一请求中分别验证了文本评分、图片分类和音频的是非判断。
 

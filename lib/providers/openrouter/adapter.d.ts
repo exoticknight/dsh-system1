@@ -5,10 +5,13 @@ export interface OpenRouterOptions {
     resolveApiKey?: () => string | undefined | Promise<string | undefined>;
     fetch?: typeof fetch;
 }
+interface CandidateRoutes {
+    paidLiquid?: boolean;
+}
 /**
- * The opt-in, text-only Decider free route on OpenRouter's alpha Decisions API.
- * Use a dedicated API key from a workspace with no upstream provider credentials,
+ * Use an API key from a workspace without upstream provider credentials,
  * including shared BYOK. The response check cannot prevent an upstream charge.
  */
-export declare function createOpenRouterProvider(options?: OpenRouterOptions): import("../../contracts/provider.js").DecideImplementation & import("../decision-implementation.js").DecisionTransport;
+export declare function createOpenRouterProvider(options?: OpenRouterOptions, candidates?: CandidateRoutes): import("../../index.js").DecideImplementation & import("../decision-implementation.js").DecisionTransport;
+export {};
 //# sourceMappingURL=adapter.d.ts.map

@@ -34,6 +34,10 @@ const videoInput = z.strictObject({
   mediaType: z.enum(['video/mp4', 'video/webm'] satisfies VideoMediaType[]),
   data: base64Data,
 })
+const documentInput = z.strictObject({
+  mediaType: z.literal('application/pdf'),
+  data: base64Data,
+})
 const id = z
   .string()
   .min(1)
@@ -80,6 +84,7 @@ const requestSchema = z.strictObject({
   images: z.array(imageInputSchema).max(MAX_ATTACHMENT_COUNT_PER_TYPE).optional(),
   audio: z.array(audioInput).max(MAX_ATTACHMENT_COUNT_PER_TYPE).optional(),
   videos: z.array(videoInput).max(MAX_ATTACHMENT_COUNT_PER_TYPE).optional(),
+  documents: z.array(documentInput).max(MAX_ATTACHMENT_COUNT_PER_TYPE).optional(),
   longContext: z.boolean().optional(),
   model: modelSchema.optional(),
   timeoutMs: timeoutSchema.optional(),
@@ -98,6 +103,7 @@ const requestSchema = z.strictObject({
     ...(request.images ?? []),
     ...(request.audio ?? []),
     ...(request.videos ?? []),
+    ...(request.documents ?? []),
   ]
   if (attachments.some((item) => decodedBase64Length(item.data) > MAX_ATTACHMENT_BYTES))
     context.addIssue({
@@ -214,6 +220,11 @@ export const capabilitiesSchema = z.strictObject({
   }).optional(),
   videos: z.strictObject({
     formats: z.array(z.enum(['video/mp4', 'video/webm'])).min(1),
+    maxCount: z.number().int().positive(),
+    maxBytesPerItem: z.number().int().positive(),
+  }).optional(),
+  documents: z.strictObject({
+    formats: z.array(z.literal('application/pdf')).min(1),
     maxCount: z.number().int().positive(),
     maxBytesPerItem: z.number().int().positive(),
   }).optional(),

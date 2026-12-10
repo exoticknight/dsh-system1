@@ -1,7 +1,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import { TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import type { OperationCatalog } from './contracts/operation.js'
-import { CHINESE_DECISION_DESKTOP_MODULE } from './providers/chinese-decision/models.js'
+import { bundledProviderId, isLocalProvider } from './bundled-providers.js'
 import { projectCatalog, SETTINGS_SERVICE, settingsHost } from './settings-wire.js'
 import type { ProviderComponentBinding, SettingsCatalog } from './settings-wire.js'
 
@@ -64,22 +64,21 @@ function loadedProviderComponents(ctx: Context): ProviderComponentBinding[] {
   for (const entry of loader.entries()) {
     if (entry.disabled) continue
     const moduleName = entry.options.name
-    if (moduleName !== CHINESE_DECISION_DESKTOP_MODULE && !/^dsh-system1\/providers\/(?:typesafe|laya|meragpt|liquid|nace|cloudflare)$/u.test(moduleName)) continue
+    const kind = bundledProviderId(entry.options.id, moduleName)
+    if (!kind) continue
     const config = entry.fiber?.config
     if (!config || typeof config !== 'object') continue
     const { id, apiKeyEnv } = config as Record<string, unknown>
     if (typeof id !== 'string' || id.length === 0) continue
     const keyRef = typeof apiKeyEnv === 'string' && /^[A-Za-z_][A-Za-z0-9_]*$/u.test(apiKeyEnv)
       ? apiKeyEnv : undefined
-    if (!keyRef && moduleName !== CHINESE_DECISION_DESKTOP_MODULE) continue
+    if (!keyRef && !isLocalProvider(kind)) continue
     // The Loader can visit an entry through both the mounted include and its
     // tree. Its qualified ID is unique; DSH's row config uses the local row ID.
     bindings.set(entry.id, { rowId: entry.options.id, moduleName, providerId: id, ...(keyRef ? { keyRef } : {}) })
   }
   const candidates = [...bindings.values()]
-  return candidates.filter(({ rowId, moduleName, providerId }) =>
-    rowId === (moduleName === CHINESE_DECISION_DESKTOP_MODULE
-      ? 'system1-chinese-decision' : `system1-${moduleName.split('/').at(-1)}`) &&
+  return candidates.filter(({ rowId, providerId }) =>
     candidates.filter((candidate) => candidate.rowId === rowId ||
       candidate.providerId === providerId).length === 1)
 }

@@ -50,7 +50,7 @@ try {
   run(['install', '--ignore-scripts'], work)
   const consumer = `import { Context, Service as CordisService } from '@deepseek-ai/cordis'
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import Service, { decideOperation, System1OperationDisabledError } from 'dsh-system1'
 import { defineOperation, toUtf16Range, type DecideImplementation, type LocateResult, type Questions, type TextLocateSource } from 'dsh-system1/contracts'
 import type {} from 'dsh-system1/client'
@@ -69,10 +69,47 @@ import { NACE_MODELS } from 'dsh-system1/providers/nace'
 import * as cloudflare from 'dsh-system1/providers/cloudflare'
 import { CLOUDFLARE_MODELS } from 'dsh-system1/providers/cloudflare'
 import * as openrouter from 'dsh-system1/providers/openrouter'
+import { createLocalSystemOneProvider, LOCAL_SYSTEMONE_MODELS } from 'dsh-system1/providers/local-systemone'
 import * as tool from 'dsh-system1/tool'
 import example, { countWords } from './operation.js'
 const ctx=new Context()
 const service=await ctx.plugin(Service,{defaultModel:{provider:'test',model:'fixture'}})
+for (const {id} of LOCAL_SYSTEMONE_MODELS)
+  assert.equal(createLocalSystemOneProvider({model:id}).models.kind,'fixed')
+const publicBundle=readFileSync(new URL('../cordis.patch.yml',import.meta.resolve('dsh-system1')),'utf8')
+for (const id of ['volcengine','microsoft','openai','baseten','heygen']) {
+  assert.ok(!publicBundle.includes('id: system1-'+id), 'Pending provider is bundled: '+id)
+  assert.throws(
+    ()=>import.meta.resolve('dsh-system1/providers/'+id),
+    {code:'ERR_PACKAGE_PATH_NOT_EXPORTED'},
+  )
+}
+const newProviders: Record<string, string> = {
+  gemini: 'gemini-decision-1',
+  openrouter: 'antdigital/lingdt-decision-fast-1.0:free',
+  ollama: 'tev1:0.8b', 'llama-cpp': 'd1-2b-gguf', omai: 'vlx-decide-1.0-2b',
+  hindsight: 'hs-decide-1-flash', 'local-systemone': 'compatible',
+}
+for (const [providerId, model] of Object.entries(newProviders)) {
+  const prefix='dsh-system1/providers/'+providerId
+  assert.ok(existsSync(new URL(import.meta.resolve(prefix+'/icon'))), 'Missing icon for '+providerId)
+  const entry=await import(prefix)
+  const plugin=await ctx.plugin(entry,{id:providerId,model})
+  const manifest=ctx.system1.getCatalog().operations.find(({id})=>id==='decide')
+    ?.providers.find(({id})=>id===providerId)?.models
+  assert.ok(manifest, 'Missing provider '+providerId)
+  if (manifest.kind==='fixed')
+    assert.ok(manifest.models.some(({id})=>id===model), 'Missing model '+model)
+  if (providerId==='gemini' && manifest.kind==='fixed')
+    assert.deepEqual(manifest.models.find(({id})=>id===model)?.inputs,['text','image','audio','video','document'])
+  if (providerId==='hindsight' && manifest.kind==='fixed')
+    assert.deepEqual(manifest.models.find(({id})=>id===model)?.inputs,['text'])
+  for(const locale of ['en','zh']) {
+    const meta=JSON.parse(readFileSync(new URL(import.meta.resolve(prefix+'/locale/'+locale+'.json')),'utf8'))
+    assert.ok(meta.meta.title && meta.meta.description, 'Missing locale for '+providerId)
+  }
+  await plugin.dispose()
+}
 const provider:DecideImplementation={
   version:decideOperation.version,
   models:{kind:'fixed',models:[{id:'fixture',inputs:['text'],capabilities:{primitives:['choice'],maxQuestions:null,maxChoiceOptions:null,maxScoreLevels:null}}]},
@@ -184,7 +221,7 @@ const optIn=new Context()
 const optInService=await optIn.plugin(Service,{})
 const openrouterModel='perplexity/pplx-decider-v1.3:free'
 assert.equal(typeof openrouter.createOpenRouterProvider,'function')
-assert.equal(openrouter.OPENROUTER_MODELS[0]?.id,openrouterModel)
+assert.deepEqual(openrouter.OPENROUTER_MODELS,[{id:openrouterModel},{id:'antdigital/lingdt-decision-fast-1.0:free'}])
 process.env.OPENROUTER_API_KEY='offline-fixture-key'
 const openrouterFork=await optIn.plugin(openrouter,{})
 const openrouterAnswer=await optIn.system1.decide({

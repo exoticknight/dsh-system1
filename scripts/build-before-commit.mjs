@@ -2,6 +2,8 @@ import { spawnSync } from 'node:child_process'
 
 const buildInputs = [
   'src',
+  'assets/provider-icons',
+  'scripts/build-client.mjs',
   'package.json',
   'pnpm-lock.yaml',
   'pnpm-workspace.yaml',

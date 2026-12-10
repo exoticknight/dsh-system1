@@ -1,3 +1,4 @@
+import { decisionInputKinds } from './decision-inputs.js'
 import type { DecisionError } from './error.js'
 import { defineOperation } from './operation.js'
 import type { DecideInput, DecideOutput, ModelCapabilities } from './provider.js'
@@ -11,12 +12,7 @@ export const decideOperation = defineOperation<DecideInput, DecideOutput, ModelC
   title: 'Decision',
   description: 'Ask structured questions about shared content.',
   translations: { 'zh-CN': { title: '决策', description: '对同一份材料提出结构化问题。' } },
-  inputKinds: [
-    { id: 'text', title: 'Text or JSON', translations: { 'zh-CN': '文本或 JSON' } },
-    { id: 'image', title: 'Image', translations: { 'zh-CN': '图片' } },
-    { id: 'audio', title: 'Audio', translations: { 'zh-CN': '音频' } },
-    { id: 'video', title: 'Video', translations: { 'zh-CN': '视频' } },
-  ],
+  inputKinds: decisionInputKinds,
   parseInput: parseRequest,
   parseOutput: (output) => decideOutputSchema.parse(output),
   checkCapabilities: (input, capabilities) => checkCapabilities(capabilities, input),
@@ -80,6 +76,8 @@ function checkCapabilities(
     'video',
   )
   if (videoError) return videoError
+  const documentError = checkMediaCapabilities(request.documents, c.documents, 'document')
+  if (documentError) return documentError
   if (request.audio?.length || request.videos?.length) {
     const maxTotalBytes = c.audioVideo?.maxTotalBytes
     const totalBytes = [
@@ -131,10 +129,10 @@ function checkMediaCapabilities<TMediaType extends string>(
     readonly maxCount: number
     readonly maxBytesPerItem: number
   } | undefined,
-  modality: 'audio' | 'video',
+  modality: 'audio' | 'video' | 'document',
 ): DecisionError | undefined {
   if (!inputs?.length) return undefined
-  const label = modality === 'audio' ? 'Audio' : 'Video'
+  const label = modality === 'audio' ? 'Audio' : modality === 'video' ? 'Video' : 'Document'
   if (!capabilities)
     return {
       code: 'unsupported',

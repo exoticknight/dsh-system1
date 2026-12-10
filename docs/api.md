@@ -4,7 +4,7 @@
 
 ## 请求与结果
 
-`decide({ state, questions, images?, audio?, videos?, longContext?, model?, signal?, timeoutMs? })` 接受具名问题集合。`model` 为 `{ provider, model }`；省略时按顺序尝试服务的 `defaultModel` 和 `fallbackModels`。没有可用模型时会抛出 `System1InputError`。`timeoutMs` 为正整数毫秒，优先级为：调用显式值、所选 provider 的 `timeoutMs` 配置、provider 自身默认值。TypeSafe、Laya 和 Cloudflare 默认 800 ms，meraGPT 和 Liquid AI 默认 10,000 ms，Nace 默认 60,000 ms。每次模型尝试都会获得完整预算，覆盖能力查询和后端调用。
+`decide({ state, questions, images?, audio?, videos?, documents?, longContext?, model?, signal?, timeoutMs? })` 接受具名问题集合。`model` 为 `{ provider, model }`；省略时按顺序尝试服务的 `defaultModel` 和 `fallbackModels`。没有可用模型时会抛出 `System1InputError`。`timeoutMs` 为正整数毫秒，优先级为：调用显式值、所选 provider 的 `timeoutMs` 配置、provider 自身默认值。TypeSafe、Laya 和 Cloudflare 默认 800 ms，meraGPT 和 Liquid AI 默认 10,000 ms，Nace 默认 60,000 ms。每次模型尝试都会获得完整预算，覆盖能力查询和后端调用。
 
 如果旧配置还有服务级 `timeoutMs`，请将需要的值移到对应 provider 设置页。维护第三方 provider 时请阅读[升级 provider 插件](#升级-provider-插件)。要获取文本片段或一张图中的多个框，请用[定位](locate.md)。
 
@@ -46,11 +46,12 @@ if (result.answers.topic.status === 'ok') {
 
 `noul` 返回 `probabilityTrue`；`choice` 返回候选键与完整 `probabilities`；`score` 返回从 0 开始的期望等级，以及按 `criteria` 顺序排列的分布。`box` 问题返回 `{ type: 'box', box: { top, bottom, left, right }, confidence? }`，边缘是 0 到 1 之间的图片比例。概率和坐标都是模型输出，消费插件自行确定动作阈值。
 
-`images`、`audio` 和 `videos` 对整份请求共享。每项为 `{ mediaType, data }`，其中 `data` 是带标准补位、不含 data URL 前缀的 Base64。通用层限制每类最多 16 项、单项最多 16 MiB、所有附件解码后合计最多 64 MiB。Provider 可以设置更严格的限制：
+`images`、`audio`、`videos` 和 `documents` 对整份请求共享。每项为 `{ mediaType, data }`，其中 `data` 是带标准补位、不含 data URL 前缀的 Base64。通用层限制每类最多 16 项、单项最多 16 MiB、所有附件解码后合计最多 64 MiB。Provider 可以设置更严格的限制：
 
 - **图片**：PNG、JPEG 或 WebP。Nace 的两款 Max、meraGPT 和 Liquid 各最多 8 张；TypeSafe 和 Cloudflare 各最多 4 张，TypeSafe 只接受 PNG、JPEG。`box` 需要至少一张图片，并且所选模型必须支持该题型。
-- **音频**：WAV（`audio/wav`）或 MP3（`audio/mpeg`），可选 [Liquid AI](providers.md#liquid-ai) 或 [Cloudflare `clef-omni`](providers.md#cloudflare-clef)。
-- **视频**：MP4（`video/mp4`）或 WebM（`video/webm`），内置模型中由 `clef-omni` 处理。Cloudflare 的音频和视频共享解码后 16 MiB 预算，图片预算独立。
+- **音频**：WAV（`audio/wav`）或 MP3（`audio/mpeg`），在模型旁查看「音频」标签及其具体格式限制。
+- **视频**：MP4（`video/mp4`）或 WebM（`video/webm`），查看模型的「视频」标签；有些模型只接收 MP4。Cloudflare 的音频和视频共享解码后 16 MiB 预算，图片预算独立。
+- **PDF**：`documents: [{ mediaType: "application/pdf", data }]`，例如使用 [Gemini Decision 1](providers.md#google-gemini)。
 
 Provider 会按模型预检附件格式、数量和字节数。兜底链会跳过不支持所需附件的模型。对 TypeSafe Jev 设置 `longContext: true` 可申请 262k-token 扩展上下文。
 
@@ -72,7 +73,7 @@ const result = await ctx.system1.decide({
 
 TypeSafe 的 confidence 原样保留，可通过 `meta.executed` 确认 provider 和实际模型。TypeSafe 根据分布计算 0–1 的确定性统计量作为 confidence，但协议没有固定其公式，详见 [TypeSafe Confidence](https://docs.typesafe.ai/confidence)。其他 provider 必须先说明 confidence 的语义，消费插件才能判断是否能复用其他 provider 的阈值。
 
-`state` 支持 JSON。当前 TypeSafe state 支持字符串、对象和数组；其他 JSON 标量返回 `unsupported`。问题 instructions 和 criteria 描述支持字符串、对象或数组；choice 描述也可以为 `null`。媒体通过顶层 `images`、`audio`、`videos` 字段传入。问题和选项标识不得为空，也不能为 `__proto__`、`prototype` 或 `constructor`。
+`state` 支持 JSON。当前 TypeSafe state 支持字符串、对象和数组；其他 JSON 标量返回 `unsupported`。问题 instructions 和 criteria 描述支持字符串、对象或数组；choice 描述也可以为 `null`。媒体通过顶层 `images`、`audio`、`videos`、`documents` 字段传入。问题和选项标识不得为空，也不能为 `__proto__`、`prototype` 或 `constructor`。
 
 无效调用结构抛出 `System1InputError`。结构合法的请求发生运行故障时，通过逐题 `status: 'error'` 返回。错误代码包括 `unavailable`、`unsupported`、`limit_exceeded`、`timeout`、`cancelled`、`provider_error` 和 `invalid_response`。某题缺失或答案无效不会影响其他合法答案；额外题号会记入 `meta.warnings`。
 
@@ -95,7 +96,8 @@ TypeSafe 的 confidence 原样保留，可通过 `meta.executed` 确认 provider
 - `state`：要判断的文本或 JSON 值。
 - `questions`：问题数组。每项包含 `id`（结果键，不可重复）、`type`（`noul`、`choice`、`score` 或 `box`）、字符串 `instructions`，以及与 `decide()` 相同的可选 `criteria`。`choice` 需要候选键到描述的对象，`score` 需要从低到高的等级数组，`box` 需要图片附件。
 - `images`：可选图片附件列表，格式与 `decide()` 的 `images` 相同。
-- `audio`、`videos`：可选音频和视频附件列表，格式与 `decide()` 相同；Liquid AI 和 Cloudflare `clef-omni` 接受音频；视频请选择 `clef-omni`。
+- `audio`、`videos`：可选音频和视频附件列表，格式与 `decide()` 相同。按模型的「音频」「视频」标签选择。
+- `documents`：可选 PDF 附件列表，格式与 `decide()` 相同。
 - `longContext`：可选布尔值；为 `true` 时请求 TypeSafe Jev 使用扩展上下文。
 - `model`：可选的 `{ provider, model }`，省略时使用服务默认模型。
 
@@ -165,9 +167,9 @@ provider 插件接受 `id`、`apiKeyEnv` 和可选的 `baseURL`；前两者默�
 
 ## Liquid AI 能力与限制
 
-`dsh-system1/providers/liquid` 导出 Cordis 插件、`createLiquidProvider`、`LiquidOptions`、`createLiquidLocateProvider` 和 `LIQUID_MODELS`（`d1.2`、`d1.2-ultra`）。两款模型在本插件中支持 `noul`、`choice`、`score`，每次最多 128 道题。state、共享媒体与任一单题合计最多 65,536 tokens。候选数量和评分等级由后端校验。
+`dsh-system1/providers/liquid` 导出 Cordis 插件、`createLiquidProvider`、`LiquidOptions`、`createLiquidLocateProvider` 和 `LIQUID_MODELS`（`d1.2`、`d1.2-ultra`、`d1.3-ultra`）。三款决策模型在本插件中支持 `noul`、`choice`、`score`，每次最多 128 道题。state、共享媒体与任一单题合计最多 65,536 tokens。候选数量和评分等级由后端校验。
 
-用公共 `images` 和 `audio` 字段附加媒体。适配器在请求体达到 4.5 MB（含编码后的附件）时返回 `limit_exceeded`。连接参数与媒体限制见 [Liquid AI 模型服务配置](providers.md#liquid-ai)；两款模型的结果见[真实文本、图片和音频验证](testing.md#liquid-ai-真实探针)。
+用公共 `images` 和 `audio` 字段附加媒体。适配器在请求体达到 4.5 MB（含编码后的附件）时返回 `limit_exceeded`。连接参数与媒体限制见 [Liquid AI 模型服务配置](providers.md#liquid-ai)；实测结果见[真实文本、图片和音频验证](testing.md#liquid-ai-真实探针)。
 
 例如，分别对同一工单的照片和录音做判断：
 

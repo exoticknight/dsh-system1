@@ -2,10 +2,14 @@ import type { Context, Volatile } from '@deepseek-ai/cordis'
 import Schema from '@deepseek-ai/schemastery'
 import { credentialRef, isCredentialRefName } from '@deepseek-ai/dsh-credentials'
 import { decideOperation } from '../../index.js'
-import { createOpenRouterProvider } from './adapter.js'
+import { createOpenRouterProvider as createAdapter, type OpenRouterOptions } from './adapter.js'
 
-export { createOpenRouterProvider, type OpenRouterOptions } from './adapter.js'
+export type { OpenRouterOptions } from './adapter.js'
 export { OPENROUTER_MODELS } from './models.js'
+
+export function createOpenRouterProvider(options?: OpenRouterOptions) {
+  return createAdapter(options)
+}
 
 export interface Config {
   id: string

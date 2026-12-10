@@ -204,7 +204,7 @@ test('agent tool is registered by default and unregistered on dispose', async (t
   assert.match(definition.description, /confidence.*backend/i)
   assert.match(definition.description, /not.*calibrated/i)
   assert.match(definition.description, /every provider fails.*model is omitted/i)
-  assert.match(definition.description, /audio, and video attachments/i)
+  assert.match(definition.description, /audio, video, and PDF documents/i)
   const inputProperties = definition.parameters.properties as Record<
     string,
     {
@@ -224,6 +224,9 @@ test('agent tool is registered by default and unregistered on dispose', async (t
   assert.equal(inputProperties.videos?.type, 'array')
   assert.equal(inputProperties.videos?.maxItems, MAX_ATTACHMENT_COUNT_PER_TYPE)
   assert.match(inputProperties.videos?.description ?? '', new RegExp(expectedLimits))
+  assert.equal(inputProperties.documents?.maxItems, MAX_ATTACHMENT_COUNT_PER_TYPE)
+  assert.deepEqual(inputProperties.documents?.items?.properties?.mediaType,
+    { type: 'string', enum: ['application/pdf'] })
   assert.deepEqual(
     (inputProperties.audio?.items?.properties?.mediaType as { enum: string[] }).enum,
     ['audio/wav', 'audio/mpeg'],

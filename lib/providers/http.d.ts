@@ -5,6 +5,8 @@ export interface JsonProviderConnection {
     readonly resolveApiKey: () => string | undefined | Promise<string | undefined>;
     readonly resolveBaseURL?: () => string | undefined;
     readonly apiKeyRequired?: boolean;
+    /** Use the provider's native key header instead of the default Bearer header. */
+    readonly authHeaders?: (key: string) => Readonly<Record<string, string>>;
     readonly fetch?: typeof fetch;
 }
 type SerializedRequest = {

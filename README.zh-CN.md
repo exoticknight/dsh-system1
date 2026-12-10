@@ -2,7 +2,7 @@
 
 # dsh-system1
 
-**为 DSH Agent 和插件提供结构化决策与证据定位。** 插件可调用 `ctx.system1.decide()`，Agent 可用 `system1_decide` 做分类、筛选或评分。[定位](docs/locate.md)能高亮原文或框出单张图片里的匹配对象，可通过 `ctx.system1.locate()` 调用，也可单独启用 `system1_locate` 工具。系统接入 TypeSafe Jev、Cloudflare Clef、Nace Drex、meraGPT Decider 1.1、Liquid AI d1.2、本地 Laya 和 Chinese Decision，以及兼容的自定义 provider。
+**为 DSH Agent 和插件提供结构化决策与证据定位。** 插件可调用 `ctx.system1.decide()`，Agent 可用 `system1_decide` 做分类、筛选或评分。[定位](docs/locate.md)能高亮原文或框出单张图片里的匹配对象，可通过 `ctx.system1.locate()` 调用，也可单独启用 `system1_locate` 工具。
 
 [![CI](https://github.com/exoticknight/dsh-system1/actions/workflows/check.yml/badge.svg)](https://github.com/exoticknight/dsh-system1/actions/workflows/check.yml) [![npm 版本](https://img.shields.io/npm/v/dsh-system1)](https://www.npmjs.com/package/dsh-system1) [![License](https://img.shields.io/github/license/exoticknight/dsh-system1)](LICENSE) [![Maintained with RED](https://img.shields.io/badge/maintained_with-RED-C1121F)](https://github.com/exoticknight/red)
 
@@ -15,20 +15,27 @@
 
 ## 提供商与模型
 
-可直接选择内置 provider，也可以按公开契约接入其他后端。可选模型和输入能力会因 provider 与模型而异。
+先选提供商组件，决定请求发给哪个服务；再选模型，决定由该服务上的哪个模型回答。例如，Cloudflare 是 Clef-Omni 的开发方。使用 Workers AI 时选 Cloudflare 组件；在本机用 llama.cpp 运行同系列权重时选 llama.cpp 组件。
 
-| 提供商 | 可选模型 | 部署方式与主要能力 |
+| DSH 提供商组件 | 可选模型 | 部署方式与主要能力 |
 | --- | --- | --- |
 | TypeSafe（`typesafe`） | `jev-latest`、`jev-preview`、`jev-1.14.0`、`jev-1.13.0` | 托管 Jev；支持 PNG/JPEG；`box` 需要 `jev-1.14.0` 或 `jev-preview`；可选 262k 上下文。 |
 | Cloudflare（`cloudflare`） | `clef`、`clef-flash`、`clef-omni` | Workers AI 或兼容的本地 Clef 服务；支持 PNG/JPEG/WebP；`clef-omni` 还支持音频和视频。 |
 | Nace.AI（`nace`） | `drex-max-v1.2`、`drex-max-finance` | 托管 Drex；支持图片，整份请求最多 262,144 tokens。 |
 | meraGPT（`meragpt`） | `decider-1`、`decider-1.1` | 托管 Decider 1.1；支持 PNG/JPEG/WebP，state 加任一单题最多 32,768 tokens。 |
-| Liquid AI（`liquid`） | `d1.2`、`d1.2-ultra` | 托管决策模型；支持文本、图片与 WAV/MP3 音频。 |
+| Liquid AI（`liquid`） | `d1.2`、`d1.2-ultra`、`d1.3-ultra` | 官方直连决策；支持文本、图片与 WAV/MP3 音频。 |
 | Laya（`laya`） | `auto`、`english`、`multilingual`、`typed-decisions` | 自建 [Laya 服务](https://github.com/NandhaKishorM/laya)；仅支持文本；API Key 可选。 |
 | [Chinese Decision](docs/providers.md#chinese-decision)（`chinese-decision`） | `chinese-decision` | 桌面按需启用；使用服务端部署的模型做文本判断，无需 API Key。 |
+| [Gemini](docs/providers.md#google-gemini)（`gemini`） | `gemini-decision-1` | 按需启用的托管 API；已实测文本、图片、音频、视频和 PDF。 |
+| [OpenRouter](docs/providers.md#按调用使用-openrouter)（`openrouter`） | Perplexity Decider v1.3、蚂蚁 LingDT Decision Fast 1.0 | 按需启用的托管 API；固定的免费文本决策线路。 |
+| Ollama（`ollama`） | `tev1:0.8b`、`laya:322m-multilingual-bf16`、`nimble:9b-q4_K_M`、`d3:2b-q8_0`、[`clef-flash-local:9b-q8_0`](docs/providers.md#clef-flash-本机预设) | 五款均支持文本；d3 和 Clef Flash 另支持 PNG/JPEG/WebP。Clef Flash 使用已实测的低内存配置。 |
+| llama.cpp（`llama-cpp`） | `d1-2b-gguf`、`d1-omni-2b-gguf`、`clef-omni-gguf` | 本地运行时；三款支持图片和 MP4，两款 Omni 另支持 WAV。 |
+| OmAI（`omai`） | `vlx-decide-1.0-2b`、`vlx-decide-1.0-27b` | 自托管；文本、图片、MP4。2B 已实测，27B 按同协议兼容。 |
+| Hindsight（`hindsight`） | `hs-decide-1-flash` | 自托管；Transformers CPU 服务已实测文本与 JSON 输入。 |
+| 自托管 System One（`local-systemone`） | `LemonDecider-4B-v3.2`（inclusionAI）；自定义连接填写服务端模型 ID | LemonDecider 支持文本/JSON 和单张图片；`compatible` 是通用文本连接预设。 |
 | 自定义 | — | 实现公开的 provider 契约即可接入。 |
 
-凭据、端点和完整能力限制见[模型服务配置](docs/providers.md)。Liquid 两款模型均已通过[文本、图片和音频实测](docs/testing.md#liquid-ai-真实探针)。
+凭据、端点和完整能力限制见[模型服务配置](docs/providers.md)。Liquid 的决策模型均已通过[文本、图片和音频实测](docs/testing.md#liquid-ai-真实探针)。
 
 [System One 模型](https://systemonemodels.org/guides/what-is-a-system-one-model/)是一类决策模型，返回带类型的答案和概率，而不是生成文本。名字借用了 Kahneman 的“快思考”：它们负责门控、路由、评分这类范围明确的判断，写作和推理交给主模型。
 

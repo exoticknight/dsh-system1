@@ -2,6 +2,8 @@ import type { JsonValue, Primitive, Questions } from './question.js'
 import type {
   AudioInput,
   AudioMediaType,
+  DocumentInput,
+  DocumentMediaType,
   ImageInput,
   ImageMediaType,
   Usage,
@@ -32,6 +34,7 @@ export interface ModelCapabilities {
     | undefined
   readonly audio?: MediaCapabilities<AudioMediaType> | undefined
   readonly videos?: MediaCapabilities<VideoMediaType> | undefined
+  readonly documents?: MediaCapabilities<DocumentMediaType> | undefined
   /** Aggregate decoded byte limit shared by the audio and video attachments. */
   readonly audioVideo?: { readonly maxTotalBytes?: number | undefined } | undefined
   readonly longContext?: { readonly maxTokens: number } | undefined
@@ -56,6 +59,7 @@ export interface ProviderRequest {
   readonly images?: readonly ImageInput[] | undefined
   readonly audio?: readonly AudioInput[] | undefined
   readonly videos?: readonly VideoInput[] | undefined
+  readonly documents?: readonly DocumentInput[] | undefined
   readonly longContext?: boolean | undefined
   readonly requestId: string
 }

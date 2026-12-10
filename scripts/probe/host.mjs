@@ -60,6 +60,8 @@ const compose = () => composeEntries([patches], (message) => {
 })
 const chineseDecision = patches[0].insert.find(({ id }) => id === 'system1-chinese-decision')
 assert.equal(chineseDecision?.disabled, true, 'Chinese Decision must be opt-in.')
+const hindsight = patches[0].insert.find(({ id }) => id === 'system1-hindsight')
+assert.equal(hindsight?.disabled, true, 'Hindsight must be opt-in.')
 const agentTool = patches[0].insert.find(({ id }) => id === 'system1-tool')
 assert.ok(agentTool, 'System1 tool entry is missing from the bundle patch.')
 // Plugin page titles and descriptions, read the way DSH reads them.
@@ -128,10 +130,14 @@ try {
   await ctx.loader.root.update(compose())
   await ctx.loader.await()
   assert.ok(ctx.system1)
-  const chineseModels = () => ctx.system1.getCatalog().operations
+  const decisionModels = (provider) => ctx.system1.getCatalog().operations
     .find(({ id }) => id === 'decide').providers
-    .find(({ id }) => id === 'chinese-decision')?.models.models.map(({ id }) => id)
+    .find(({ id }) => id === provider)?.models.models.map(({ id }) => id)
+  const chineseModels = () => decisionModels('chinese-decision')
   assert.equal(chineseModels(), undefined)
+  assert.equal(decisionModels('gemini'), undefined, 'Gemini must start disabled')
+  assert.equal(decisionModels('openrouter'), undefined, 'OpenRouter must start disabled')
+  assert.equal(decisionModels('hindsight'), undefined, 'Hindsight must start disabled')
   fixture.listen(0, '127.0.0.1')
   await once(fixture, 'listening')
   const fixtureURL = `http://127.0.0.1:${fixture.address().port}`
@@ -157,25 +163,60 @@ try {
   const { SettingsForms } = await import(
     pathToFileURL(hostBaseRequire.resolve('@deepseek-ai/dsh-settings')).href
   )
-  const chineseEntry = () => [...ctx.loader.entries()]
-    .find((entry) => entry.options.id === chineseDecision.id)
+  const ollama = patches[0].insert.find(({ id }) => id === 'system1-ollama')
+  const omai = patches[0].insert.find(({ id }) => id === 'system1-omai')
+  const editable = new Map([chineseDecision, ollama, omai, hindsight].map((row) => [
+    row.id, { row, inherited: { ...row.config }, override: {} },
+  ]))
+  ollama.disabled = false
+  omai.disabled = false
+  hindsight.disabled = false
+  await ctx.loader.root.update(compose())
+  await ctx.loader.await()
+  const entries = () => [...ctx.loader.entries()].filter((entry) => editable.has(entry.options.id))
   ctx.reflect.provide('profileContext', { home: fileURLToPath(new URL('../../.scratch/fixture-profile/', import.meta.url)) })
-  const inherited = { ...chineseDecision.config }
-  let override = {}
   ctx.reflect.provide('configEditor', {
-    entries: () => [chineseEntry()],
-    configuration: () => [{ entry: chineseEntry(), inherited, override }],
-    async edit(_entry, mutate) {
-      const next = mutate(chineseDecision.config, inherited)
-      override = Object.fromEntries(Object.entries(next).filter(([key, value]) => value !== inherited[key]))
-      chineseDecision.config = { ...inherited, ...override }
+    entries,
+    configuration: () => entries().map((entry) => {
+      const { inherited, override } = editable.get(entry.options.id)
+      return { entry, inherited, override }
+    }),
+    async edit(entry, mutate) {
+      const state = editable.get(entry.options.id)
+      const next = mutate(state.row.config, state.inherited)
+      state.override = Object.fromEntries(Object.entries(next).filter(([key, value]) => value !== state.inherited[key]))
+      state.row.config = { ...state.inherited, ...state.override }
       await ctx.loader.root.update(compose())
       await ctx.loader.await()
     },
   })
   await ctx.plugin(SettingsForms)
-  const form = () => ctx.settings.describe().find(({ ns }) => ns === chineseDecision.id)
+  const form = (id = chineseDecision.id) => ctx.settings.describe().find(({ ns }) => ns === id)
   const setField = (key, value) => ({ op: 'set', path: [key], value })
+  const changeCatalog = async (id, field, value) => {
+    let changed = false
+    const unsubscribe = ctx.system1.subscribeCatalog(() => { changed = true })
+    try {
+      await ctx.settings.mutate(id, [setField(field, value)], form(id).revision)
+      assert.ok(changed, `${id}.${field} did not notify live catalog subscribers`)
+    } finally {
+      unsubscribe()
+    }
+  }
+  assert.deepEqual(decisionModels('ollama'), ['tev1:0.8b'])
+  assert.equal(form(ollama.id).value.timeoutMs, 180_000)
+  for (const model of ['laya:322m-multilingual-bf16', 'd3:2b-q8_0',
+    'nimble:9b-q4_K_M', 'clef-flash-local:9b-q8_0']) {
+    await changeCatalog(ollama.id, 'model', model)
+    assert.equal(form(ollama.id).value.model, model)
+    assert.deepEqual(decisionModels('ollama'), [model])
+  }
+  assert.deepEqual(decisionModels('omai'), ['vlx-decide-1.0-2b'])
+  await changeCatalog(omai.id, 'model', 'vlx-decide-1.0-27b')
+  assert.equal(form(omai.id).value.model, 'vlx-decide-1.0-27b')
+  assert.deepEqual(decisionModels('omai'), ['vlx-decide-1.0-27b'])
+  assert.deepEqual(decisionModels('hindsight'), ['hs-decide-1-flash'])
+  assert.equal(form(hindsight.id).value.baseURL, 'http://127.0.0.1:18897')
   const decideChinese = (model) => ctx.system1.decide({
     state: 'The customer requests a refund.',
     questions: { q: { type: 'noul', instructions: 'Did the customer ask for a refund?' } },
@@ -323,7 +364,7 @@ try {
     }, null, 2))
   }
   console.log(
-    `Installed dsh ${manifest.version} loader mounted the service, all providers and the agent tool; Chinese Decision settings mutations and tool fallback output passed.`,
+    `Installed dsh ${manifest.version} loader mounted the service, all bundled providers and the agent tool; Chinese Decision, Ollama, OmAI and Hindsight settings and tool fallback output passed.`,
   )
   await ctx.loader.root.stop()
   assert.equal(ctx.get('system1'), undefined)

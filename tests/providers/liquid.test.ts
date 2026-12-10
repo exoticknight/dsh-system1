@@ -5,6 +5,7 @@ import type { ProviderRequest } from '../../src/contracts/index.js'
 import { System1ProviderError } from '../../src/contracts/error.js'
 import { System1Engine } from '../../src/core/engine.js'
 import { createLiquidProvider } from '../../src/providers/liquid/adapter.js'
+import { createLiquidLocateProvider } from '../../src/providers/liquid/locate.js'
 
 const request = {
   model: 'd1.2-ultra',
@@ -54,4 +55,14 @@ test('Liquid rejects an oversized encoded body before fetching', async () => {
     (error: unknown) => error instanceof System1ProviderError && error.detail.code === 'limit_exceeded',
   )
   assert.equal(calls, 0)
+})
+
+test('Liquid d1.3-ultra is available for Decision with verified media, not for Locate', () => {
+  const decision = createLiquidProvider()
+  const locate = createLiquidLocateProvider()
+  assert.equal(decision.models.kind, 'fixed')
+  assert.equal(locate.models.kind, 'fixed')
+  assert.deepEqual(decision.models.models.find(({ id }) => id === 'd1.3-ultra')?.inputs,
+    ['text', 'image', 'audio'])
+  assert.deepEqual(locate.models.models.map(({ id }) => id), ['d1.2', 'd1.2-ultra'])
 })

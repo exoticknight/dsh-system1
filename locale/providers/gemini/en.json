@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Gemini",
+    "description": "Uses Google’s native Decisions API for text, PDF, image, audio, and video."
+  }
+}

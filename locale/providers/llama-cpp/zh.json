@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "llama.cpp",
+    "description": "连接自托管 llama.cpp，使用支持决策的 GGUF 模型。"
+  }
+}

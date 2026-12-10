@@ -47,5 +47,53 @@
         apiKeyEnv: CLOUDFLARE_API_TOKEN
         accountId: ''
         baseURL: https://api.cloudflare.com/client/v4
+    - id: system1-gemini
+      name: dsh-system1/providers/gemini
+      disabled: true
+      config:
+        id: gemini
+        apiKeyEnv: GEMINI_API_KEY
+    - id: system1-openrouter
+      name: dsh-system1/providers/openrouter
+      disabled: true
+      config:
+        id: openrouter
+        apiKeyEnv: OPENROUTER_API_KEY
+    - id: system1-ollama
+      name: dsh-system1/providers/ollama
+      disabled: true
+      config:
+        id: ollama
+        model: tev1:0.8b
+        baseURL: http://127.0.0.1:11434
+        timeoutMs: 180000
+    - id: system1-llama-cpp
+      name: dsh-system1/providers/llama-cpp
+      disabled: true
+      config:
+        id: llama-cpp
+        model: d1-2b-gguf
+        baseURL: http://127.0.0.1:8080
+    - id: system1-omai
+      name: dsh-system1/providers/omai
+      disabled: true
+      config:
+        id: omai
+        model: vlx-decide-1.0-2b
+        baseURL: http://127.0.0.1:8000
+        timeoutMs: 180000
+    - id: system1-hindsight
+      name: dsh-system1/providers/hindsight
+      disabled: true
+      config:
+        id: hindsight
+        model: hs-decide-1-flash
+        baseURL: http://127.0.0.1:18897
+    - id: system1-local-systemone
+      name: dsh-system1/providers/local-systemone
+      disabled: true
+      config:
+        id: local-systemone
+        model: compatible
     - id: system1-tool
       name: dsh-system1/tool
