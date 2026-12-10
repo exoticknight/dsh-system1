@@ -22,6 +22,7 @@ export interface SystemOneHttpProviderOptions extends JsonProviderConnection {
         readonly headers?: Readonly<Record<string, string>>;
     };
     readonly roundedProbabilities?: boolean;
+    readonly scoreStatistic?: 'median';
     readonly selectResponseModel?: (response: z.infer<typeof wireResponse>) => string | undefined;
 }
 /**
@@ -35,6 +36,6 @@ export declare function createSystemOneHttpProvider(options: SystemOneHttpProvid
 };
 export declare function createSystemOneDecisionImplementation(models: readonly ProviderModel[], options: SystemOneHttpProviderOptions): import("../contracts/provider.js").DecideImplementation & import("./decision-implementation.js").DecisionTransport;
 /** Shared response normalization for providers that return the System One payload. */
-export declare function normalizeSystemOneResponse(request: ProviderRequest, raw: unknown, providerName: string, selectResponseModel?: (response: z.infer<typeof wireResponse>) => string | undefined, roundedProbabilities?: boolean): ProviderResponse;
+export declare function normalizeSystemOneResponse(request: ProviderRequest, raw: unknown, providerName: string, selectResponseModel?: (response: z.infer<typeof wireResponse>) => string | undefined, roundedProbabilities?: boolean, scoreStatistic?: 'median'): ProviderResponse;
 export {};
 //# sourceMappingURL=systemone.d.ts.map

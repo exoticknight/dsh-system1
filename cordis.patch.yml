@@ -66,6 +66,7 @@
         id: ollama
         model: tev1:0.8b
         baseURL: http://127.0.0.1:11434
+        timeoutMs: 180000
     - id: system1-llama-cpp
       name: dsh-system1/providers/llama-cpp
       disabled: true
@@ -80,13 +81,7 @@
         id: omai
         model: vlx-decide-1.0-2b
         baseURL: http://127.0.0.1:8000
-    - id: system1-hindsight
-      name: dsh-system1/providers/hindsight
-      disabled: true
-      config:
-        id: hindsight
-        model: hs-decide-1-flash
-        baseURL: http://127.0.0.1:8000
+        timeoutMs: 180000
     - id: system1-local-systemone
       name: dsh-system1/providers/local-systemone
       disabled: true

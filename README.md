@@ -28,7 +28,7 @@ Choose a built-in provider or add one that implements the public provider contra
 | [Chinese Decision](docs/providers.en.md#chinese-decision) (`chinese-decision`) | `chinese-decision` | Opt-in desktop component; uses your server’s checkpoint for text decisions; no API key. |
 | [Google Gemini](docs/providers.en.md#google-gemini) (`gemini`) | `gemini-decision-1` | Opt-in hosted API; live-tested with text, images, audio, video, and PDF. |
 | [OpenRouter](docs/providers.en.md#choose-openrouter-for-one-call) (`openrouter`) | Perplexity Decider v1.3, Ant Digital LingDT Decision Fast 1.0 | Opt-in hosted API; pinned free text decision routes. |
-| [More built-in components](docs/providers.en.md#enable-more-decision-providers) | Ollama, llama.cpp, OmAI, Hindsight, and compatible System One endpoints | Enable only what you need. Model tags show supported inputs and deployment. |
+| [More built-in components](docs/providers.en.md#enable-more-decision-providers) | Ollama, llama.cpp, OmAI, and compatible System One endpoints | Enable only what you need. Model tags show supported inputs and deployment. |
 | Custom | — | Any backend implementing the public provider contract. |
 
 See [provider setup](docs/providers.en.md) for credentials, endpoints, and limits. The Liquid models passed [live text, image, and audio checks](docs/testing.en.md#liquid-ai-live-probe).

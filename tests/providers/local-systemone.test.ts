@@ -5,9 +5,9 @@ import { createServer } from 'node:http'
 import { once } from 'node:events'
 import { Context } from '@deepseek-ai/cordis'
 import { System1ProviderError } from '../../src/contracts/error.js'
+import { validateAnswer } from '../../src/core/validation.js'
 import * as local from '../../src/providers/local-systemone/index.js'
-
-const { createLocalSystemOneProvider } = local
+import { createLocalSystemOneProvider } from '../../src/providers/local-systemone/adapter.js'
 
 const questions = {
   urgent: { type: 'noul', instructions: 'Is it urgent?' },
@@ -21,6 +21,37 @@ const answers = {
   severity: { type: 'score', score: 0.75, legend: { 0: 'low', 1: 'high' }, probabilities: { 0: 0.25, 1: 0.75 } },
 }
 const fixture = (model: string) => Response.json({ model, answers, usage: { input_tokens: 84 } })
+
+test('unverified checkpoints are rejected by the public local catalog', () => {
+  const unavailable = 'vlx-decide-1.0-27b' as local.LocalSystemOneModel
+  assert.ok(!local.LOCAL_SYSTEMONE_MODELS.some(({ id }) => id === unavailable))
+  assert.throws(() => local.createLocalSystemOneProvider({ model: unavailable }), TypeError)
+  for (const model of ['tev1:0.8b', 'vlx-decide-1.0-2b'] as const)
+    assert.equal(local.createLocalSystemOneProvider({ model }).timeoutMs(), 180_000)
+})
+
+test('llama.cpp Liquid scores translate a verified median bucket to the expected level', async () => {
+  const severity = { ...questions.severity, criteria: ['low', 'medium', 'high'] }
+  const request = { model: 'd1-omni-2b-gguf', state: 'Charged twice.',
+    questions: { severity }, requestId: 'fixture' }
+  for (const suppliedScore of [1, 0]) {
+    const provider = createLocalSystemOneProvider({
+      model: 'd1-omni-2b-gguf',
+      fetch: async () => Response.json({
+        answers: {
+          severity: { type: 'score', score: suppliedScore, legend: { 0: 'low', 1: 'medium', 2: 'high' },
+            probabilities: { 0: 0.4, 1: 0.35, 2: 0.25 } },
+        },
+      }),
+    })
+    const result = await provider.evaluate(request, signals())
+    const answer = validateAnswer(severity, result.answers.severity)
+    if (suppliedScore === 1) {
+      assert.ok(answer.status === 'ok' && answer.answer.type === 'score')
+      assert.equal(answer.answer.value, 0.85)
+    } else assert.equal(answer.status, 'error')
+  }
+})
 
 test('Ollama uses its fixed installed tag and reports all three decisions without a key', async () => {
   const signal = signals()
@@ -143,7 +174,7 @@ test('Cordis registers independent self-hosted instances for different presets',
   const baseURL = `http://127.0.0.1:${address.port}`
   for (const [id, model, actualModel] of [
     ['local-text', 'laya:322m-multilingual-bf16', 'laya:322m-multilingual-bf16'],
-    ['local-vision', 'vlx-decide-1.0-2b', 'VLX-Decide-1.0-2B'],
+    ['local-tev', 'tev1:0.8b', 'tev1:0.8b'],
   ] as const) {
     const fiber = await ctx.plugin(local, { id, model, baseURL })
     t.after(async () => { await fiber.dispose() })

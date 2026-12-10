@@ -69,12 +69,15 @@ import { NACE_MODELS } from 'dsh-system1/providers/nace'
 import * as cloudflare from 'dsh-system1/providers/cloudflare'
 import { CLOUDFLARE_MODELS } from 'dsh-system1/providers/cloudflare'
 import * as openrouter from 'dsh-system1/providers/openrouter'
+import { createLocalSystemOneProvider, LOCAL_SYSTEMONE_MODELS } from 'dsh-system1/providers/local-systemone'
 import * as tool from 'dsh-system1/tool'
 import example, { countWords } from './operation.js'
 const ctx=new Context()
 const service=await ctx.plugin(Service,{defaultModel:{provider:'test',model:'fixture'}})
+for (const {id} of LOCAL_SYSTEMONE_MODELS)
+  assert.equal(createLocalSystemOneProvider({model:id}).models.kind,'fixed')
 const publicBundle=readFileSync(new URL('../cordis.patch.yml',import.meta.resolve('dsh-system1')),'utf8')
-for (const id of ['volcengine','microsoft','openai','baseten','heygen']) {
+for (const id of ['volcengine','microsoft','openai','baseten','heygen','hindsight']) {
   assert.ok(!publicBundle.includes('id: system1-'+id), 'Pending provider is bundled: '+id)
   assert.throws(
     ()=>import.meta.resolve('dsh-system1/providers/'+id),
@@ -85,7 +88,7 @@ const newProviders: Record<string, string> = {
   gemini: 'gemini-decision-1',
   openrouter: 'antdigital/lingdt-decision-fast-1.0:free',
   ollama: 'tev1:0.8b', 'llama-cpp': 'd1-2b-gguf', omai: 'vlx-decide-1.0-2b',
-  hindsight: 'hs-decide-1-flash', 'local-systemone': 'compatible',
+  'local-systemone': 'compatible',
 }
 for (const [providerId, model] of Object.entries(newProviders)) {
   const prefix='dsh-system1/providers/'+providerId

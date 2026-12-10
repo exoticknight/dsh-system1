@@ -160,11 +160,11 @@ try {
   const { SettingsForms } = await import(
     pathToFileURL(hostBaseRequire.resolve('@deepseek-ai/dsh-settings')).href
   )
-  const omai = patches[0].insert.find(({ id }) => id === 'system1-omai')
-  const editable = new Map([chineseDecision, omai].map((row) => [
+  const ollama = patches[0].insert.find(({ id }) => id === 'system1-ollama')
+  const editable = new Map([chineseDecision, ollama].map((row) => [
     row.id, { row, inherited: { ...row.config }, override: {} },
   ]))
-  omai.disabled = false
+  ollama.disabled = false
   await ctx.loader.root.update(compose())
   await ctx.loader.await()
   const entries = () => [...ctx.loader.entries()].filter((entry) => editable.has(entry.options.id))
@@ -197,10 +197,11 @@ try {
       unsubscribe()
     }
   }
-  assert.deepEqual(decisionModels('omai'), ['vlx-decide-1.0-2b'])
-  await changeCatalog(omai.id, 'model', 'vlx-decide-1.0-27b')
-  assert.equal(form(omai.id).value.model, 'vlx-decide-1.0-27b')
-  assert.deepEqual(decisionModels('omai'), ['vlx-decide-1.0-27b'])
+  assert.deepEqual(decisionModels('ollama'), ['tev1:0.8b'])
+  assert.equal(form(ollama.id).value.timeoutMs, 180_000)
+  await changeCatalog(ollama.id, 'model', 'laya:322m-multilingual-bf16')
+  assert.equal(form(ollama.id).value.model, 'laya:322m-multilingual-bf16')
+  assert.deepEqual(decisionModels('ollama'), ['laya:322m-multilingual-bf16'])
   const decideChinese = (model) => ctx.system1.decide({
     state: 'The customer requests a refund.',
     questions: { q: { type: 'noul', instructions: 'Did the customer ask for a refund?' } },
@@ -348,7 +349,7 @@ try {
     }, null, 2))
   }
   console.log(
-    `Installed dsh ${manifest.version} loader mounted the service, all bundled providers and the agent tool; Chinese Decision and OmAI settings mutations and tool fallback output passed.`,
+    `Installed dsh ${manifest.version} loader mounted the service, all bundled providers and the agent tool; Chinese Decision and Ollama settings mutations and tool fallback output passed.`,
   )
   await ctx.loader.root.stop()
   assert.equal(ctx.get('system1'), undefined)

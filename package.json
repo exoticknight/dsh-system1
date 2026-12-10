@@ -120,11 +120,6 @@
       "import": "./lib/providers/local-systemone/index.js"
     },
     "./providers/omai/locale/*.json": "./locale/providers/omai/*.json",
-    "./providers/hindsight": {
-      "types": "./lib/providers/local-systemone/index.d.ts",
-      "import": "./lib/providers/local-systemone/index.js"
-    },
-    "./providers/hindsight/locale/*.json": "./locale/providers/hindsight/*.json",
     "./tool": {
       "types": "./lib/tool/index.d.ts",
       "import": "./lib/tool/index.js"

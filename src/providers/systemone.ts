@@ -59,6 +59,7 @@ export interface SystemOneHttpProviderOptions extends JsonProviderConnection {
     readonly headers?: Readonly<Record<string, string>>
   }
   readonly roundedProbabilities?: boolean
+  readonly scoreStatistic?: 'median'
   readonly selectResponseModel?: (
     response: z.infer<typeof wireResponse>,
   ) => string | undefined
@@ -115,6 +116,7 @@ export function createSystemOneHttpProvider(
         options.providerName,
         options.selectResponseModel,
         options.roundedProbabilities,
+        options.scoreStatistic,
       )
     },
   }
@@ -148,6 +150,7 @@ export function normalizeSystemOneResponse(
     response: z.infer<typeof wireResponse>,
   ) => string | undefined,
   roundedProbabilities = false,
+  scoreStatistic?: 'median',
 ): ProviderResponse {
   const parsed = wireResponse.safeParse(raw)
   if (!parsed.success)
@@ -160,7 +163,7 @@ export function normalizeSystemOneResponse(
     selectResponseModel?.(parsed.data) ?? parsed.data.model ?? request.model
   return {
     model: answeredModel || request.model,
-    answers: normalizeAnswers(request, parsed.data.answers, roundedProbabilities),
+    answers: normalizeAnswers(request, parsed.data.answers, roundedProbabilities, scoreStatistic),
     ...(parsed.data.usage
       ? {
           usage: {
@@ -180,6 +183,7 @@ function normalizeAnswers(
   request: ProviderRequest,
   answers: Record<string, unknown>,
   roundedProbabilities: boolean,
+  scoreStatistic?: 'median',
 ) {
   return Object.fromEntries(
     Object.entries(answers).map(([id, raw]) => {
@@ -229,6 +233,14 @@ function normalizeAnswers(
       const score = roundedProbabilities
         ? normalizeRoundedScore(answer.score, probabilities)
         : { value: answer.score, probabilities }
+      // Some llama.cpp checkpoints report the median bucket. System1 scores
+      // are expectations; only translate a bucket confirmed by its distribution.
+      if (scoreStatistic === 'median') {
+        let mass = 0
+        const median = score.probabilities.findIndex((p) => (mass += p) >= 0.5)
+        if (median >= 0 && median === score.value)
+          score.value = score.probabilities.reduce((sum, p, index) => sum + p * index, 0)
+      }
       return [id, scoreAnswer(
         score.value,
         question.criteria,

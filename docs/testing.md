@@ -54,6 +54,18 @@
 
 在本地 `.env.local` 配置 `GEMINI_API_KEY` 并确认可使用项目额度。运行 `pnpm build` 和 `pnpm probe gemini` 发送一条合成文本请求。媒体探针用 `node scripts/probe/gemini-media.mjs <合成素材目录> [png jpeg webp wav mp3 mp4 webm pdf]`，每种格式各发一条请求。素材名：纯红 `red.png`、`red.jpg`、`red.webp`；朗读 “The animal I saw was a zebra.” 的 `zebra.wav`、`zebra.mp3`；绿屏接蓝屏的 `transition.mp4`、`transition.webm`；写有 “The refund window is 21 days.” 的 `refund.pdf`。
 
+## 本地决策模型实测
+
+2026-12-10 在 Windows 的 Ollama 0.40.21 实测两个本地模型。Tev1 0.8B 用英文退款工单，Laya 322M Multilingual BF16 用中文退款工单；两款都正确返回 `noul`、`choice`、`score` 和完整分布。包含模型冷启动的首次请求分别约 102 秒、119 秒；Ollama 组件默认给 180 秒预算。
+
+模型已下载、Ollama 已启动后，运行 `pnpm build` 和 `node scripts/probe/local-decision.mjs tev1:0.8b http://127.0.0.1:11434`。Laya 中文探针用 `node scripts/probe/local-decision.mjs laya:322m-multilingual-bf16 http://127.0.0.1:11434 . text-zh`。探针经过插件决策服务，并检查三原语输出与预期答案，不仅检查 HTTP 状态。
+
+同日在 WSL CPU 上运行 llama.cpp b12977 及官方 GGUF：d1-2B（Q4_K_M + F16 投影器）通过文本、PNG/JPEG/WebP 和 MP4；d1-Omni-2B（Q8_0 + Q8_0 投影器）另通过 WAV。WebP 和 MP4 需要 FFmpeg、FFprobe；两者都放到服务进程的 PATH 后复验通过。该版 llama.cpp 为两款 d1 返回评分中位等级，适配器核对分布后换算为 System1 的期望值；d1-Omni 的真实文本评分从服务返回的 `1` 正确换算为 `0.9677458`。
+
+OmAI 测试只跑 2B：原厂 BF16 权重与 HTTP 服务在 WSL CPU、PyTorch 2.10.0、Transformers 5.17.0 下，通过文本、PNG/JPEG/WebP 和 MP4，5 次合成请求的三种决策均正确。视频识别出了从绿色到蓝色的顺序，耗时约 62 秒，因此 OmAI 默认超时为 180 秒。CPU 验收环境不安装 GPU 专用的 flash-linear-attention 或 causal-conv1d，使用 PyTorch 参考实现。
+
+媒体探针用 `node scripts/probe/local-decision.mjs <预设> <本机服务根地址> <合成素材目录> text png jpeg webp mp4`；为 `d1-omni-2b-gguf` 另加 `wav`。图片分别用红色 `red.png`、蓝色 `blue.jpg`、绿色 `green.webp`，视频用绿屏接蓝屏的 `transition.mp4`，音频用朗读 “The animal I saw was a zebra.” 的 `zebra.wav`。
+
 ## Nace 凭据与真实探针
 
 DSH 的 `nace` provider 将 API Key 存入 DSH credentials，引用名为 `NACE_API_KEY`；真实探针从仓库根目录的 `.env.local` 读取该变量。将密钥写入被 Git 忽略的 `.env.local`，不要提交。探针在官方端点默认使用 `drex-max-v1.2`；如用 `NACE_BASE_URL` 指定兼容服务，则默认使用 `drex-v2.0`。通过 `NACE_MODEL` 显式指定该部署支持的模型。

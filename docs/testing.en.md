@@ -54,6 +54,18 @@ On 2026-12-09, all nine Google Decisions API requests for `gemini-decision-1` re
 
 Set `GEMINI_API_KEY` in your local `.env.local` and confirm project quota can be used. Run `pnpm build` and `pnpm probe gemini` for one synthetic text request. Run `node scripts/probe/gemini-media.mjs <synthetic-fixture-directory> [png jpeg webp wav mp3 mp4 webm pdf]` for one request per selected format. Name the red images `red.png`, `red.jpg`, and `red.webp`; the recording of “The animal I saw was a zebra.” `zebra.wav` and `zebra.mp3`; the green-to-blue clips `transition.mp4` and `transition.webm`; and the PDF containing “The refund window is 21 days.” `refund.pdf`.
 
+## Local decision model validation
+
+On 2026-12-10, Ollama 0.40.21 on Windows ran the actual Tev1 0.8B and Laya 322M Multilingual BF16 weights. Both returned the expected `noul`, `choice`, and `score` with complete distributions on refund tickets (English for Tev1, Chinese for Laya). The first calls took about 102 and 119 seconds, including model load. The Ollama component defaults to a 180-second budget.
+
+With the model pulled and Ollama running, run `pnpm build` and `node scripts/probe/local-decision.mjs tev1:0.8b http://127.0.0.1:11434`. For Laya's Chinese case, use `node scripts/probe/local-decision.mjs laya:322m-multilingual-bf16 http://127.0.0.1:11434 . text-zh`. The probe uses the plugin's decision service and checks all three results against known answers.
+
+On the same day, llama.cpp b12977 ran the official GGUFs on WSL CPU. d1-2B (Q4_K_M with an F16 projector) passed text, PNG/JPEG/WebP, and MP4. d1-Omni-2B (Q8_0 with a Q8_0 projector) also passed WAV. WebP and MP4 needed both FFmpeg and FFprobe on the server PATH. This llama.cpp build returns the median score bucket for both models; the adapter checks the distribution and returns the expected level required by System1. For the d1-Omni text case, the raw bucket of `1` became `0.9677458`.
+
+OmAI validation used only the 2B model: the original BF16 checkpoint and HTTP server ran on WSL CPU with PyTorch 2.10.0 and Transformers 5.17.0. Text, PNG/JPEG/WebP, and MP4 passed, with all three decisions correct across five synthetic requests. The model recognized the video's green-to-blue transition in about 62 seconds, so OmAI defaults to a 180-second timeout. This CPU setup uses PyTorch reference kernels without the GPU-only flash-linear-attention and causal-conv1d packages.
+
+For media, run `node scripts/probe/local-decision.mjs <preset> <loopback service URL> <synthetic fixture directory> text png jpeg webp mp4`; add `wav` for `d1-omni-2b-gguf`. Supply a red `red.png`, blue `blue.jpg`, green `green.webp`, green-to-blue `transition.mp4`, and `zebra.wav` saying “The animal I saw was a zebra.”
+
 ## Nace credentials and live probe
 
 The DSH provider stores its API key in DSH credentials under `NACE_API_KEY`; the live probe instead reads `NACE_API_KEY` from the repository-root `.env.local`. Add the key there without committing the file. The probe defaults to `drex-max-v1.2` at the official endpoint, or to `drex-v2.0` when `NACE_BASE_URL` points to a compatible deployment. Set `NACE_MODEL` to select a different model supported by that deployment.

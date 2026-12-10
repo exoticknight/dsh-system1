@@ -24,6 +24,8 @@ export interface LocalSystemOneOptions {
 export function createLocalSystemOneProvider(options: LocalSystemOneOptions = {}) {
   const model = localSystemOnePreset(options.model ?? 'tev1:0.8b')
   const upstreamModel = options.upstreamModel?.trim()
+  const defaultTimeoutMs = model.runtime === 'ollama' || model.runtime === 'omai'
+    ? 180_000 : LOCAL_SYSTEMONE_DEFAULT_TIMEOUT_MS
 
   return createSystemOneDecisionImplementation([model], {
     providerName: PROVIDER_NAME,
@@ -34,9 +36,11 @@ export function createLocalSystemOneProvider(options: LocalSystemOneOptions = {}
     ),
     resolveApiKey: options.resolveApiKey ?? (() => options.apiKey),
     apiKeyRequired: false,
-    timeoutMs: () => options.resolveTimeoutMs?.() ?? options.timeoutMs ?? LOCAL_SYSTEMONE_DEFAULT_TIMEOUT_MS,
+    timeoutMs: () => options.resolveTimeoutMs?.() ?? options.timeoutMs ?? defaultTimeoutMs,
     resolveModel: (id) => id === model.id ? model : undefined,
     capabilities: model.capabilities,
+    ...(model.id === 'd1-2b-gguf' || model.id === 'd1-omni-2b-gguf'
+      ? { scoreStatistic: 'median' as const } : {}),
     requestModel: () => model.runtime === 'ollama' ? model.upstreamModel : upstreamModel || model.upstreamModel,
     serializeRequest: (request) => {
       const limitation = decideOperation.checkCapabilities(request, model.capabilities)

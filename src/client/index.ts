@@ -14,6 +14,7 @@ import { CHINESE_DECISION_DESKTOP_MODEL, CHINESE_DECISION_DEFAULT_BASE_URL } fro
 import { bundledProviderId, bundledProviderModules, isLocalProvider } from '../bundled-providers.js'
 import type { BundledProviderId } from '../bundled-providers.js'
 import { LIQUID_BASE_URL } from '../providers/liquid/models.js'
+import { VERIFIED_LLAMA_CPP, VERIFIED_OLLAMA, VERIFIED_OMAI } from '../providers/local-systemone/support.js'
 import type { OperationCatalogEntry } from '../contracts/operation.js'
 import { projectCatalog, settingsRemote } from '../settings-wire.js'
 import type { SettingsCatalog } from '../settings-wire.js'
@@ -87,7 +88,6 @@ const en = {
   providerOllama: 'Ollama',
   providerLlamaCpp: 'llama.cpp',
   providerOmAI: 'OmAI VLX-Decide',
-  providerHindsight: 'Hindsight',
   providerLocalSystemOne: 'Self-hosted System One',
   deploymentLocal: 'Local deployment supported',
   deploymentHosted: 'Hosted API',
@@ -239,7 +239,6 @@ const zh = {
   providerOllama: 'Ollama',
   providerLlamaCpp: 'llama.cpp',
   providerOmAI: 'OmAI VLX-Decide',
-  providerHindsight: 'Hindsight',
   providerLocalSystemOne: '自托管 System One',
   deploymentLocal: '支持本地部署',
   deploymentHosted: '托管 API',
@@ -517,10 +516,9 @@ const PROVIDERS: ReadonlyArray<ProviderSettings> = [
     keyHint: 'openrouterKeyHint',
     timeoutHint: 'timeoutGenericHint',
   },
-  localRuntime('ollama', 'providerOllama', 'http://127.0.0.1:11434', ['tev1:0.8b', 'laya:322m-multilingual-bf16']),
-  localRuntime('llama-cpp', 'providerLlamaCpp', 'http://127.0.0.1:8080', ['d1-2b-gguf', 'd1-omni-2b-gguf', 'clef-omni-gguf']),
-  localRuntime('omai', 'providerOmAI', 'http://127.0.0.1:8000', ['vlx-decide-1.0-2b', 'vlx-decide-1.0-27b']),
-  localRuntime('hindsight', 'providerHindsight', 'http://127.0.0.1:8000', ['hs-decide-1-flash']),
+  localRuntime('ollama', 'providerOllama', 'http://127.0.0.1:11434', VERIFIED_OLLAMA),
+  ...VERIFIED_LLAMA_CPP.length ? [localRuntime('llama-cpp', 'providerLlamaCpp', 'http://127.0.0.1:8080', VERIFIED_LLAMA_CPP)] : [],
+  ...VERIFIED_OMAI.length ? [localRuntime('omai', 'providerOmAI', 'http://127.0.0.1:8000', VERIFIED_OMAI)] : [],
   localRuntime('local-systemone', 'providerLocalSystemOne', '', ['compatible']),
 ]
 

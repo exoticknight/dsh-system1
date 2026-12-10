@@ -168,19 +168,18 @@ Requests go to Google. On the free tier, send only synthetic content or material
 
 ### Self-hosted runtimes
 
-Start a service you manage first, then enable its component and choose the matching model preset. The plugin does not download models. The preset timeout is 60 seconds. Use the server root without `/v1/systemone` when changing the port. Mount servers with distinct instance IDs to use them together.
+Start a service you manage first, then enable its component and choose the matching model preset. The plugin does not download models. Use the server root without `/v1/systemone` when changing the port. Mount servers with distinct instance IDs to use them together.
 
 | Component | Presets | Supported inputs |
 | --- | --- | --- |
-| [Ollama](https://docs.ollama.com/capabilities/decision) (`ollama`) | `tev1:0.8b`, `laya:322m-multilingual-bf16` | Text; port 11434 by default. Tev1 requires Ollama 0.35.0+, Laya 0.40.0+ |
-| [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md#post-v1systemone-typesafe-compatible-system-one-api) (`llama-cpp`) | `d1-2b-gguf`, `d1-omni-2b-gguf`, `clef-omni-gguf` | Text and images on all three. Both d1 models accept MP4; d1-Omni and Clef-Omni accept WAV. Clef-Omni requires [b12920 support](https://github.com/ggml-org/llama.cpp/releases/tag/b12920) and matching model/projector files |
-| [OmAI VLX-Decide](https://huggingface.co/omlab/VLX-Decide-1.0-2B#serve-locally) (`omai`) | `vlx-decide-1.0-2b`, `vlx-decide-1.0-27b` | Text, images, and MP4. Use OmAI's CUDA server, port 8000 by default. The 27B model requires substantially more GPU memory |
-| [Hindsight](https://huggingface.co/hindsight-ai/hs-decide-1-flash) (`hindsight`) | `hs-decide-1-flash` | Text over the Transformers HTTP server |
+| [Ollama](https://docs.ollama.com/capabilities/decision) (`ollama`) | `tev1:0.8b`, `laya:322m-multilingual-bf16` | Text; tested on 0.40.21. Default port 11434 and timeout 180 s to allow for model loading |
+| [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md#post-v1systemone-typesafe-compatible-system-one-api) (`llama-cpp`) | `d1-2b-gguf`, `d1-omni-2b-gguf` | Both: text, PNG/JPEG/WebP, MP4. Omni also accepts WAV. Tested with b12977 and matching projectors; put both FFmpeg and FFprobe on the server PATH |
+| [OmAI VLX-Decide](https://huggingface.co/omlab/VLX-Decide-1.0-2B#serve-locally) (`omai`) | `vlx-decide-1.0-2b` | Text, PNG/JPEG/WebP, MP4. Tested with the vendor server on WSL CPU; default port 8000 and timeout 180 s |
 | Self-hosted System One (`local-systemone`) | `compatible` | Text. Enter the server root and upstream model ID; that server must return System One answers for all three primitives |
 
 Self-hosted endpoints default to loopback. To use a remote server you trust, enable **Allow a remote self-hosted endpoint** and configure HTTPS. To keep the input on this machine, use only models whose endpoints run on this machine, including fallbacks. The local deployment tag describes a supported deployment option, not the address configured for the instance.
 
-The native Tencent WeMM-Decision 4B HTTP schema is unverified. If you already run it behind a compatible System One server, use the `compatible` preset for text; it does not advertise a WeMM-specific image protocol.
+OmAI 27B, local Clef-Omni, and Hindsight are not selectable pending real inference validation. The native Tencent WeMM-Decision 4B HTTP schema is unverified. If you already run it behind a compatible System One server, use the `compatible` preset for text; it does not advertise a WeMM-specific image protocol.
 
 ## Choose OpenRouter for one call
 
