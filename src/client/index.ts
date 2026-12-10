@@ -1,3 +1,5 @@
+import { decisionInputKinds, decisionInputs } from '../contracts/decision-inputs.js'
+import { localSystemOnePreset, type LocalSystemOneModel } from '../providers/local-systemone/models.js'
 import {
   createElement as h,
   useCallback,
@@ -400,7 +402,7 @@ type ProviderSettings = {
   endpointHint?: keyof typeof en
   timeoutHint: keyof typeof en
   baseURL?: string
-  localModels?: readonly string[]
+  localModels?: readonly LocalSystemOneModel[]
   note?: keyof typeof en
   accountId?: {
     path: 'accountId'
@@ -410,7 +412,7 @@ type ProviderSettings = {
 }
 
 function localRuntime(
-  id: BundledProviderId, label: keyof typeof en, baseURL: string, localModels: readonly string[],
+  id: BundledProviderId, label: keyof typeof en, baseURL: string, localModels: readonly LocalSystemOneModel[],
 ): ProviderSettings {
   return {
     id, rowId: `system1-${id}`, label, summary: 'runtimeSummary',
@@ -1086,14 +1088,15 @@ function modelSelectors(
   onChange: (row: FallbackModelDraft) => void,
 ) {
   const info = entry.providers.find((candidate) => candidate.id === row.provider)
-  const kind = providerKinds.get(row.provider) ?? (Object.hasOwn(bundledProviderModules, row.provider) ? row.provider : undefined)
+  const kindOf = (id: string) => providerKinds.get(id) ?? (Object.hasOwn(bundledProviderModules, id) ? id as BundledProviderId : undefined)
+  const kind = kindOf(row.provider)
   const supported = describeCandidate(entry, row)?.inputs
   const models = info?.models.kind === 'fixed' ? info.models.models : []
   const providerOptions = [
     ...(!info && row.provider
       ? [{ id: row.provider, label: `${t('providerUnknown')}: ${row.provider}` }]
       : []),
-    ...entry.providers.map(({ id }) => ({ id, label: providerLabel(t, id) })),
+    ...entry.providers.map(({ id }) => ({ id, label: providerLabel(t, id), icon: providerIcon(kindOf(id)) })),
   ]
   const legacyChineseRoute = models.some(({ id, aliases }) =>
     id === CHINESE_DECISION_DESKTOP_MODEL && aliases?.includes(row.model))
@@ -1102,7 +1105,10 @@ function modelSelectors(
     ...(selectedModel && !models.some(({ id }) => id === selectedModel)
       ? [{ id: selectedModel, label: supported ? selectedModel : `${selectedModel} · ${t('unavailableModel')}` }]
       : []),
-    ...models.map(({ id }) => ({ id, label: modelLabel(t, row.provider, id) })),
+    ...models.map(({ id, inputs }) => ({
+      id, label: modelLabel(t, row.provider, id), icon: providerIcon(kind),
+      tags: [...(kind ? modelTags(t, kind, id) : []), ...inputs.map(input => inputLabels(ctx, entry, [input]))],
+    })),
   ]
   return [
     h(Dropdown, {
@@ -1154,12 +1160,21 @@ function modelSelectors(
  * DSH's settings dropdown: a trigger button opening the primitives Menu with the current choice
  * selected, as the plugin inventory's preset switcher does. Trigger styles copy that switcher.
  */
+declare const __DSH_SYSTEM1_PROVIDER_ICONS__: Readonly<Record<string, string>>
+
+function providerIcon(kind: BundledProviderId | undefined) {
+  if (!kind) return undefined
+  const entry = bundledProviderModules[kind].replace('dsh-system1/', './') + '/icon'
+  return h('img', { alt: '', src: __DSH_SYSTEM1_PROVIDER_ICONS__[entry], width: 16, height: 16,
+    style: { objectFit: 'contain', flexShrink: 0 } })
+}
+
 function Dropdown(props: {
   id: string
   label: string
   value: string
   placeholder: string
-  options: ReadonlyArray<{ id: string; label: string }>
+  options: ReadonlyArray<{ id: string; label: string; icon?: ReactNode; tags?: readonly string[] }>
   disabled: boolean
   invalid: boolean
   onChange: (id: string) => void
@@ -1169,7 +1184,12 @@ function Dropdown(props: {
   return h(Menu, {
     open,
     onClose: () => setOpen(false),
-    items: props.options,
+    items: props.options.map(({ id, icon, label, tags }) => ({
+      id, icon, label: tags?.length ? h('span', { style: { display: 'grid', gap: 3, whiteSpace: 'normal' } },
+        h('span', { style: { overflowWrap: 'anywhere' } }, label),
+        h('span', { style: { ...modelUsageStyle, gap: 4 } },
+          ...tags.map(tag => h(Tag, { key: tag, tone: 'neutral' }, tag)))) : label,
+    })),
     ...(current ? { selectedId: current.id } : {}),
     onSelect: (id: string) => {
       setOpen(false)
@@ -1193,7 +1213,8 @@ function Dropdown(props: {
       },
       onClick: () => setOpen((value) => !value),
     },
-    h('span', { style: dropdownLabelStyle }, current?.label ?? props.placeholder),
+    current?.icon,
+    h('span', { style: { ...dropdownLabelStyle, flex: 1, textAlign: 'start' } }, current?.label ?? props.placeholder),
     h(IconChevronDownOutlineRegular, { size: 12 })),
   })
 }
@@ -1381,6 +1402,10 @@ function ProviderSettingsForm(props: {
         invalid: view.fields.model!.invalid,
         options: provider.localModels.map((id) => ({
           id, label: id === VERIFIED_LEMONDECIDER[0] ? t('lemonDeciderPreset') : id,
+          icon: providerIcon(provider.id),
+          tags: [...modelTags(t, provider.id, id), ...decisionInputKinds
+            .filter(input => decisionInputs(localSystemOnePreset(id).capabilities).includes(input.id))
+            .map(input => inputLabel(ctx, input))],
         })),
         onChange: (model: string) => actions.edit('model', model),
       })),

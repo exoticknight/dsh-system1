@@ -5,6 +5,13 @@ import { readCurrentReleaseNotice } from './release-notes.mjs'
 
 const root = process.cwd()
 const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'))
+// Package exports are the canonical artwork used by the DSH component list.
+const providerIcons = Object.fromEntries(Object.entries(pkg.exports)
+  .filter(([entry]) => entry.startsWith('./providers/') && entry.endsWith('/icon'))
+  .map(([entry, path]) => {
+    const mime = path.endsWith('.svg') ? 'image/svg+xml' : 'image/png'
+    return [entry, `data:${mime};base64,${readFileSync(resolve(root, path)).toString('base64')}`]
+  }))
 const releaseNotice = readCurrentReleaseNotice(root)
 const output = resolve(root, 'lib/client.js')
 const result = await build({
@@ -18,6 +25,7 @@ const result = await build({
   platform: 'browser',
   target: 'es2022',
   define: {
+    __DSH_SYSTEM1_PROVIDER_ICONS__: JSON.stringify(providerIcons),
     __DSH_SYSTEM1_RELEASE_NOTICE_JSON__: JSON.stringify(JSON.stringify(releaseNotice)),
   },
   write: false,
