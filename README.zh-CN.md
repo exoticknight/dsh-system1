@@ -28,7 +28,7 @@
 | [Chinese Decision](docs/providers.md#chinese-decision)（`chinese-decision`） | `chinese-decision` | 桌面按需启用；使用服务端部署的模型做文本判断，无需 API Key。 |
 | [Gemini](docs/providers.md#google-gemini)（`gemini`） | `gemini-decision-1` | 按需启用的托管 API；已实测文本、图片、音频、视频和 PDF。 |
 | [OpenRouter](docs/providers.md#按调用使用-openrouter)（`openrouter`） | Perplexity Decider v1.3、蚂蚁 LingDT Decision Fast 1.0 | 按需启用的托管 API；固定的免费文本决策线路。 |
-| Ollama（`ollama`） | `tev1:0.8b`、`laya:322m-multilingual-bf16`、`d3:2b-q8_0` | 本地运行时；三款支持文本，d3 另通过图片实测。 |
+| Ollama（`ollama`） | `tev1:0.8b`、`laya:322m-multilingual-bf16`、`nimble:9b-q4_K_M`、`d3:2b-q8_0`、[`clef-flash-local:9b-q8_0`](docs/providers.md#clef-flash-本机预设) | 五款均支持文本；d3 和 Clef Flash 另支持 PNG/JPEG/WebP。Clef Flash 使用已实测的低内存配置。 |
 | llama.cpp（`llama-cpp`） | `d1-2b-gguf`、`d1-omni-2b-gguf`、`clef-omni-gguf` | 本地运行时；三款支持图片和 MP4，两款 Omni 另支持 WAV。 |
 | OmAI（`omai`） | `vlx-decide-1.0-2b`、`vlx-decide-1.0-27b` | 自托管；文本、图片、MP4。2B 已实测，27B 按同协议兼容。 |
 | Hindsight（`hindsight`） | `hs-decide-1-flash` | 自托管；Transformers CPU 服务已实测文本与 JSON 输入。 |

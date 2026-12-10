@@ -28,7 +28,7 @@ Choose a provider component to route the request, then a model to answer it. For
 | [Chinese Decision](docs/providers.en.md#chinese-decision) (`chinese-decision`) | `chinese-decision` | Opt-in desktop component; uses your server’s checkpoint for text decisions; no API key. |
 | [Gemini](docs/providers.en.md#google-gemini) (`gemini`) | `gemini-decision-1` | Opt-in hosted API; live-tested with text, images, audio, video, and PDF. |
 | [OpenRouter](docs/providers.en.md#choose-openrouter-for-one-call) (`openrouter`) | Perplexity Decider v1.3, Ant Digital LingDT Decision Fast 1.0 | Opt-in hosted API; pinned free text decision routes. |
-| Ollama (`ollama`) | `tev1:0.8b`, `laya:322m-multilingual-bf16`, `d3:2b-q8_0` | Local runtime; all three take text. d3 also passed live image tests. |
+| Ollama (`ollama`) | `tev1:0.8b`, `laya:322m-multilingual-bf16`, `nimble:9b-q4_K_M`, `d3:2b-q8_0`, `clef-flash-local:9b-q8_0` | All five take text. d3 and Clef Flash also take PNG/JPEG/WebP. Clef Flash uses the tested low-memory settings. |
 | llama.cpp (`llama-cpp`) | `d1-2b-gguf`, `d1-omni-2b-gguf`, `clef-omni-gguf` | Local runtime; all three take images and MP4. Both Omni models also take WAV. |
 | OmAI (`omai`) | `vlx-decide-1.0-2b`, `vlx-decide-1.0-27b` | Self-hosted; text, images, MP4. The 2B checkpoint was tested; 27B is protocol compatible. |
 | Hindsight (`hindsight`) | `hs-decide-1-flash` | Self-hosted; text and JSON inputs verified on the Transformers CPU server. |
