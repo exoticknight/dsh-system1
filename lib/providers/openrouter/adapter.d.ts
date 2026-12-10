@@ -6,7 +6,6 @@ export interface OpenRouterOptions {
     fetch?: typeof fetch;
 }
 interface CandidateRoutes {
-    ant?: boolean;
     paidLiquid?: boolean;
 }
 /**

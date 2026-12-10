@@ -94,6 +94,7 @@
       "types": "./lib/providers/openrouter/index.d.ts",
       "import": "./lib/providers/openrouter/index.js"
     },
+    "./providers/openrouter/locale/*.json": "./locale/providers/openrouter/*.json",
     "./providers/gemini": {
       "types": "./lib/providers/gemini/index.d.ts",
       "import": "./lib/providers/gemini/index.js"

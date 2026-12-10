@@ -6,7 +6,7 @@ import type { LocateCapabilities, LocateInput, LocateOutput } from '../../contra
 import type { OperationImplementation } from '../../contracts/operation.js'
 import { createJsonPost, invalidProviderResponse } from '../http.js'
 import type { LiquidOptions } from './adapter.js'
-import { LIQUID_BASE_URL, LIQUID_MODELS, LIQUID_TIMEOUT_MS } from './models.js'
+import { LIQUID_BASE_URL, LIQUID_LOCATE_MODELS, LIQUID_TIMEOUT_MS } from './models.js'
 
 const NAME = 'Liquid AI'
 const MAX_BODY_BYTES = 4_500_000
@@ -52,7 +52,7 @@ export function createLiquidLocateProvider(
     version: locateOperation.version,
     models: {
       kind: 'fixed',
-      models: LIQUID_MODELS.map(({ id }) => ({
+      models: LIQUID_LOCATE_MODELS.map(({ id }) => ({
         id,
         inputs: ['text', 'image'],
         capabilities: { checkInput: (input) => checkInput(input, id) },

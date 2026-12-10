@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "OpenRouter 决策",
-    "description": "接入固定的免费决策模型，也可单独启用付费的 Liquid d1.3-ultra。"
+    "description": "使用 Perplexity 和蚂蚁数科的固定免费文本决策线路。"
   }
 }

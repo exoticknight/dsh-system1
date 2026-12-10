@@ -12,6 +12,10 @@ declare const en: {
     providerGemini: string;
     geminiSummary: string;
     geminiPrivacy: string;
+    providerOpenRouter: string;
+    openrouterSummary: string;
+    openrouterKeyHint: string;
+    freeRoute: string;
     providerOllama: string;
     providerLlamaCpp: string;
     providerOmAI: string;

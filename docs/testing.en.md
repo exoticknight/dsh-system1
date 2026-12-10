@@ -24,6 +24,7 @@ Probes load the built `lib/`, so run `pnpm build` first, then `pnpm probe <targe
 | `liquid` | Hosted API | `LIQUID_API_KEY` | `LIQUID_MODEL`, default `d1.2`; `LIQUID_BASE_URL` |
 | `cloudflare` | Hosted API | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | `CLOUDFLARE_MODEL`, default `clef-flash` |
 | `gemini` | Hosted API | `GEMINI_API_KEY` | — |
+| `openrouter-ant` | Hosted API | `OPENROUTER_FREE_PROBE_API_KEY` | — |
 | `laya` | Local service | Python; prepared automatically on first run | `LAYA_BASE_URL`, `LAYA_MODEL` (default `auto`), `LAYA_TIMEOUT_MS`, `LAYA_API_KEY` |
 | `clef-local` | Local service | Python and Git LFS; prepared automatically on first run | `CLEF_LOCAL_PORT` (default `8765`), `CLEF_DEVICE` |
 
@@ -41,7 +42,11 @@ Exit codes: `0` verified, `1` the result failed the contract or the call failed,
 
 List a model as supported only after testing its real endpoint with valid credentials, all three decision primitives, and every advertised input type. Fixture responses, successful settings saves, and an HTTP 200 are not substitutes. Record the executed model, input types, and test date.
 
-Volcengine Ark, Microsoft Foundry, OpenAI Decisions, Baseten, HeyGen, and OpenRouter's Ant Digital LingDT and Liquid d1.3-ultra remain candidates.
+Volcengine Ark, Microsoft Foundry, OpenAI Decisions, Baseten, HeyGen, and Liquid d1.3-ultra **through OpenRouter** remain candidates.
+
+## OpenRouter Ant Digital LingDT live probe
+
+On 2026-12-10, one synthetic ticket run through OpenRouter was executed by Ant Digital as `antdigital/lingdt-decision-fast-1.0-20261126`. The yes/no refund check, billing choice, and charge-count score were correct. OpenRouter reported zero cost and `is_byok:false`. To repeat, configure `OPENROUTER_FREE_PROBE_API_KEY`, then run `pnpm build` and `pnpm probe openrouter-ant`. The probe pins the supplier and maximum price and skips the extra short-timeout request.
 
 ## Gemini live probe
 
@@ -70,7 +75,9 @@ Set `MERAGPT_API_KEY` in the repository-root `.env.local`; `MERAGPT_MODEL` selec
 
 ## Liquid AI live probe
 
-Set `LIQUID_API_KEY` in the repository-root `.env.local`. Run `pnpm build`, then `pnpm probe liquid` to test the default `d1.2` model. Set `LIQUID_MODEL=d1.2-ultra` first to test Ultra. The probe sends one metered text request with all three decision primitives. To check media, call `decide()` on a [Liquid model](providers.en.md#liquid-ai) with `state`, `images`, and `audio` in the same request.
+Set `LIQUID_API_KEY` in the repository-root `.env.local`. Run `pnpm build`, then `pnpm probe liquid` for the default `d1.2`, or set `LIQUID_MODEL` to `d1.2-ultra` or `d1.3-ultra`. The probe sends one synthetic text request with all three decision primitives and may use account credit.
+
+On 2026-12-10, three requests to Liquid's direct endpoint returned `d1.3-ultra` and all 10 expected answers. The inputs were text only, PNG + WAV, and JPEG + WebP + MP3. Distinct colors verified that JPEG and WebP were both read. Liquid reported 536 input tokens and zero output tokens. This validation covers Decision; the Locate catalog retains the two earlier models.
 
 In a live multimodal check, each model received one synthetic ticket marked high priority, a solid red PNG, and a 2.8-second synthesized WAV saying “The animal I saw was a zebra.” Separate questions checked text scoring, image classification, and a yes/no judgment on the recording.
 

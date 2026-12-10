@@ -167,9 +167,9 @@ provider 插件接受 `id`、`apiKeyEnv` 和可选的 `baseURL`；前两者默�
 
 ## Liquid AI 能力与限制
 
-`dsh-system1/providers/liquid` 导出 Cordis 插件、`createLiquidProvider`、`LiquidOptions`、`createLiquidLocateProvider` 和 `LIQUID_MODELS`（`d1.2`、`d1.2-ultra`）。两款模型在本插件中支持 `noul`、`choice`、`score`，每次最多 128 道题。state、共享媒体与任一单题合计最多 65,536 tokens。候选数量和评分等级由后端校验。
+`dsh-system1/providers/liquid` 导出 Cordis 插件、`createLiquidProvider`、`LiquidOptions`、`createLiquidLocateProvider` 和 `LIQUID_MODELS`（`d1.2`、`d1.2-ultra`、`d1.3-ultra`）。三款决策模型在本插件中支持 `noul`、`choice`、`score`，每次最多 128 道题。state、共享媒体与任一单题合计最多 65,536 tokens。候选数量和评分等级由后端校验。
 
-用公共 `images` 和 `audio` 字段附加媒体。适配器在请求体达到 4.5 MB（含编码后的附件）时返回 `limit_exceeded`。连接参数与媒体限制见 [Liquid AI 模型服务配置](providers.md#liquid-ai)；两款模型的结果见[真实文本、图片和音频验证](testing.md#liquid-ai-真实探针)。
+用公共 `images` 和 `audio` 字段附加媒体。适配器在请求体达到 4.5 MB（含编码后的附件）时返回 `limit_exceeded`。连接参数与媒体限制见 [Liquid AI 模型服务配置](providers.md#liquid-ai)；实测结果见[真实文本、图片和音频验证](testing.md#liquid-ai-真实探针)。
 
 例如，分别对同一工单的照片和录音做判断：
 

@@ -170,9 +170,9 @@ Send up to 64 `noul`, `choice`, or `score` questions. The maximums are 255 choic
 
 ## Liquid AI capabilities and limits
 
-`dsh-system1/providers/liquid` exports the Cordis plugin, `createLiquidProvider`, `LiquidOptions`, `createLiquidLocateProvider`, and `LIQUID_MODELS` (`d1.2`, `d1.2-ultra`). The plugin supports `noul`, `choice`, and `score` on both models, up to 128 questions. The state, shared media, and any one question can use up to 65,536 tokens. The backend enforces option and level counts.
+`dsh-system1/providers/liquid` exports the Cordis plugin, `createLiquidProvider`, `LiquidOptions`, `createLiquidLocateProvider`, and `LIQUID_MODELS` (`d1.2`, `d1.2-ultra`, `d1.3-ultra`). The plugin supports `noul`, `choice`, and `score` on all three Decision models, up to 128 questions. The state, shared media, and any one question can use up to 65,536 tokens. The backend enforces option and level counts.
 
-Pass media in `images` and `audio`. The adapter returns `limit_exceeded` if the encoded JSON body reaches 4.5 MB. See [Liquid AI setup](providers.en.md#liquid-ai) for connection and media limits, and [live text, image, and audio results](testing.en.md#liquid-ai-live-probe) for both models.
+Pass media in `images` and `audio`. The adapter returns `limit_exceeded` if the encoded JSON body reaches 4.5 MB. See [Liquid AI setup](providers.en.md#liquid-ai) for connection and media limits and [live text, image, and audio results](testing.en.md#liquid-ai-live-probe).
 
 For example, ask separate questions about a photo and a recording from the same ticket:
 

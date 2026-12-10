@@ -52,7 +52,7 @@ test('OpenRouter pins the zero-priced route and preserves the answered build and
       return Response.json(raw)
     },
   })
-  assert.deepEqual(OPENROUTER_MODELS, [{ id: model }])
+  assert.deepEqual(OPENROUTER_MODELS, [{ id: model }, { id: ant }])
   assert.deepEqual((await provider.describe(model, signal)).primitives, ['noul', 'choice', 'score'])
   assert.deepEqual(await provider.evaluate(request, signal), {
     model: build,
@@ -94,7 +94,6 @@ test('OpenRouter rejects a different route, nonzero charges, BYOK, and requests 
   const untouched = createOpenRouterProvider({ resolveApiKey: () => assert.fail('Unsupported inputs must not access a key') })
   for (const input of [
     { ...request, model: 'perplexity/pplx-decider-v1.3' },
-    { ...request, model: ant },
     { ...request, model: liquid },
     { ...request, images: [{ mediaType: 'image/png' as const, data: 'eA==' }] },
     { ...request, questions: { box: { type: 'box' as const, instructions: 'Find label' } } },
@@ -108,7 +107,7 @@ test('Ant free pins its own endpoint and verifies the build, provider and zero u
     model: 'antdigital/lingdt-decision-fast-1.0-20261126:free',
     provider: 'Ant Digital',
   }
-  const provider = createCandidate({
+  const provider = createOpenRouterProvider({
     apiKey: 'offline-fixture-key',
     fetch: async (_input, init) => {
       const body = JSON.parse(String(init?.body))
@@ -119,16 +118,14 @@ test('Ant free pins its own endpoint and verifies the build, provider and zero u
       })
       return Response.json(antReply)
     },
-  }, { ant: true })
+  })
   assert.equal((await provider.evaluate({ ...request, model: ant }, signal)).model, antReply.model)
   for (const reply of [
     { ...antReply, usage: { ...antReply.usage, cost: 0.01 } },
     { ...antReply, usage: { ...antReply.usage, is_byok: true } },
     { ...antReply, model: build },
     { ...antReply, provider: 'Perplexity' },
-  ]) await assert.rejects(createCandidate({
-    apiKey: 'offline-fixture-key', fetch: async () => Response.json(reply),
-  }, { ant: true }).evaluate({ ...request, model: ant }, signal), {
+  ]) await assert.rejects(withResponse(reply).evaluate({ ...request, model: ant }, signal), {
     detail: { code: 'invalid_response', message: 'OpenRouter did not confirm the pinned Ant Digital route and zero cost without BYOK.' },
     disposition: 'stop',
   })

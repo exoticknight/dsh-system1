@@ -23,14 +23,15 @@
 | Cloudflare（`cloudflare`） | `clef`、`clef-flash`、`clef-omni` | Workers AI 或兼容的本地 Clef 服务；支持 PNG/JPEG/WebP；`clef-omni` 还支持音频和视频。 |
 | Nace.AI（`nace`） | `drex-max-v1.2`、`drex-max-finance` | 托管 Drex；支持图片，整份请求最多 262,144 tokens。 |
 | meraGPT（`meragpt`） | `decider-1`、`decider-1.1` | 托管 Decider 1.1；支持 PNG/JPEG/WebP，state 加任一单题最多 32,768 tokens。 |
-| Liquid AI（`liquid`） | `d1.2`、`d1.2-ultra` | 托管决策模型；支持文本、图片与 WAV/MP3 音频。 |
+| Liquid AI（`liquid`） | `d1.2`、`d1.2-ultra`、`d1.3-ultra` | 官方直连决策；支持文本、图片与 WAV/MP3 音频。 |
 | Laya（`laya`） | `auto`、`english`、`multilingual`、`typed-decisions` | 自建 [Laya 服务](https://github.com/NandhaKishorM/laya)；仅支持文本；API Key 可选。 |
 | [Chinese Decision](docs/providers.md#chinese-decision)（`chinese-decision`） | `chinese-decision` | 桌面按需启用；使用服务端部署的模型做文本判断，无需 API Key。 |
 | [Google Gemini](docs/providers.md#google-gemini)（`gemini`） | `gemini-decision-1` | 按需启用的托管 API；已实测文本、图片、音频、视频和 PDF。 |
+| [OpenRouter](docs/providers.md#按调用使用-openrouter)（`openrouter`） | Perplexity Decider v1.3、蚂蚁 LingDT Decision Fast 1.0 | 按需启用的托管 API；固定的免费文本决策线路。 |
 | [更多内置组件](docs/providers.md#启用更多决策服务) | Ollama、llama.cpp、OmAI、Hindsight，以及兼容 System One 的服务 | 按需启用。模型旁的标签显示输入和部署能力。 |
 | 自定义 | — | 实现公开的 provider 契约即可接入。 |
 
-凭据、端点和完整能力限制见[模型服务配置](docs/providers.md)。Liquid 两款模型均已通过[文本、图片和音频实测](docs/testing.md#liquid-ai-真实探针)。
+凭据、端点和完整能力限制见[模型服务配置](docs/providers.md)。Liquid 的决策模型均已通过[文本、图片和音频实测](docs/testing.md#liquid-ai-真实探针)。
 
 [System One 模型](https://systemonemodels.org/guides/what-is-a-system-one-model/)是一类决策模型，返回带类型的答案和概率，而不是生成文本。名字借用了 Kahneman 的“快思考”：它们负责门控、路由、评分这类范围明确的判断，写作和推理交给主模型。
 

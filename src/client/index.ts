@@ -80,6 +80,10 @@ const en = {
   providerGemini: 'Gemini Decision 1',
   geminiSummary: 'Evaluate text and media with Google’s Decisions API.',
   geminiPrivacy: 'Requests are sent to Google. For free-tier projects, only send synthetic inputs or material you are allowed to share.',
+  providerOpenRouter: 'OpenRouter Decisions',
+  openrouterSummary: 'Use pinned free text decision routes through OpenRouter.',
+  openrouterKeyHint: 'Use a dedicated OpenRouter key from a workspace with no configured or shared upstream provider credentials (BYOK).',
+  freeRoute: 'Free route',
   providerOllama: 'Ollama',
   providerLlamaCpp: 'llama.cpp',
   providerOmAI: 'OmAI VLX-Decide',
@@ -228,6 +232,10 @@ const zh = {
   providerGemini: 'Gemini Decision 1',
   geminiSummary: '通过 Google 决策 API 评估文本及媒体。',
   geminiPrivacy: '请求会发送给 Google。免费层只提交合成素材或明确允许外发的内容。',
+  providerOpenRouter: 'OpenRouter 决策',
+  openrouterSummary: '使用 OpenRouter 的固定免费文本决策线路。',
+  openrouterKeyHint: '使用未配置或共享上游供应商凭据（BYOK）的工作空间专用 OpenRouter Key。',
+  freeRoute: '免费线路',
   providerOllama: 'Ollama',
   providerLlamaCpp: 'llama.cpp',
   providerOmAI: 'OmAI VLX-Decide',
@@ -501,6 +509,14 @@ const PROVIDERS: ReadonlyArray<ProviderSettings> = [
     timeoutHint: 'timeoutGenericHint',
     note: 'geminiPrivacy',
   },
+  {
+    id: 'openrouter',
+    rowId: 'system1-openrouter',
+    label: 'providerOpenRouter',
+    summary: 'openrouterSummary',
+    keyHint: 'openrouterKeyHint',
+    timeoutHint: 'timeoutGenericHint',
+  },
   localRuntime('ollama', 'providerOllama', 'http://127.0.0.1:11434', ['tev1:0.8b', 'laya:322m-multilingual-bf16']),
   localRuntime('llama-cpp', 'providerLlamaCpp', 'http://127.0.0.1:8080', ['d1-2b-gguf', 'd1-omni-2b-gguf', 'clef-omni-gguf']),
   localRuntime('omai', 'providerOmAI', 'http://127.0.0.1:8000', ['vlx-decide-1.0-2b', 'vlx-decide-1.0-27b']),
@@ -772,7 +788,10 @@ function inputLabels(ctx: Context, entry: OperationCatalogEntry, inputs: readonl
 }
 
 function modelTags(t: Copy, provider: string): string[] {
-  return [t(isLocalProvider(provider) ? 'deploymentLocal' : 'deploymentHosted')]
+  return [
+    t(isLocalProvider(provider) ? 'deploymentLocal' : 'deploymentHosted'),
+    ...(provider === 'openrouter' ? [t('freeRoute')] : []),
+  ]
 }
 
 function tagList(labels: readonly string[], key?: string) {

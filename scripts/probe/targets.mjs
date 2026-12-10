@@ -5,6 +5,7 @@ import * as laya from '../../lib/providers/laya/index.js'
 import * as liquid from '../../lib/providers/liquid/index.js'
 import * as meragpt from '../../lib/providers/meragpt/index.js'
 import * as nace from '../../lib/providers/nace/index.js'
+import * as openrouter from '../../lib/providers/openrouter/index.js'
 import * as typesafe from '../../lib/providers/typesafe/index.js'
 import { CLEF_REVISION } from './local.mjs'
 
@@ -53,6 +54,34 @@ const chinese = {
  * environment it needs, and may add a health preflight or result checks.
  */
 export const targets = {
+  'openrouter-ant': {
+    kind: 'hosted',
+    requiredEnv: ['OPENROUTER_FREE_PROBE_API_KEY'],
+    model: () => 'antdigital/lingdt-decision-fast-1.0:free',
+    timeoutMs: 20_000,
+    skipShortTimeout: true,
+    sample: {
+      state: 'My card was charged twice for one purchase. Please refund the second charge.',
+      questions: {
+        refund: { type: 'noul', instructions: 'Is the customer explicitly requesting a refund?' },
+        topic: { type: 'choice', instructions: 'Which team should handle this request?', criteria: {
+          billing: 'Payments and refunds', tech: 'Software failures',
+        } },
+        urgency: { type: 'score', instructions: 'Score how many card charges this message states.',
+          criteria: ['No card charges', 'One card charge', 'Two card charges'] },
+      },
+    },
+    mount: (ctx) => ctx.plugin(openrouter, { id: 'openrouter-ant', apiKeyEnv: 'OPENROUTER_FREE_PROBE_API_KEY' }),
+    verify: ({ result }) => {
+      const actual = result.meta.executed.model
+      assert.ok(['antdigital/lingdt-decision-fast-1.0-20261126', 'antdigital/lingdt-decision-fast-1.0-20261126:free'].includes(actual))
+      assert.ok(result.answers.refund.answer.probabilityTrue > 0.5)
+      assert.equal(result.answers.topic.answer.value, 'billing')
+      assert.ok(result.answers.urgency.answer.value > 1.5)
+      return {}
+    },
+  },
+
   gemini: {
     kind: 'hosted',
     requiredEnv: ['GEMINI_API_KEY'],

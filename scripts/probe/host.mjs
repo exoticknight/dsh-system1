@@ -134,6 +134,7 @@ try {
   const chineseModels = () => decisionModels('chinese-decision')
   assert.equal(chineseModels(), undefined)
   assert.equal(decisionModels('gemini'), undefined, 'Gemini must start disabled')
+  assert.equal(decisionModels('openrouter'), undefined, 'OpenRouter must start disabled')
   fixture.listen(0, '127.0.0.1')
   await once(fixture, 'listening')
   const fixtureURL = `http://127.0.0.1:${fixture.address().port}`

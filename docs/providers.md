@@ -14,7 +14,7 @@
 | `laya` | `auto`、`english`、`multilingual`、`typed-decisions` | 800 ms | `http://127.0.0.1:8000` | `LAYA_API_KEY`，可选 |
 | `chinese-decision` | `chinese-decision`（桌面，可选启用） | 10,000 ms | `http://127.0.0.1:8787` | 无 |
 | `meragpt` | `decider-1`、`decider-1.1` | 10,000 ms | `https://meragpt.com` | `MERAGPT_API_KEY` |
-| `liquid` | `d1.2`、`d1.2-ultra` | 10,000 ms | `https://api.liquid.ai/decisions` | `LIQUID_API_KEY` |
+| `liquid` | `d1.2`、`d1.2-ultra`、`d1.3-ultra` | 10,000 ms | `https://api.liquid.ai/decisions` | `LIQUID_API_KEY` |
 | `nace` | `drex-max-v1.2`、`drex-max-finance`（托管） | 60,000 ms | `https://console.nace.ai` | `NACE_API_KEY` |
 | `cloudflare` | `clef`、`clef-flash`、`clef-omni` | 800 ms | `https://api.cloudflare.com/client/v4` | `CLOUDFLARE_API_TOKEN` |
 
@@ -104,11 +104,11 @@ API 使用预付费额度。发起探针或推理前请确认账户余额；额�
 
 ## Liquid AI
 
-在 `liquid` 设置页保存 API Key，凭据引用为 `LIQUID_API_KEY`。默认 `baseURL` 是 `https://api.liquid.ai/decisions`；自定义地址须包含兼容的路径前缀，插件会追加 `/v1/systemone`。选择 `d1.2` 或 `d1.2-ultra`，默认超时 10,000 ms。
+在 `liquid` 设置页保存 API Key，凭据引用为 `LIQUID_API_KEY`。默认 `baseURL` 是 `https://api.liquid.ai/decisions`；自定义地址须包含兼容的路径前缀，插件会追加 `/v1/systemone`。决策可选 `d1.2`、`d1.2-ultra` 或 `d1.3-ultra`，默认超时 10,000 ms。新款已通过[官方直连实测](testing.md#liquid-ai-真实探针)：文本、PNG/JPEG/WebP、WAV/MP3。
 
-两款模型均支持 `noul`、`choice` 和 `score`。单次最多 128 道题；共享 state、媒体和任一单题合计最多 65,536 tokens。可以在同一请求中附带最多 8 张 PNG/JPEG/WebP 图片与最多 8 段 WAV/MP3 音频，音频总长最多 300 秒。完整 JSON 请求体（含编码后的附件）须小于 4.5 MB（4,500,000 字节）；大附件宜先压缩。格式和后端限制见 [Liquid 接口文档](https://docs.liquid.ai/lfm/models/d1)。
+这些决策模型均支持 `noul`、`choice` 和 `score`。单次最多 128 道题；共享 state、媒体和任一单题合计最多 65,536 tokens。可以在同一请求中附带最多 8 张 PNG/JPEG/WebP 图片与最多 8 段 WAV/MP3 音频，音频总长最多 300 秒。完整 JSON 请求体（含编码后的附件）须小于 4.5 MB（4,500,000 字节）；大附件宜先压缩。格式和后端限制见 [Liquid 接口文档](https://docs.liquid.ai/lfm/models/d1)。
 
-两款模型都已通过真实接口的文本评分、图片分类和音频判断。见[运行探针与实测样例](testing.md#liquid-ai-真实探针)。
+模型均已通过真实接口的文本、图片和音频实测。见[运行探针与实测样例](testing.md#liquid-ai-真实探针)。
 
 ### 文本与图片定位
 
@@ -184,7 +184,7 @@ ctx.effect(() => ctx.system1.registerImplementation(decideOperation, 'cloudflare
 
 ## 按调用使用 OpenRouter
 
-独立加载 `dsh-system1/providers/openrouter`，然后对这次 `decide()` 显式选用 `perplexity/pplx-decider-v1.3:free`。插件默认从 `OPENROUTER_API_KEY` 读取凭据，开启 DSH credentials 服务时解析同名凭据引用；可通过 `apiKeyEnv` 指定另一引用。使用专用 OpenRouter API key；先确认该 key 所属工作空间没有任何自配或共享的上游供应商凭据（BYOK）。
+在 **组件** 启用 **OpenRouter 决策**，到 **连接设置** 保存 Key，再在 **操作 → 决策** 选模型。也可独立加载 `dsh-system1/providers/openrouter`。默认凭据引用为 `OPENROUTER_API_KEY`；可用 `apiKeyEnv` 指定其他引用。请使用未配置或共享上游供应商凭据（BYOK）的工作空间专用 Key。
 
 ```ts
 import * as openrouter from 'dsh-system1/providers/openrouter'
@@ -197,4 +197,4 @@ const decision = await ctx.system1.decide({
 })
 ```
 
-使用文本或 JSON（JSON 会序列化成文本），支持 `noul`、`choice`、`score`。请求固定发到 OpenRouter Decisions alpha 的 Perplexity 免费端点；仅接收指定版本、费用为零且 `is_byok:false` 的响应。该字段在调用后检查结果，不能阻止或撤销供应商已经产生的费用。逐题拒答或缺失概率时检查 `answers[id].status`。免费额度或端点可能调整；遇到限流或路由不可用请按错误处理。这一路由不会在 OpenRouter 内改用其他模型或供应商。显式 `model` 也不会进入你自己配置的服务兜底链。
+两条已实测的免费线路是 `perplexity/pplx-decider-v1.3:free` 和 [`antdigital/lingdt-decision-fast-1.0:free`](https://openrouter.ai/antdigital/lingdt-decision-fast-1.0%3Afree)。它们接受文本或 JSON（序列化为文本），支持 `noul`、`choice`、`score`。请求固定上游，响应必须匹配指定版本，费用为零且 `is_byok:false`。费用和 BYOK 是响应检查，不能阻止或撤销上游已经产生的费用。逐题拒答或缺失概率时看 `answers[id].status`。显式指定 `model` 会跳过 DSH 的备用路由。

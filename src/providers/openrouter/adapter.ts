@@ -8,7 +8,6 @@ import { createJsonPost } from '../http.js'
 import { normalizeSystemOneResponse } from '../systemone.js'
 import {
   LIQUID_MAX_BODY_BYTES,
-  OPENROUTER_ANT_MODELS,
   OPENROUTER_MODELS,
   OPENROUTER_PAID_MODELS,
   OPENROUTER_ROUTES,
@@ -32,7 +31,6 @@ export interface OpenRouterOptions {
 }
 
 interface CandidateRoutes {
-  ant?: boolean
   paidLiquid?: boolean
 }
 
@@ -43,7 +41,6 @@ interface CandidateRoutes {
 export function createOpenRouterProvider(options: OpenRouterOptions = {}, candidates: CandidateRoutes = {}) {
   const models = [
     ...OPENROUTER_MODELS,
-    ...(candidates.ant ? OPENROUTER_ANT_MODELS : []),
     ...(candidates.paidLiquid ? OPENROUTER_PAID_MODELS : []),
   ]
   function requireRoute(model: string) {

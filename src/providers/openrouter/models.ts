@@ -7,8 +7,10 @@ export const OPENROUTER_ANT_BUILD = 'antdigital/lingdt-decision-fast-1.0-2026112
 export const OPENROUTER_LIQUID_PAID_MODEL = 'liquid/d1.3-ultra'
 export const OPENROUTER_LIQUID_BUILD = 'liquid/d1.3-ultra-20261130'
 
-export const OPENROUTER_MODELS = [{ id: OPENROUTER_FREE_MODEL }] as const
-export const OPENROUTER_ANT_MODELS = [{ id: OPENROUTER_ANT_FREE_MODEL }] as const
+export const OPENROUTER_MODELS = [
+  { id: OPENROUTER_FREE_MODEL },
+  { id: OPENROUTER_ANT_FREE_MODEL },
+] as const
 
 export const OPENROUTER_PAID_MODELS = [{ id: OPENROUTER_LIQUID_PAID_MODEL }] as const
 
@@ -31,7 +33,7 @@ export const LIQUID_MAX_BODY_BYTES = 4_500_000
 const LIQUID_MAX_DECODED_BYTES = LIQUID_MAX_BODY_BYTES * 3 / 4
 
 export const OPENROUTER_ROUTES: Readonly<Record<
-  (typeof OPENROUTER_MODELS | typeof OPENROUTER_ANT_MODELS | typeof OPENROUTER_PAID_MODELS)[number]['id'],
+  (typeof OPENROUTER_MODELS | typeof OPENROUTER_PAID_MODELS)[number]['id'],
   Route
 >> = {
   [OPENROUTER_FREE_MODEL]: {

@@ -14,7 +14,7 @@ An enabled operation can use a per-call `model: { provider, model }` instead of 
 | `laya` | `auto`, `english`, `multilingual`, `typed-decisions` | 800 ms | `http://127.0.0.1:8000` | Optional `LAYA_API_KEY` |
 | `chinese-decision` | `chinese-decision` (desktop, opt-in) | 10,000 ms | `http://127.0.0.1:8787` | None |
 | `meragpt` | `decider-1`, `decider-1.1` | 10,000 ms | `https://meragpt.com` | `MERAGPT_API_KEY` |
-| `liquid` | `d1.2`, `d1.2-ultra` | 10,000 ms | `https://api.liquid.ai/decisions` | `LIQUID_API_KEY` |
+| `liquid` | `d1.2`, `d1.2-ultra`, `d1.3-ultra` | 10,000 ms | `https://api.liquid.ai/decisions` | `LIQUID_API_KEY` |
 | `nace` | `drex-max-v1.2`, `drex-max-finance` (hosted) | 60,000 ms | `https://console.nace.ai` | `NACE_API_KEY` |
 | `cloudflare` | `clef`, `clef-flash`, `clef-omni` | 800 ms | `https://api.cloudflare.com/client/v4` | `CLOUDFLARE_API_TOKEN` |
 
@@ -104,11 +104,11 @@ The API uses prepaid credit. Check your balance before inference; HTTP 402 indic
 
 ## Liquid AI
 
-Save your API key on the `liquid` settings page under `LIQUID_API_KEY`. The default `baseURL` is `https://api.liquid.ai/decisions`. Include the compatible path prefix in custom base URLs; the plugin appends `/v1/systemone`. Choose `d1.2` or `d1.2-ultra`. The default timeout is 10,000 ms.
+Save your API key on the `liquid` settings page under `LIQUID_API_KEY`. The default `baseURL` is `https://api.liquid.ai/decisions`. Include the compatible path prefix in custom base URLs; the plugin appends `/v1/systemone`. Decision supports `d1.2`, `d1.2-ultra`, and `d1.3-ultra`, with a default timeout of 10,000 ms. The new model passed [direct API tests](testing.en.md#liquid-ai-live-probe) for text, PNG/JPEG/WebP, and WAV/MP3.
 
-Both models support `noul`, `choice`, and `score`. Send up to 128 questions; the shared state and media plus any one question can use up to 65,536 tokens. A request can include up to eight PNG/JPEG/WebP images and up to eight WAV/MP3 clips, with up to 300 seconds of audio total. Keep the whole JSON body, including encoded attachments, under 4.5 MB (4,500,000 bytes). For formats and backend limits, see the [Liquid API reference](https://docs.liquid.ai/lfm/models/d1).
+These decision models support `noul`, `choice`, and `score`. Send up to 128 questions; the shared state and media plus any one question can use up to 65,536 tokens. A request can include up to eight PNG/JPEG/WebP images and up to eight WAV/MP3 clips, with up to 300 seconds of audio total. Keep the whole JSON body, including encoded attachments, under 4.5 MB (4,500,000 bytes). For formats and backend limits, see the [Liquid API reference](https://docs.liquid.ai/lfm/models/d1).
 
-Both models passed live text scoring, image classification, and audio checks. See [the probe and live example results](testing.en.md#liquid-ai-live-probe).
+These models passed live text, image, and audio checks. See [the probe and live example results](testing.en.md#liquid-ai-live-probe).
 
 ### Locate text or image regions
 
@@ -184,6 +184,6 @@ The native Tencent WeMM-Decision 4B HTTP schema is unverified. If you already ru
 
 ## Choose OpenRouter for one call
 
-Load `dsh-system1/providers/openrouter` separately, then pass `{ provider: 'openrouter', model: 'perplexity/pplx-decider-v1.3:free' }` as the `model` for `decide()`. The component resolves `OPENROUTER_API_KEY` through the DSH credential service when present, otherwise from the environment. Set `apiKeyEnv` to use another credential reference. Before calling, use a dedicated OpenRouter API key from a workspace with no upstream provider credentials (BYOK), including credentials shared from another workspace.
+Enable **OpenRouter Decisions** under **Components**, save the key in **Connection settings**, then select a model under **Operations → Decision**. Standalone hosts can load `dsh-system1/providers/openrouter` and explicitly pass a model to `decide()`. The default credential reference is `OPENROUTER_API_KEY`; set `apiKeyEnv` to use another. Use a dedicated key from a workspace with no configured or shared upstream provider credentials (BYOK).
 
-The route supports text and JSON (serialized as text), with `noul`, `choice`, and `score`. It calls the OpenRouter Decisions alpha endpoint and accepts only the pinned Perplexity build with reported zero cost and `is_byok:false`. The BYOK flag is checked after the call and cannot prevent or reverse an upstream charge. Check each `answers[id].status` for refusals and missing distributions. OpenRouter controls free quota and endpoint availability. This route will not switch to another OpenRouter model or supplier. Passing an explicit model also skips any fallback chain you configured in the service.
+The live-tested free routes are `perplexity/pplx-decider-v1.3:free` and [`antdigital/lingdt-decision-fast-1.0:free`](https://openrouter.ai/antdigital/lingdt-decision-fast-1.0%3Afree). Both accept text and JSON (serialized as text), with `noul`, `choice`, and `score`. Requests pin the upstream supplier and require the expected build, reported zero cost, and `is_byok:false`. Cost and BYOK are checked after the call and cannot prevent or reverse an upstream charge. Check each `answers[id].status` for refusals and missing distributions. Specifying a model skips DSH's fallback chain.

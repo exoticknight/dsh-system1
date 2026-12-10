@@ -23,14 +23,15 @@ Choose a built-in provider or add one that implements the public provider contra
 | Cloudflare (`cloudflare`) | `clef`, `clef-flash`, `clef-omni` | Workers AI or a compatible local Clef service; PNG/JPEG/WebP; `clef-omni` also accepts audio and video. |
 | Nace.AI (`nace`) | `drex-max-v1.2`, `drex-max-finance` | Hosted Drex; both models accept images and up to 262,144 tokens per request. |
 | meraGPT (`meragpt`) | `decider-1`, `decider-1.1` | Hosted Decider 1.1; accepts PNG/JPEG/WebP and up to 32,768 tokens for state plus any one question. |
-| Liquid AI (`liquid`) | `d1.2`, `d1.2-ultra` | Hosted decision models; accept text, images, and WAV/MP3 audio. |
+| Liquid AI (`liquid`) | `d1.2`, `d1.2-ultra`, `d1.3-ultra` | Direct hosted decisions on text, images, and WAV/MP3 audio. |
 | Laya (`laya`) | `auto`, `english`, `multilingual`, `typed-decisions` | Self-hosted [Laya server](https://github.com/NandhaKishorM/laya); text only; API key optional. |
 | [Chinese Decision](docs/providers.en.md#chinese-decision) (`chinese-decision`) | `chinese-decision` | Opt-in desktop component; uses your server’s checkpoint for text decisions; no API key. |
 | [Google Gemini](docs/providers.en.md#google-gemini) (`gemini`) | `gemini-decision-1` | Opt-in hosted API; live-tested with text, images, audio, video, and PDF. |
+| [OpenRouter](docs/providers.en.md#choose-openrouter-for-one-call) (`openrouter`) | Perplexity Decider v1.3, Ant Digital LingDT Decision Fast 1.0 | Opt-in hosted API; pinned free text decision routes. |
 | [More built-in components](docs/providers.en.md#enable-more-decision-providers) | Ollama, llama.cpp, OmAI, Hindsight, and compatible System One endpoints | Enable only what you need. Model tags show supported inputs and deployment. |
 | Custom | — | Any backend implementing the public provider contract. |
 
-See [provider setup](docs/providers.en.md) for credentials, endpoints, and limits. Both Liquid models passed [live text, image, and audio checks](docs/testing.en.md#liquid-ai-live-probe).
+See [provider setup](docs/providers.en.md) for credentials, endpoints, and limits. The Liquid models passed [live text, image, and audio checks](docs/testing.en.md#liquid-ai-live-probe).
 
 [System One models](https://systemonemodels.org/guides/what-is-a-system-one-model/) are decision models that return typed answers with probabilities instead of generated text. The name borrows Kahneman's "fast thinking": they handle narrow judgments such as gating, routing, and scoring, while the main LLM writes and reasons.
 

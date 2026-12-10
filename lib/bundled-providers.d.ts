@@ -8,6 +8,7 @@ export declare const bundledProviderModules: {
     readonly nace: 'dsh-system1/providers/nace';
     readonly cloudflare: 'dsh-system1/providers/cloudflare';
     readonly gemini: 'dsh-system1/providers/gemini';
+    readonly openrouter: 'dsh-system1/providers/openrouter';
     readonly ollama: 'dsh-system1/providers/ollama';
     readonly 'llama-cpp': 'dsh-system1/providers/llama-cpp';
     readonly omai: 'dsh-system1/providers/omai';

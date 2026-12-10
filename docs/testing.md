@@ -24,6 +24,7 @@
 | `liquid` | 托管 API | `LIQUID_API_KEY` | `LIQUID_MODEL`，默认 `d1.2`；`LIQUID_BASE_URL` |
 | `cloudflare` | 托管 API | `CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID` | `CLOUDFLARE_MODEL`，默认 `clef-flash` |
 | `gemini` | 托管 API | `GEMINI_API_KEY` | — |
+| `openrouter-ant` | 托管 API | `OPENROUTER_FREE_PROBE_API_KEY` | — |
 | `laya` | 本地服务 | Python；首次运行自动准备 | `LAYA_BASE_URL`、`LAYA_MODEL`（默认 `auto`）、`LAYA_TIMEOUT_MS`、`LAYA_API_KEY` |
 | `clef-local` | 本地服务 | Python、Git LFS；首次运行自动准备 | `CLEF_LOCAL_PORT`（默认 `8765`）、`CLEF_DEVICE` |
 
@@ -41,7 +42,11 @@
 
 只有在真实端点用有效凭据验证对应模型、三种决策原语以及准备对外标注的每种输入后，才加入正式组件和支持文档。模拟响应、能保存设置或 HTTP 200 都不能替代这一步。验收记录应带实际执行的模型、已测输入和日期。
 
-火山方舟、Microsoft Foundry、OpenAI Decisions、Baseten、HeyGen，以及 OpenRouter 的蚂蚁 LingDT 和 Liquid d1.3-ultra 仍是候选。
+火山方舟、Microsoft Foundry、OpenAI Decisions、Baseten、HeyGen，以及 **经 OpenRouter 调用**的 Liquid d1.3-ultra 仍待实测。
+
+## OpenRouter 蚂蚁 LingDT 真实探针
+
+2026-12-10 使用专用免费探针 Key 向 OpenRouter 发送一条合成工单。实际由 Ant Digital 的 `antdigital/lingdt-decision-fast-1.0-20261126` 执行：退款判断、财务分类和扣款次数评分均正确，报告费用为 0，`is_byok:false`。复验：配置 `OPENROUTER_FREE_PROBE_API_KEY`，运行 `pnpm build`、`pnpm probe openrouter-ant`；固定上游和免费价上限，不执行额外的短超时请求。
 
 ## Gemini 真实探针
 
@@ -70,7 +75,9 @@ Finance 文本推理可将 `NACE_MODEL` 设为 `drex-max-finance` 后运行同�
 
 ## Liquid AI 真实探针
 
-在仓库根目录的 `.env.local` 设置 `LIQUID_API_KEY`。运行 `pnpm build` 后，用 `pnpm probe liquid` 测试默认模型 `d1.2`；要测试 `d1.2-ultra`，先设置 `LIQUID_MODEL=d1.2-ultra`。探针会发送一次含三种原语的文本请求，可能使用账户额度。要检查多模态，用 [Liquid 模型](providers.md#liquid-ai)调用 `decide()`，同时传入 `state`、`images` 和 `audio`。
+在仓库根目录的 `.env.local` 设置 `LIQUID_API_KEY`。运行 `pnpm build` 后，用 `pnpm probe liquid` 测试默认模型 `d1.2`；要测试 Ultra，设置 `LIQUID_MODEL=d1.2-ultra` 或 `d1.3-ultra`。探针发送一条含三种原语的合成文本请求，可能使用账户额度。
+
+2026-12-10 通过 Liquid 官方端点实测 `d1.3-ultra`。三次合成请求分别覆盖纯文本、PNG + WAV、JPEG + WebP + MP3，共 10 题全部正确，服务均回报 `d1.3-ultra`。用不同颜色分别检验 JPEG、WebP 是否被正确读取。服务共报告 536 个输入 token、0 个输出 token。此次验收覆盖决策，定位目录保持原有两个型号。
 
 一次多模态验收中，两款模型各收到一份标记为高优先级的合成工单、一张纯红 PNG 和一段 2.8 秒的英文合成 WAV，内容是「我看见的是一只斑马」。同一请求中分别验证了文本评分、图片分类和音频的是非判断。
 

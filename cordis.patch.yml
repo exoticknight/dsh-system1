@@ -53,6 +53,12 @@
       config:
         id: gemini
         apiKeyEnv: GEMINI_API_KEY
+    - id: system1-openrouter
+      name: dsh-system1/providers/openrouter
+      disabled: true
+      config:
+        id: openrouter
+        apiKeyEnv: OPENROUTER_API_KEY
     - id: system1-ollama
       name: dsh-system1/providers/ollama
       disabled: true

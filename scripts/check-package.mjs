@@ -74,15 +74,16 @@ import example, { countWords } from './operation.js'
 const ctx=new Context()
 const service=await ctx.plugin(Service,{defaultModel:{provider:'test',model:'fixture'}})
 const publicBundle=readFileSync(new URL('../cordis.patch.yml',import.meta.resolve('dsh-system1')),'utf8')
-for (const id of ['volcengine','microsoft','openai','baseten','heygen','openrouter']) {
+for (const id of ['volcengine','microsoft','openai','baseten','heygen']) {
   assert.ok(!publicBundle.includes('id: system1-'+id), 'Pending provider is bundled: '+id)
-  if(id!=='openrouter') assert.throws(
+  assert.throws(
     ()=>import.meta.resolve('dsh-system1/providers/'+id),
     {code:'ERR_PACKAGE_PATH_NOT_EXPORTED'},
   )
 }
 const newProviders: Record<string, string> = {
   gemini: 'gemini-decision-1',
+  openrouter: 'antdigital/lingdt-decision-fast-1.0:free',
   ollama: 'tev1:0.8b', 'llama-cpp': 'd1-2b-gguf', omai: 'vlx-decide-1.0-2b',
   hindsight: 'hs-decide-1-flash', 'local-systemone': 'compatible',
 }
@@ -214,7 +215,7 @@ const optIn=new Context()
 const optInService=await optIn.plugin(Service,{})
 const openrouterModel='perplexity/pplx-decider-v1.3:free'
 assert.equal(typeof openrouter.createOpenRouterProvider,'function')
-assert.deepEqual(openrouter.OPENROUTER_MODELS,[{id:openrouterModel}])
+assert.deepEqual(openrouter.OPENROUTER_MODELS,[{id:openrouterModel},{id:'antdigital/lingdt-decision-fast-1.0:free'}])
 process.env.OPENROUTER_API_KEY='offline-fixture-key'
 const openrouterFork=await optIn.plugin(openrouter,{})
 const openrouterAnswer=await optIn.system1.decide({
