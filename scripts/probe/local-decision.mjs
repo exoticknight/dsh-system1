@@ -2,8 +2,10 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
-import System1 from '../../lib/index.js'
+import System1, { decideOperation } from '../../lib/index.js'
 import * as localSystemOne from '../../lib/providers/local-systemone/index.js'
+import { createLocalSystemOneProvider as createCandidateProvider } from '../../lib/providers/local-systemone/adapter.js'
+import { LOCAL_SYSTEMONE_MODELS as knownPresets } from '../../lib/providers/local-systemone/models.js'
 
 const [model, endpoint, directory, ...types] = process.argv.slice(2)
 const selected = types.length ? types : ['text']
@@ -26,7 +28,8 @@ for (const [kind, [original, filename]] of Object.entries(controls)) {
   media[kind] = [...media[original]]
   media[kind][1] = filename
 }
-if (!model || !endpoint || !selected.every((type) => type === 'text' || type === 'text-zh' || (directory && Object.hasOwn(media, type)))) {
+if (!knownPresets.some(({ id }) => id === model) || !endpoint ||
+    !selected.every((type) => type === 'text' || type === 'text-zh' || (directory && Object.hasOwn(media, type)))) {
   console.error('Usage: node scripts/probe/local-decision.mjs <preset> <loopback URL> [fixture directory] [text text-zh png jpeg webp wav mp4 png-blue wav-elephant mp4-reverse]')
   process.exit(2)
 }
@@ -73,9 +76,15 @@ const samples = selected.map((kind) => {
 })
 const ctx = new Context()
 const service = await ctx.plugin(System1)
-const provider = await ctx.plugin(localSystemOne, {
-  id: 'local-live', model, baseURL: address.href, timeoutMs: 180_000,
-})
+const options = { model, baseURL: address.href, timeoutMs: 180_000 }
+let dispose
+if (localSystemOne.LOCAL_SYSTEMONE_MODELS.some(({ id }) => id === model)) {
+  const provider = await ctx.plugin(localSystemOne, { id: 'local-live', ...options })
+  dispose = () => provider.dispose()
+} else {
+  // New presets can be tested here before they qualify for the public plugin.
+  dispose = ctx.system1.registerImplementation(decideOperation, 'local-live', createCandidateProvider(options))
+}
 try {
   for (const { kind, ...input } of samples) {
     const started = performance.now()
@@ -95,7 +104,7 @@ try {
     if (!correct) process.exitCode = 1
   }
 } finally {
-  await provider.dispose()
+  await dispose()
   await service.dispose()
 }
 
