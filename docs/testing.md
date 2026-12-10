@@ -68,6 +68,14 @@ OmAI 测试只跑 2B：原厂 BF16 权重与 HTTP 服务在 WSL CPU、PyTorch 2.
 
 媒体探针用 `node scripts/probe/local-decision.mjs <预设> <本机服务根地址> <合成素材目录> text png jpeg webp mp4`；为 `d1-omni-2b-gguf` 另加 `wav`。图片分别用红色 `red.png`、蓝色 `blue.jpg`、绿色 `green.webp`，视频用绿屏接蓝屏的 `transition.mp4`，音频用朗读 “The animal I saw was a zebra.” 的 `zebra.wav`。
 
+本地 Clef-Omni 用 llama.cpp b12977 在 WSL CPU 上启动：
+
+```sh
+llama-server -m clef-omni-Pollard-IQ2_XXS.gguf --mmproj mmproj-clef-omni-BF16.gguf -ngl 0 -t 6 -c 2048 -b 2048 -ub 2048 -np 1 --no-warmup
+```
+
+选择 `clef-omni-gguf`，探针参数用 `text png jpeg webp wav mp4 png-blue wav-elephant mp4-reverse`。后三项保持问题和选项顺序不变，只替换附件：纯蓝的 `blue.png`、将 zebra 改读为 elephant 的 `elephant.wav`、蓝屏接绿屏的 `reverse.mp4`。九次请求的三种决策均正确；正放和倒放时，模型选择“绿→蓝”的概率从 98.6% 降到 2.6%。
+
 ## Nace 凭据与真实探针
 
 DSH 的 `nace` provider 将 API Key 存入 DSH credentials，引用名为 `NACE_API_KEY`；真实探针从仓库根目录的 `.env.local` 读取该变量。将密钥写入被 Git 忽略的 `.env.local`，不要提交。探针在官方端点默认使用 `drex-max-v1.2`；如用 `NACE_BASE_URL` 指定兼容服务，则默认使用 `drex-v2.0`。通过 `NACE_MODEL` 显式指定该部署支持的模型。

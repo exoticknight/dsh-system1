@@ -173,7 +173,8 @@ ctx.effect(() => ctx.system1.registerImplementation(decideOperation, 'cloudflare
 | 组件 | 本包预设 | 送给该预设的输入 |
 | --- | --- | --- |
 | [Ollama](https://docs.ollama.com/capabilities/decision)（`ollama`） | `tev1:0.8b`、`laya:322m-multilingual-bf16` | 文本；已在 0.40.21 实测。默认端口 11434，超时 180 秒，以便冷启动 |
-| [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md#post-v1systemone-typesafe-compatible-system-one-api)（`llama-cpp`） | `d1-2b-gguf`、`d1-omni-2b-gguf` | 两款均支持文本、PNG/JPEG/WebP、MP4；Omni 另支持 WAV。实测 b12977 和对应投影器，服务端 PATH 需有 FFmpeg 和 FFprobe |
+| [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md#post-v1systemone-typesafe-compatible-system-one-api)（`llama-cpp`） | `d1-2b-gguf`、`d1-omni-2b-gguf` | 两款均支持文本、PNG/JPEG/WebP、MP4；d1-Omni 另支持 WAV。实测 b12977 和对应投影器，服务端 PATH 需有 FFmpeg 和 FFprobe |
+| llama.cpp（`llama-cpp`） | `clef-omni-gguf` | 文本、PNG/JPEG/WebP、WAV、MP4；已在 b12977 实测 [IQ2_XXS 权重和配套 BF16 投影器](https://huggingface.co/PollardWeights/clef-omni-Pollard/tree/f410b0a36942ace2be3114f3ed0a40a67d044a50)，服务端需有 FFmpeg 和 FFprobe |
 | [OmAI VLX-Decide](https://huggingface.co/omlab/VLX-Decide-1.0-2B#serve-locally)（`omai`） | `vlx-decide-1.0-2b`（本机实测）、`vlx-decide-1.0-27b`（同协议兼容） | 文本、PNG/JPEG/WebP、MP4。默认端口 8000，超时 180 秒 |
 | 自托管 System One（`local-systemone`） | `compatible` | 文本。填写服务根地址和其实际模型 ID；服务须返回三种原语的 System One 响应 |
 
@@ -181,7 +182,7 @@ ctx.effect(() => ctx.system1.registerImplementation(decideOperation, 'cloudflare
 
 切换到 27B 时，连接启动了 27B 权重的服务。默认核对响应模型名 `VLX-Decide-1.0-27B`；如果启动时用 `--name` 设置了别名，将同一名称填入 **服务端模型 ID**。[OmAI 官方 27B 配置](https://huggingface.co/omlab/VLX-Decide-1.0-27B/tree/0d85262fb80f4682770b68843f38d89717565345)要求 80 GB 显存。
 
-本地 Clef-Omni 和 Hindsight 暂不开放预设。还没有核实腾讯 WeMM-Decision 4B 原厂服务的公开 HTTP 契约。已有可用的 System One 包装服务时，可先用 `compatible` 跑文本对照；该预设不声明 WeMM 专用图片协议。
+Hindsight 暂不开放本地预设。还没有核实腾讯 WeMM-Decision 4B 原厂服务的公开 HTTP 契约。已有可用的 System One 包装服务时，可先用 `compatible` 跑文本对照；该预设不声明 WeMM 专用图片协议。
 
 ## 按调用使用 OpenRouter
 

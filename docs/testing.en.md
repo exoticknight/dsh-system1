@@ -68,6 +68,14 @@ A larger local model in the same family can qualify through the same HTTP contra
 
 For media, run `node scripts/probe/local-decision.mjs <preset> <loopback service URL> <synthetic fixture directory> text png jpeg webp mp4`; add `wav` for `d1-omni-2b-gguf`. Supply a red `red.png`, blue `blue.jpg`, green `green.webp`, green-to-blue `transition.mp4`, and `zebra.wav` saying “The animal I saw was a zebra.”
 
+Run local Clef-Omni on a WSL CPU with llama.cpp b12977:
+
+```sh
+llama-server -m clef-omni-Pollard-IQ2_XXS.gguf --mmproj mmproj-clef-omni-BF16.gguf -ngl 0 -t 6 -c 2048 -b 2048 -ub 2048 -np 1 --no-warmup
+```
+
+For `clef-omni-gguf`, pass `text png jpeg webp wav mp4 png-blue wav-elephant mp4-reverse`. The last three keep the questions and option order fixed: supply a blue `blue.png`, change “zebra” to “elephant” in `elephant.wav`, and reverse the video in `reverse.mp4`. All three decisions were correct in each of the nine requests. Reversing the video lowered the choice probability for green → blue from 98.6% to 2.6%.
+
 ## Nace credentials and live probe
 
 The DSH provider stores its API key in DSH credentials under `NACE_API_KEY`; the live probe instead reads `NACE_API_KEY` from the repository-root `.env.local`. Add the key there without committing the file. The probe defaults to `drex-max-v1.2` at the official endpoint, or to `drex-v2.0` when `NACE_BASE_URL` points to a compatible deployment. Set `NACE_MODEL` to select a different model supported by that deployment.

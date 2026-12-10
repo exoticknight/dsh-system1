@@ -102,6 +102,11 @@ export declare const LOCAL_SYSTEMONE_MODELS: readonly [{
             readonly maxCount: 1;
             readonly maxBytesPerItem: number;
         };
+        readonly videos: {
+            readonly formats: readonly ['video/mp4'];
+            readonly maxCount: 1;
+            readonly maxBytesPerItem: number;
+        };
     };
 }, {
     readonly id: 'vlx-decide-1.0-2b';

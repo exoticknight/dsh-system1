@@ -16,8 +16,18 @@ const media = {
   wav: ['audio', 'zebra.wav', 'audio/wav', 'Which animal does the speaker say they saw?', 'Zebra', 'Elephant'],
   mp4: ['videos', 'transition.mp4', 'video/mp4', 'Which color change occurs from start to end?', 'Green then blue', 'Blue then green'],
 }
+// Keep the questions and answer order fixed; only the attachment changes.
+const controls = {
+  'png-blue': ['png', 'blue.png'],
+  'wav-elephant': ['wav', 'elephant.wav'],
+  'mp4-reverse': ['mp4', 'reverse.mp4'],
+}
+for (const [kind, [original, filename]] of Object.entries(controls)) {
+  media[kind] = [...media[original]]
+  media[kind][1] = filename
+}
 if (!model || !endpoint || !selected.every((type) => type === 'text' || type === 'text-zh' || (directory && Object.hasOwn(media, type)))) {
-  console.error('Usage: node scripts/probe/local-decision.mjs <preset> <loopback URL> [fixture directory] [text text-zh png jpeg webp wav mp4]')
+  console.error('Usage: node scripts/probe/local-decision.mjs <preset> <loopback URL> [fixture directory] [text text-zh png jpeg webp wav mp4 png-blue wav-elephant mp4-reverse]')
   process.exit(2)
 }
 const address = new URL(endpoint)
@@ -75,8 +85,10 @@ try {
     const validated = Boolean(result.meta.executed) && check.status === 'ok' &&
       pick.status === 'ok' && rate.status === 'ok' &&
       complete(Object.values(pick.answer.probabilities)) && complete(rate.answer.probabilities)
-    const correct = validated && check.answer.probabilityTrue > 0.5 &&
-      pick.answer.value === 'expected' && rate.answer.value > 0.5
+    const control = Object.hasOwn(controls, kind)
+    const correct = validated && (control
+      ? check.answer.probabilityTrue < 0.5 && pick.answer.value === 'other' && rate.answer.value < 0.5
+      : check.answer.probabilityTrue > 0.5 && pick.answer.value === 'expected' && rate.answer.value > 0.5)
     console.log(JSON.stringify({ model, kind, status: !validated ? 'failed' : correct ? 'verified' : 'wrong_answer',
       elapsedMs: Math.round(performance.now() - started), ...result }))
     if (!correct) process.exitCode = 1

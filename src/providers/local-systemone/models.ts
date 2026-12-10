@@ -61,7 +61,7 @@ export const LOCAL_SYSTEMONE_MODELS = [
   },
   {
     id: 'clef-omni-gguf', title: 'Clef-Omni GGUF', runtime: 'llama.cpp', baseURL: llamaURL,
-    capabilities: { ...llama, maxChoiceOptions: 255, audio },
+    capabilities: { ...llama, maxChoiceOptions: 255, audio, videos },
   },
   {
     id: 'vlx-decide-1.0-2b', title: 'OmAI VLX-Decide 1.0 2B', runtime: 'omai', baseURL: pythonURL,

@@ -23,7 +23,7 @@ const answers = {
 const fixture = (model: string) => Response.json({ model, answers, usage: { input_tokens: 84 } })
 
 test('local presets without either kind of support evidence remain unavailable', () => {
-  const unavailable = 'clef-omni-gguf' as local.LocalSystemOneModel
+  const unavailable = 'hs-decide-1-flash' as local.LocalSystemOneModel
   assert.ok(!local.LOCAL_SYSTEMONE_MODELS.some(({ id }) => id === unavailable))
   assert.throws(() => local.createLocalSystemOneProvider({ model: unavailable }), TypeError)
   for (const model of ['tev1:0.8b', 'vlx-decide-1.0-2b'] as const)
@@ -75,7 +75,7 @@ test('Ollama uses its fixed installed tag and reports all three decisions withou
   assert.deepEqual(result.result.answers.severity, { status: 'ok', answer: { type: 'score', value: 0.75, levels: ['low', 'high'], probabilities: [0.25, 0.75] } })
 })
 
-test('llama.cpp unifies attachments in files and local Clef-Omni rejects video before sending', async () => {
+test('llama.cpp sends Clef-Omni and Liquid attachments in files', async () => {
   const image = { mediaType: 'image/png', data: 'AQID' } as const
   const audio = { mediaType: 'audio/wav', data: 'BAUG' } as const
   const videos = [{ mediaType: 'video/mp4', data: 'BwgJ' }] as const
@@ -88,17 +88,16 @@ test('llama.cpp unifies attachments in files and local Clef-Omni rejects video b
     },
   }
   const request = { state: 'Evidence', questions, images: [image], audio: [audio], requestId: 'fixture' }
-  const clef = createLocalSystemOneProvider({ ...options, model: 'clef-omni-gguf' })
-  await assert.rejects(clef.evaluate({ ...request, model: 'clef-omni-gguf', videos }, signals()),
-    (error: unknown) => error instanceof System1ProviderError && error.detail.code === 'unsupported')
-  assert.equal(sent.length, 0)
+  const clef = local.createLocalSystemOneProvider({ ...options, model: 'clef-omni-gguf' })
+  await clef.evaluate({ ...request, model: 'clef-omni-gguf', videos }, signals())
   const liquid = createLocalSystemOneProvider({ ...options, model: 'd1-omni-2b-gguf', upstreamModel: 'my-omni' })
   const result = await liquid.evaluate({ ...request, model: 'd1-omni-2b-gguf', videos }, signals())
   assert.equal(result.model, 'installed.gguf')
-  assert.deepEqual(sent, [{
-    model: 'my-omni', state: 'Evidence', questions,
-    files: ['data:image/png;base64,AQID', 'data:audio/wav;base64,BAUG', 'data:video/mp4;base64,BwgJ'],
-  }])
+  const files = ['data:image/png;base64,AQID', 'data:audio/wav;base64,BAUG', 'data:video/mp4;base64,BwgJ']
+  assert.deepEqual(sent, [
+    { state: 'Evidence', questions, files },
+    { model: 'my-omni', state: 'Evidence', questions, files },
+  ])
 })
 
 test('OmAI sends image and video data URLs in separate fields and retains the actual model', async () => {
