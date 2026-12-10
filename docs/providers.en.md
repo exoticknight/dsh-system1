@@ -160,7 +160,7 @@ Enable a provider under **Components**, save its credentials or connection setti
 
 ### Google Gemini
 
-Enable **Gemini Decision 1** under **Components**, save your AI Studio API key in **Connection settings**, then select `gemini-decision-1` under **Operations → Decision**. Standalone hosts can set `GEMINI_API_KEY`. Google's [Decisions API](https://aistudio.google.com/docs/decisions-api) serves `noul`, `choice`, and `score`.
+Enable **Gemini** under **Components**, save your AI Studio API key in **Connection settings**, then select `gemini-decision-1` under **Operations → Decision**. Standalone hosts can set `GEMINI_API_KEY`. Google's [Decisions API](https://aistudio.google.com/docs/decisions-api) serves `noul`, `choice`, and `score`.
 
 Live-tested inputs: text, PNG/JPEG/WebP, WAV/MP3, MP4/WebM, and PDF. Pass a PDF as `documents: [{ mediaType: 'application/pdf', data }]`, with Base64 `data`. See the [live probe results](testing.en.md#gemini-live-probe).
 
@@ -176,8 +176,8 @@ Start a service you manage first, then enable its component and choose the match
 | Ollama (`ollama`) | [`d3:2b-q8_0`](https://ollama.com/library/d3:2b-q8_0) | Text, PNG/JPEG/WebP; verified on Windows Ollama 0.40.21. Run `ollama pull d3:2b-q8_0` and select the matching preset |
 | [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md#post-v1systemone-typesafe-compatible-system-one-api) (`llama-cpp`) | `d1-2b-gguf`, `d1-omni-2b-gguf` | Both: text, PNG/JPEG/WebP, MP4. Omni also accepts WAV. Tested with b12977 and matching projectors; put both FFmpeg and FFprobe on the server PATH |
 | llama.cpp (`llama-cpp`) | `clef-omni-gguf` | Text, PNG/JPEG/WebP, WAV and MP4. Verified on b12977 with [IQ2_XXS weights and the matching BF16 projector](https://huggingface.co/PollardWeights/clef-omni-Pollard/tree/f410b0a36942ace2be3114f3ed0a40a67d044a50); put FFmpeg and FFprobe on the server PATH |
-| [OmAI VLX-Decide](https://huggingface.co/omlab/VLX-Decide-1.0-2B#serve-locally) (`omai`) | `vlx-decide-1.0-2b` (live-tested locally), `vlx-decide-1.0-27b` (protocol compatible) | Text, PNG/JPEG/WebP, MP4. Default port 8000 and timeout 180 s |
-| [Hindsight Decision](https://huggingface.co/hindsight-ai/hs-decide-1-flash/tree/1127) (`hindsight`) | `hs-decide-1-flash` | Text; English and Chinese verified on the official CPU Transformers server. Default port 18897; see [setup and probe](testing.en.md#hindsight-local-probe) |
+| [OmAI](https://huggingface.co/omlab/VLX-Decide-1.0-2B#serve-locally) (`omai`) | `vlx-decide-1.0-2b` (live-tested locally), `vlx-decide-1.0-27b` (protocol compatible) | Text, PNG/JPEG/WebP, MP4. Default port 8000 and timeout 180 s |
+| [Hindsight](https://huggingface.co/hindsight-ai/hs-decide-1-flash/tree/1127) (`hindsight`) | `hs-decide-1-flash` | Text; English and Chinese verified on the official CPU Transformers server. Default port 18897; see [setup and probe](testing.en.md#hindsight-local-probe) |
 | Self-hosted System One (`local-systemone`) | `LemonDecider-4B-v3.2` (inclusionAI) | Text/JSON and one PNG, JPEG or WebP. Verified with the original BF16 HTTP server on WSL CPU, port 18174; see [setup](testing.en.md#lemondecider-local-probe) |
 | Self-hosted System One (`local-systemone`) | `compatible` | Text. Enter the server root and upstream model ID; that server must return System One answers for all three primitives |
 
@@ -189,6 +189,6 @@ The native Tencent WeMM-Decision 4B HTTP schema is unverified. If you already ru
 
 ## Choose OpenRouter for one call
 
-Enable **OpenRouter Decisions** under **Components**, save the key in **Connection settings**, then select a model under **Operations → Decision**. Standalone hosts can load `dsh-system1/providers/openrouter` and explicitly pass a model to `decide()`. The default credential reference is `OPENROUTER_API_KEY`; set `apiKeyEnv` to use another. Use a dedicated key from a workspace with no configured or shared upstream provider credentials (BYOK).
+Enable **OpenRouter** under **Components**, save the key in **Connection settings**, then select a model under **Operations → Decision**. Standalone hosts can load `dsh-system1/providers/openrouter` and explicitly pass a model to `decide()`. The default credential reference is `OPENROUTER_API_KEY`; set `apiKeyEnv` to use another. Use a dedicated key from a workspace with no configured or shared upstream provider credentials (BYOK).
 
 The live-tested free routes are `perplexity/pplx-decider-v1.3:free` and [`antdigital/lingdt-decision-fast-1.0:free`](https://openrouter.ai/antdigital/lingdt-decision-fast-1.0%3Afree). Both accept text and JSON (serialized as text), with `noul`, `choice`, and `score`. Requests pin the upstream supplier and require the expected build, reported zero cost, and `is_byok:false`. Cost and BYOK are checked after the call and cannot prevent or reverse an upstream charge. Check each `answers[id].status` for refusals and missing distributions. Specifying a model skips DSH's fallback chain.

@@ -26,13 +26,13 @@
 | Liquid AI（`liquid`） | `d1.2`、`d1.2-ultra`、`d1.3-ultra` | 官方直连决策；支持文本、图片与 WAV/MP3 音频。 |
 | Laya（`laya`） | `auto`、`english`、`multilingual`、`typed-decisions` | 自建 [Laya 服务](https://github.com/NandhaKishorM/laya)；仅支持文本；API Key 可选。 |
 | [Chinese Decision](docs/providers.md#chinese-decision)（`chinese-decision`） | `chinese-decision` | 桌面按需启用；使用服务端部署的模型做文本判断，无需 API Key。 |
-| [Google Gemini](docs/providers.md#google-gemini)（`gemini`） | `gemini-decision-1` | 按需启用的托管 API；已实测文本、图片、音频、视频和 PDF。 |
+| [Gemini](docs/providers.md#google-gemini)（`gemini`） | `gemini-decision-1` | 按需启用的托管 API；已实测文本、图片、音频、视频和 PDF。 |
 | [OpenRouter](docs/providers.md#按调用使用-openrouter)（`openrouter`） | Perplexity Decider v1.3、蚂蚁 LingDT Decision Fast 1.0 | 按需启用的托管 API；固定的免费文本决策线路。 |
 | Ollama（`ollama`） | `tev1:0.8b`、`laya:322m-multilingual-bf16`、`d3:2b-q8_0` | 本地运行时；三款支持文本，d3 另通过图片实测。 |
 | llama.cpp（`llama-cpp`） | `d1-2b-gguf`、`d1-omni-2b-gguf`、`clef-omni-gguf` | 本地运行时；三款支持图片和 MP4，两款 Omni 另支持 WAV。 |
-| OmAI VLX-Decide（`omai`） | `vlx-decide-1.0-2b`、`vlx-decide-1.0-27b` | 自托管；文本、图片、MP4。2B 已实测，27B 按同协议兼容。 |
-| Hindsight Decision（`hindsight`） | `hs-decide-1-flash` | 自托管；Transformers CPU 服务已实测文本与 JSON 输入。 |
-| 自托管 System One（`local-systemone`） | 填写服务端实际模型 ID | `compatible` 是自定义文本连接的预设名。 |
+| OmAI（`omai`） | `vlx-decide-1.0-2b`、`vlx-decide-1.0-27b` | 自托管；文本、图片、MP4。2B 已实测，27B 按同协议兼容。 |
+| Hindsight（`hindsight`） | `hs-decide-1-flash` | 自托管；Transformers CPU 服务已实测文本与 JSON 输入。 |
+| 自托管 System One（`local-systemone`） | `LemonDecider-4B-v3.2`（inclusionAI）；自定义连接填写服务端模型 ID | LemonDecider 支持文本/JSON 和单张图片；`compatible` 是通用文本连接预设。 |
 | 自定义 | — | 实现公开的 provider 契约即可接入。 |
 
 凭据、端点和完整能力限制见[模型服务配置](docs/providers.md)。Liquid 的决策模型均已通过[文本、图片和音频实测](docs/testing.md#liquid-ai-真实探针)。

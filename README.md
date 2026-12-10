@@ -26,13 +26,13 @@ Choose a provider component to route the request, then a model to answer it. For
 | Liquid AI (`liquid`) | `d1.2`, `d1.2-ultra`, `d1.3-ultra` | Direct hosted decisions on text, images, and WAV/MP3 audio. |
 | Laya (`laya`) | `auto`, `english`, `multilingual`, `typed-decisions` | Self-hosted [Laya server](https://github.com/NandhaKishorM/laya); text only; API key optional. |
 | [Chinese Decision](docs/providers.en.md#chinese-decision) (`chinese-decision`) | `chinese-decision` | Opt-in desktop component; uses your server’s checkpoint for text decisions; no API key. |
-| [Google Gemini](docs/providers.en.md#google-gemini) (`gemini`) | `gemini-decision-1` | Opt-in hosted API; live-tested with text, images, audio, video, and PDF. |
+| [Gemini](docs/providers.en.md#google-gemini) (`gemini`) | `gemini-decision-1` | Opt-in hosted API; live-tested with text, images, audio, video, and PDF. |
 | [OpenRouter](docs/providers.en.md#choose-openrouter-for-one-call) (`openrouter`) | Perplexity Decider v1.3, Ant Digital LingDT Decision Fast 1.0 | Opt-in hosted API; pinned free text decision routes. |
 | Ollama (`ollama`) | `tev1:0.8b`, `laya:322m-multilingual-bf16`, `d3:2b-q8_0` | Local runtime; all three take text. d3 also passed live image tests. |
 | llama.cpp (`llama-cpp`) | `d1-2b-gguf`, `d1-omni-2b-gguf`, `clef-omni-gguf` | Local runtime; all three take images and MP4. Both Omni models also take WAV. |
-| OmAI VLX-Decide (`omai`) | `vlx-decide-1.0-2b`, `vlx-decide-1.0-27b` | Self-hosted; text, images, MP4. The 2B checkpoint was tested; 27B is protocol compatible. |
-| Hindsight Decision (`hindsight`) | `hs-decide-1-flash` | Self-hosted; text and JSON inputs verified on the Transformers CPU server. |
-| Self-hosted System One (`local-systemone`) | Enter the model ID served by your endpoint | `compatible` is the connection preset for a custom text endpoint. |
+| OmAI (`omai`) | `vlx-decide-1.0-2b`, `vlx-decide-1.0-27b` | Self-hosted; text, images, MP4. The 2B checkpoint was tested; 27B is protocol compatible. |
+| Hindsight (`hindsight`) | `hs-decide-1-flash` | Self-hosted; text and JSON inputs verified on the Transformers CPU server. |
+| Self-hosted System One (`local-systemone`) | `LemonDecider-4B-v3.2` (inclusionAI); enter your server’s model ID for a custom connection | LemonDecider takes text/JSON and one image; `compatible` is the generic text connection preset. |
 | Custom | — | Any backend implementing the public provider contract. |
 
 See [provider setup](docs/providers.en.md) for credentials, endpoints, and limits. The Liquid models passed [live text, image, and audio checks](docs/testing.en.md#liquid-ai-live-probe).

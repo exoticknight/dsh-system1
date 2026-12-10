@@ -10,7 +10,7 @@ import { findProviderModel } from '../models.js'
 import { normalizeSystemOneResponse } from '../systemone.js'
 import { OPENAI_MODELS } from './models.js'
 
-const providerName = 'OpenAI Decisions'
+const providerName = 'OpenAI'
 const capabilities: ModelCapabilities = {
   primitives: ['noul', 'choice', 'score'],
   maxQuestions: 400,

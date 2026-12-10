@@ -160,7 +160,7 @@ ctx.effect(() => ctx.system1.registerImplementation(decideOperation, 'cloudflare
 
 ### Google Gemini
 
-在 **组件** 中启用 **Gemini Decision 1**，到 **连接设置** 保存 AI Studio API Key，再在 **操作 → 决策** 选择 `gemini-decision-1`。独立宿主可使用 `GEMINI_API_KEY`。该模型通过 Google 的[决策 API](https://aistudio.google.com/docs/decisions-api)提供 `noul`、`choice`、`score`。
+在 **组件** 中启用 **Gemini**，到 **连接设置** 保存 AI Studio API Key，再在 **操作 → 决策** 选择 `gemini-decision-1`。独立宿主可使用 `GEMINI_API_KEY`。该模型通过 Google 的[决策 API](https://aistudio.google.com/docs/decisions-api)提供 `noul`、`choice`、`score`。
 
 已真实验证的输入：文本、PNG/JPEG/WebP、WAV/MP3、MP4/WebM 和 PDF。PDF 使用 `documents: [{ mediaType: 'application/pdf', data }]`，其中 `data` 为 Base64。见[验收记录](testing.md#gemini-真实探针)。
 
@@ -176,8 +176,8 @@ ctx.effect(() => ctx.system1.registerImplementation(decideOperation, 'cloudflare
 | Ollama（`ollama`） | [`d3:2b-q8_0`](https://ollama.com/library/d3:2b-q8_0) | 文本、PNG/JPEG/WebP；在 Windows Ollama 0.40.21 实测。运行 `ollama pull d3:2b-q8_0` 后选择同名预设 |
 | [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md#post-v1systemone-typesafe-compatible-system-one-api)（`llama-cpp`） | `d1-2b-gguf`、`d1-omni-2b-gguf` | 两款均支持文本、PNG/JPEG/WebP、MP4；d1-Omni 另支持 WAV。实测 b12977 和对应投影器，服务端 PATH 需有 FFmpeg 和 FFprobe |
 | llama.cpp（`llama-cpp`） | `clef-omni-gguf` | 文本、PNG/JPEG/WebP、WAV、MP4；已在 b12977 实测 [IQ2_XXS 权重和配套 BF16 投影器](https://huggingface.co/PollardWeights/clef-omni-Pollard/tree/f410b0a36942ace2be3114f3ed0a40a67d044a50)，服务端需有 FFmpeg 和 FFprobe |
-| [OmAI VLX-Decide](https://huggingface.co/omlab/VLX-Decide-1.0-2B#serve-locally)（`omai`） | `vlx-decide-1.0-2b`（本机实测）、`vlx-decide-1.0-27b`（同协议兼容） | 文本、PNG/JPEG/WebP、MP4。默认端口 8000，超时 180 秒 |
-| [Hindsight Decision](https://huggingface.co/hindsight-ai/hs-decide-1-flash/tree/1127)（`hindsight`） | `hs-decide-1-flash` | 文本；用原厂 Transformers 服务在 CPU 上实测中文和英文。默认端口 18897，见[启动与探针](testing.md#hindsight-本地探针) |
+| [OmAI](https://huggingface.co/omlab/VLX-Decide-1.0-2B#serve-locally)（`omai`） | `vlx-decide-1.0-2b`（本机实测）、`vlx-decide-1.0-27b`（同协议兼容） | 文本、PNG/JPEG/WebP、MP4。默认端口 8000，超时 180 秒 |
+| [Hindsight](https://huggingface.co/hindsight-ai/hs-decide-1-flash/tree/1127)（`hindsight`） | `hs-decide-1-flash` | 文本；用原厂 Transformers 服务在 CPU 上实测中文和英文。默认端口 18897，见[启动与探针](testing.md#hindsight-本地探针) |
 | 自托管 System One（`local-systemone`） | `LemonDecider-4B-v3.2`（inclusionAI） | 文本/JSON 和一张 PNG、JPEG 或 WebP；WSL CPU 上实测原厂 BF16 HTTP 服务，端口 18174；见[启动和探针](testing.md#lemondecider-本地探针) |
 | 自托管 System One（`local-systemone`） | `compatible` | 文本。填写服务根地址和其实际模型 ID；服务须返回三种原语的 System One 响应 |
 
@@ -189,7 +189,7 @@ ctx.effect(() => ctx.system1.registerImplementation(decideOperation, 'cloudflare
 
 ## 按调用使用 OpenRouter
 
-在 **组件** 启用 **OpenRouter 决策**，到 **连接设置** 保存 Key，再在 **操作 → 决策** 选模型。也可独立加载 `dsh-system1/providers/openrouter`。默认凭据引用为 `OPENROUTER_API_KEY`；可用 `apiKeyEnv` 指定其他引用。请使用未配置或共享上游供应商凭据（BYOK）的工作空间专用 Key。
+在 **组件** 启用 **OpenRouter**，到 **连接设置** 保存 Key，再在 **操作 → 决策** 选模型。也可独立加载 `dsh-system1/providers/openrouter`。默认凭据引用为 `OPENROUTER_API_KEY`；可用 `apiKeyEnv` 指定其他引用。请使用未配置或共享上游供应商凭据（BYOK）的工作空间专用 Key。
 
 ```ts
 import * as openrouter from 'dsh-system1/providers/openrouter'

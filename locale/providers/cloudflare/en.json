@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Cloudflare Clef",
+    "title": "Cloudflare",
     "description": "Connects to Clef models on Cloudflare Workers AI."
   }
 }

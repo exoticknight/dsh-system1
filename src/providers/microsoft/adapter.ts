@@ -33,7 +33,7 @@ export interface MicrosoftOptions {
 
 export function createMicrosoftProvider(options: MicrosoftOptions = {}) {
   return createSystemOneDecisionImplementation(MICROSOFT_MODELS, {
-    providerName: 'Microsoft Decision',
+    providerName: 'Microsoft',
     defaultBaseURL: '',
     resolveBaseURL: () => resourceURL(options.resolveBaseURL?.() ?? options.baseURL),
     path: '/providers/microsoft/v1/systemone',

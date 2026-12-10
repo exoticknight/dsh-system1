@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Hindsight Decision",
+    "title": "Hindsight",
     "description": "Run the text model hs-decide-1-flash on your own Hindsight server."
   }
 }

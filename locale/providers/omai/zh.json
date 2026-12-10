@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "OmAI VLX-Decide",
+    "title": "OmAI",
     "description": "使用自托管 VLX-Decide 对截图和短视频做结构化判断。"
   }
 }
