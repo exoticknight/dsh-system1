@@ -1,40 +1,50 @@
 {
-  "0.8.1": {
-    "id": "0.8.1",
-    "version": "0.8.1",
+  "0.9.0": {
+    "id": "0.9.0",
+    "version": "0.9.0",
     "highlights": {
       "zh": [
         {
-          "kind": "fixed",
-          "title": "新版 DSH 支持",
-          "description": "兼容 DSH 0.2.2-rc.5 和 0.2.3-alpha.4，支持 Web 模型设置和 Agent 工具调用。"
+          "kind": "added",
+          "title": "用 Gemini 判断多种输入",
+          "description": "Gemini Decision 1 已实测文本、图片、音频、视频和 PDF。"
+        },
+        {
+          "kind": "added",
+          "title": "更多托管模型",
+          "description": "OpenRouter 新增 Perplexity 和蚂蚁 LingDT 的免费文本线路；Liquid AI 官方直连新增 d1.3-ultra，支持文本、图片和音频。"
+        },
+        {
+          "kind": "added",
+          "title": "在本机运行决策模型",
+          "description": "通过 Ollama 或 llama.cpp 加载本地模型，也可连接 OmAI、Hindsight 和自托管的 LemonDecider。llama.cpp 的 Clef-Omni 已实测图片、WAV 和 MP4。"
         },
         {
           "kind": "improved",
-          "title": "Nace 零留存定位",
-          "description": "零留存账号可使用 Locate 和 Box，查找原文片段和图片区域。"
-        },
-        {
-          "kind": "improved",
-          "title": "Laya 0.5.13 本地兼容",
-          "description": "支持在 CPU 上进行中文判断、分类和评分。"
+          "title": "选模型时直接比较能力",
+          "description": "默认模型、备用模型和本地模型预设的下拉菜单均显示提供商图标，以及该模型的部署方式和输入类型。"
         }
       ],
       "en": [
         {
-          "kind": "fixed",
-          "title": "Support for newer DSH versions",
-          "description": "Compatible with DSH 0.2.2-rc.5 and 0.2.3-alpha.4, including Web model settings and agent tool calls."
+          "kind": "added",
+          "title": "Make multimodal decisions with Gemini",
+          "description": "Gemini Decision 1 was tested with text, images, audio, video and PDFs."
+        },
+        {
+          "kind": "added",
+          "title": "More hosted model options",
+          "description": "Use free Perplexity and Ant Digital text routes on OpenRouter, or send text, images and audio to d1.3-ultra through Liquid AI."
+        },
+        {
+          "kind": "added",
+          "title": "Run decision models locally",
+          "description": "Load models with Ollama or llama.cpp, or connect to OmAI, Hindsight or a self-hosted LemonDecider. Clef-Omni on llama.cpp was tested with images, WAV and MP4."
         },
         {
           "kind": "improved",
-          "title": "Nace Locate and Box for Zero-retention accounts",
-          "description": "Use Locate and Box to find passages in text and regions in images."
-        },
-        {
-          "kind": "improved",
-          "title": "Local compatibility with Laya 0.5.13",
-          "description": "Run Chinese yes/no, classification, and scoring tasks on CPU."
+          "title": "Compare capabilities in the model picker",
+          "description": "Each default model, fallback and local preset shows its provider icon, deployment type and supported inputs before you select it."
         }
       ]
     }

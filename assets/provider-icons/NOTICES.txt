@@ -22,5 +22,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 llama.cpp: https://github.com/ggml-org/llama-brand (logo/svg/icon/icon-light-bg.svg).
+CC BY-NC 4.0; ggml-org additionally permits redistribution in software to identify llama.cpp, including commercially.
+https://github.com/ggml-org/llama-brand/blob/master/BRAND-USAGE.md
 OmAI and Hindsight: organization avatars from https://huggingface.co/omlab and https://huggingface.co/hindsight-ai.
 Provider names and marks identify their respective projects.

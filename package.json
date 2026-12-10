@@ -1,6 +1,6 @@
 {
   "name": "dsh-system1",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "description": "Let agents and plugins apply your criteria to content\u9225\u6506or example, to filter for matching items or find passages that support a judgment. Enable features as needed and choose models for different tasks.",
   "icon": "./icon.png",
   "license": "Apache-2.0",

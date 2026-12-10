@@ -10,7 +10,10 @@ const providerIcons = Object.fromEntries(Object.entries(pkg.exports)
   .filter(([entry]) => entry.startsWith('./providers/') && entry.endsWith('/icon'))
   .map(([entry, path]) => {
     const mime = path.endsWith('.svg') ? 'image/svg+xml' : 'image/png'
-    return [entry, `data:${mime};base64,${readFileSync(resolve(root, path)).toString('base64')}`]
+    // Git may materialize text assets with CRLF on Windows. Keep the embedded bytes reproducible.
+    const raw = readFileSync(resolve(root, path))
+    const bytes = mime === 'image/svg+xml' ? Buffer.from(raw.toString('utf8').replaceAll('\r\n', '\n')) : raw
+    return [entry, `data:${mime};base64,${bytes.toString('base64')}`]
   }))
 const releaseNotice = readCurrentReleaseNotice(root)
 const output = resolve(root, 'lib/client.js')
