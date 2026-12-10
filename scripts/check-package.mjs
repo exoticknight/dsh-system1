@@ -92,6 +92,7 @@ const newProviders: Record<string, string> = {
 }
 for (const [providerId, model] of Object.entries(newProviders)) {
   const prefix='dsh-system1/providers/'+providerId
+  assert.ok(existsSync(new URL(import.meta.resolve(prefix+'/icon'))), 'Missing icon for '+providerId)
   const entry=await import(prefix)
   const plugin=await ctx.plugin(entry,{id:providerId,model})
   const manifest=ctx.system1.getCatalog().operations.find(({id})=>id==='decide')

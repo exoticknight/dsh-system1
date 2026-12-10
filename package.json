@@ -1,7 +1,7 @@
 {
   "name": "dsh-system1",
   "version": "0.8.1",
-  "description": "Let agents and plugins apply your criteria to content—for example, to filter for matching items or find passages that support a judgment. Enable features as needed and choose models for different tasks.",
+  "description": "Let agents and plugins apply your criteria to content\u9225\u6506or example, to filter for matching items or find passages that support a judgment. Enable features as needed and choose models for different tasks.",
   "icon": "./icon.png",
   "license": "Apache-2.0",
   "keywords": [
@@ -89,42 +89,49 @@
       "import": "./lib/providers/cloudflare/index.js"
     },
     "./providers/cloudflare/locale/*.json": "./locale/providers/cloudflare/*.json",
-    "./providers/cloudflare/icon": "./assets/provider-icons/cloudflare-clef.svg",
+    "./providers/cloudflare/icon": "./assets/provider-icons/cloudflare.svg",
     "./providers/openrouter": {
       "types": "./lib/providers/openrouter/index.d.ts",
       "import": "./lib/providers/openrouter/index.js"
     },
     "./providers/openrouter/locale/*.json": "./locale/providers/openrouter/*.json",
+    "./providers/openrouter/icon": "./assets/provider-icons/openrouter.svg",
     "./providers/gemini": {
       "types": "./lib/providers/gemini/index.d.ts",
       "import": "./lib/providers/gemini/index.js"
     },
     "./providers/gemini/locale/*.json": "./locale/providers/gemini/*.json",
+    "./providers/gemini/icon": "./assets/provider-icons/gemini.svg",
     "./providers/local-systemone": {
       "types": "./lib/providers/local-systemone/index.d.ts",
       "import": "./lib/providers/local-systemone/index.js"
     },
     "./providers/local-systemone/locale/*.json": "./locale/providers/local-systemone/*.json",
+    "./providers/local-systemone/icon": "./assets/provider-icons/local-systemone.svg",
     "./providers/ollama": {
       "types": "./lib/providers/local-systemone/index.d.ts",
       "import": "./lib/providers/local-systemone/index.js"
     },
     "./providers/ollama/locale/*.json": "./locale/providers/ollama/*.json",
+    "./providers/ollama/icon": "./assets/provider-icons/ollama.svg",
     "./providers/llama-cpp": {
       "types": "./lib/providers/local-systemone/index.d.ts",
       "import": "./lib/providers/local-systemone/index.js"
     },
     "./providers/llama-cpp/locale/*.json": "./locale/providers/llama-cpp/*.json",
+    "./providers/llama-cpp/icon": "./assets/provider-icons/llama-cpp.svg",
     "./providers/omai": {
       "types": "./lib/providers/local-systemone/index.d.ts",
       "import": "./lib/providers/local-systemone/index.js"
     },
     "./providers/omai/locale/*.json": "./locale/providers/omai/*.json",
+    "./providers/omai/icon": "./assets/provider-icons/omai.png",
     "./providers/hindsight": {
       "types": "./lib/providers/local-systemone/index.d.ts",
       "import": "./lib/providers/local-systemone/index.js"
     },
     "./providers/hindsight/locale/*.json": "./locale/providers/hindsight/*.json",
+    "./providers/hindsight/icon": "./assets/provider-icons/hindsight.png",
     "./tool": {
       "types": "./lib/tool/index.d.ts",
       "import": "./lib/tool/index.js"
@@ -143,13 +150,7 @@
     "!lib/types/providers/**",
     "locale",
     "icon.png",
-    "assets/provider-icons/typesafe.png",
-    "assets/provider-icons/nace.svg",
-    "assets/provider-icons/laya.png",
-    "assets/provider-icons/chinese-decision.svg",
-    "assets/provider-icons/meragpt.svg",
-    "assets/provider-icons/cloudflare-clef.svg",
-    "assets/provider-icons/liquid.svg",
+    "assets/provider-icons",
     "LICENSE",
     "cordis.patch.yml",
     "README.md",
