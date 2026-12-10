@@ -33,6 +33,24 @@ export declare const LOCAL_SYSTEMONE_MODELS: readonly [{
         readonly maxScoreLevels: 10;
     };
 }, {
+    readonly id: 'd3:2b-q8_0';
+    readonly title: 'd3 2B (Q8_0)';
+    readonly runtime: 'ollama';
+    readonly baseURL: "http://127.0.0.1:11434";
+    readonly upstreamModel: 'd3:2b-q8_0';
+    readonly capabilities: {
+        readonly primitives: readonly ['noul', 'choice', 'score'];
+        readonly maxChoiceOptions: null;
+        readonly maxQuestions: 64;
+        readonly maxScoreLevels: 10;
+        readonly images: {
+            readonly formats: readonly ['image/png', 'image/jpeg', 'image/webp'];
+            readonly maxCount: 4;
+            readonly maxBytesPerImage: number;
+            readonly maxTotalBytes: number;
+        };
+    };
+}, {
     readonly id: 'd1-2b-gguf';
     readonly title: 'Liquid d1-2B GGUF';
     readonly runtime: 'llama.cpp';

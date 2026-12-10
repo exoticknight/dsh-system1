@@ -94,6 +94,27 @@ test('Ollama uses its fixed installed tag and reports all three decisions withou
   assert.deepEqual(result.result.answers.severity, { status: 'ok', answer: { type: 'score', value: 0.75, levels: ['low', 'high'], probabilities: [0.25, 0.75] } })
 })
 
+test('Ollama image presets send ordered base64 strings, while text presets reject images', async () => {
+  const images = [
+    { mediaType: 'image/png', data: 'AQID' },
+    { mediaType: 'image/jpeg', data: 'BAUG' },
+  ] as const
+  const state = { request: 'Review the attachments.' }
+  const model = 'd3:2b-q8_0'
+  let calls = 0
+  const fetch: typeof globalThis.fetch = async (url, init) => {
+    calls++
+    assert.equal(url, 'http://127.0.0.1:11434/v1/systemone')
+    assert.deepEqual(JSON.parse(String(init?.body)), { model, state, questions, images: ['AQID', 'BAUG'] })
+    return fixture(model)
+  }
+  const request = { state, questions, images, requestId: 'fixture' }
+  await local.createLocalSystemOneProvider({ model, fetch }).evaluate({ ...request, model }, signals())
+  await assert.rejects(createLocalSystemOneProvider({ fetch }).evaluate({ ...request, model: 'tev1:0.8b' }, signals()),
+    (error: unknown) => error instanceof System1ProviderError && error.requestSent === false)
+  assert.equal(calls, 1)
+})
+
 test('llama.cpp sends Clef-Omni and Liquid attachments in files', async () => {
   const image = { mediaType: 'image/png', data: 'AQID' } as const
   const audio = { mediaType: 'audio/wav', data: 'BAUG' } as const

@@ -173,6 +173,7 @@ ctx.effect(() => ctx.system1.registerImplementation(decideOperation, 'cloudflare
 | 组件 | 本包预设 | 送给该预设的输入 |
 | --- | --- | --- |
 | [Ollama](https://docs.ollama.com/capabilities/decision)（`ollama`） | `tev1:0.8b`、`laya:322m-multilingual-bf16` | 文本；已在 0.40.21 实测。默认端口 11434，超时 180 秒，以便冷启动 |
+| Ollama（`ollama`） | [`d3:2b-q8_0`](https://ollama.com/library/d3:2b-q8_0) | 文本、PNG/JPEG/WebP；在 Windows Ollama 0.40.21 实测。运行 `ollama pull d3:2b-q8_0` 后选择同名预设 |
 | [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md#post-v1systemone-typesafe-compatible-system-one-api)（`llama-cpp`） | `d1-2b-gguf`、`d1-omni-2b-gguf` | 两款均支持文本、PNG/JPEG/WebP、MP4；d1-Omni 另支持 WAV。实测 b12977 和对应投影器，服务端 PATH 需有 FFmpeg 和 FFprobe |
 | llama.cpp（`llama-cpp`） | `clef-omni-gguf` | 文本、PNG/JPEG/WebP、WAV、MP4；已在 b12977 实测 [IQ2_XXS 权重和配套 BF16 投影器](https://huggingface.co/PollardWeights/clef-omni-Pollard/tree/f410b0a36942ace2be3114f3ed0a40a67d044a50)，服务端需有 FFmpeg 和 FFprobe |
 | [OmAI VLX-Decide](https://huggingface.co/omlab/VLX-Decide-1.0-2B#serve-locally)（`omai`） | `vlx-decide-1.0-2b`（本机实测）、`vlx-decide-1.0-27b`（同协议兼容） | 文本、PNG/JPEG/WebP、MP4。默认端口 8000，超时 180 秒 |

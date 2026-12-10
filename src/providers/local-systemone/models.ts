@@ -53,6 +53,11 @@ export const LOCAL_SYSTEMONE_MODELS = [
     capabilities: { ...shared, maxQuestions: 64, maxChoiceOptions: 255, maxScoreLevels: 10 },
   },
   {
+    id: 'd3:2b-q8_0', title: 'd3 2B (Q8_0)', runtime: 'ollama', baseURL: ollamaURL,
+    upstreamModel: 'd3:2b-q8_0',
+    capabilities: { ...shared, maxQuestions: 64, maxScoreLevels: 10, images },
+  },
+  {
     id: 'd1-2b-gguf', title: 'Liquid d1-2B GGUF', runtime: 'llama.cpp', baseURL: llamaURL,
     capabilities: { ...llama, videos },
   },

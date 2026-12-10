@@ -60,6 +60,10 @@ On 2026-12-10, Ollama 0.40.21 on Windows ran the actual Tev1 0.8B and Laya 322M 
 
 With the model pulled and Ollama running, run `pnpm build` and `node scripts/probe/local-decision.mjs tev1:0.8b http://127.0.0.1:11434`. For Laya's Chinese case, use `node scripts/probe/local-decision.mjs laya:322m-multilingual-bf16 http://127.0.0.1:11434 . text-zh`. The probe uses the plugin's decision service and checks all three results against known answers.
 
+On the same Windows runtime, `d3:2b-q8_0` passed English text, PNG, JPEG, and WebP probes. Swapping a red PNG for a blue PNG with the questions and options unchanged dropped the probability of red from 99.91% to 0.11%. The first call took about 13 seconds including load on an RTX 3080. To repeat, run `node scripts/probe/local-decision.mjs d3:2b-q8_0 http://127.0.0.1:11434 <fixture-directory> text png png-blue jpeg webp`. Supply solid-color `red.png`, `blue.png`, `blue.jpg`, and `green.webp`.
+
+Ollama rejected both `strands-decider:2b` and `pplx-decider-flash:4b` before download on Windows because the tags need MLX. They are not included as live-tested presets.
+
 On the same day, llama.cpp b12977 ran the official GGUFs on WSL CPU. d1-2B (Q4_K_M with an F16 projector) passed text, PNG/JPEG/WebP, and MP4. d1-Omni-2B (Q8_0 with a Q8_0 projector) also passed WAV. WebP and MP4 needed both FFmpeg and FFprobe on the server PATH. This llama.cpp build returns the median score bucket for both models; the adapter checks the distribution and returns the expected level required by System1. For the d1-Omni text case, the raw bucket of `1` became `0.9677458`.
 
 OmAI validation used only the 2B model: the original BF16 checkpoint and HTTP server ran on WSL CPU with PyTorch 2.10.0 and Transformers 5.17.0. Text, PNG/JPEG/WebP, and MP4 passed, with all three decisions correct across five synthetic requests. The model recognized the video's green-to-blue transition in about 62 seconds, so OmAI defaults to a 180-second timeout. This CPU setup uses PyTorch reference kernels without the GPU-only flash-linear-attention and causal-conv1d packages.

@@ -60,6 +60,10 @@
 
 模型已下载、Ollama 已启动后，运行 `pnpm build` 和 `node scripts/probe/local-decision.mjs tev1:0.8b http://127.0.0.1:11434`。Laya 中文探针用 `node scripts/probe/local-decision.mjs laya:322m-multilingual-bf16 http://127.0.0.1:11434 . text-zh`。探针经过插件决策服务，并检查三原语输出与预期答案，不仅检查 HTTP 状态。
 
+同一 Windows 运行时的 `d3:2b-q8_0` 通过英文、PNG、JPEG、WebP 探针。保持三道题和选项顺序不变，只将红色 PNG 换成蓝色 PNG，选择「红」的概率从 99.91% 降到 0.11%。RTX 3080 上含加载的首次请求约 13 秒。复验使用 `node scripts/probe/local-decision.mjs d3:2b-q8_0 http://127.0.0.1:11434 <素材目录> text png png-blue jpeg webp`，素材为纯色 `red.png`、`blue.png`、`blue.jpg` 和 `green.webp`。
+
+Windows 上拉取 `strands-decider:2b` 和 `pplx-decider-flash:4b` 均被 Ollama 拒绝：该标签要求 MLX，而本机运行时没有 MLX。因此两款不列入已实测预设。
+
 同日在 WSL CPU 上运行 llama.cpp b12977 及官方 GGUF：d1-2B（Q4_K_M + F16 投影器）通过文本、PNG/JPEG/WebP 和 MP4；d1-Omni-2B（Q8_0 + Q8_0 投影器）另通过 WAV。WebP 和 MP4 需要 FFmpeg、FFprobe；两者都放到服务进程的 PATH 后复验通过。该版 llama.cpp 为两款 d1 返回评分中位等级，适配器核对分布后换算为 System1 的期望值；d1-Omni 的真实文本评分从服务返回的 `1` 正确换算为 `0.9677458`。
 
 OmAI 测试只跑 2B：原厂 BF16 权重与 HTTP 服务在 WSL CPU、PyTorch 2.10.0、Transformers 5.17.0 下，通过文本、PNG/JPEG/WebP 和 MP4，5 次合成请求的三种决策均正确。视频识别出了从绿色到蓝色的顺序，耗时约 62 秒，因此 OmAI 默认超时为 180 秒。CPU 验收环境不安装 GPU 专用的 flash-linear-attention 或 causal-conv1d，使用 PyTorch 参考实现。

@@ -173,6 +173,7 @@ Start a service you manage first, then enable its component and choose the match
 | Component | Presets | Supported inputs |
 | --- | --- | --- |
 | [Ollama](https://docs.ollama.com/capabilities/decision) (`ollama`) | `tev1:0.8b`, `laya:322m-multilingual-bf16` | Text; tested on 0.40.21. Default port 11434 and timeout 180 s to allow for model loading |
+| Ollama (`ollama`) | [`d3:2b-q8_0`](https://ollama.com/library/d3:2b-q8_0) | Text, PNG/JPEG/WebP; verified on Windows Ollama 0.40.21. Run `ollama pull d3:2b-q8_0` and select the matching preset |
 | [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md#post-v1systemone-typesafe-compatible-system-one-api) (`llama-cpp`) | `d1-2b-gguf`, `d1-omni-2b-gguf` | Both: text, PNG/JPEG/WebP, MP4. Omni also accepts WAV. Tested with b12977 and matching projectors; put both FFmpeg and FFprobe on the server PATH |
 | llama.cpp (`llama-cpp`) | `clef-omni-gguf` | Text, PNG/JPEG/WebP, WAV and MP4. Verified on b12977 with [IQ2_XXS weights and the matching BF16 projector](https://huggingface.co/PollardWeights/clef-omni-Pollard/tree/f410b0a36942ace2be3114f3ed0a40a67d044a50); put FFmpeg and FFprobe on the server PATH |
 | [OmAI VLX-Decide](https://huggingface.co/omlab/VLX-Decide-1.0-2B#serve-locally) (`omai`) | `vlx-decide-1.0-2b` (live-tested locally), `vlx-decide-1.0-27b` (protocol compatible) | Text, PNG/JPEG/WebP, MP4. Default port 8000 and timeout 180 s |
