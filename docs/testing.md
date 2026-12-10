@@ -62,6 +62,10 @@
 
 同一 Windows 运行时的 `d3:2b-q8_0` 通过英文、PNG、JPEG、WebP 探针。保持三道题和选项顺序不变，只将红色 PNG 换成蓝色 PNG，选择「红」的概率从 99.91% 降到 0.11%。RTX 3080 上含加载的首次请求约 13 秒。复验使用 `node scripts/probe/local-decision.mjs d3:2b-q8_0 http://127.0.0.1:11434 <素材目录> text png png-blue jpeg webp`，素材为纯色 `red.png`、`blue.png`、`blue.jpg` 和 `green.webp`。
 
+`nimble:9b-q4_K_M` 在同一运行时通过两条英文工单，均返回三原语、三个分类选项及三个评分等级的完整分布。从重复扣款改为软件崩溃且未扣款时，退款概率从 99.84% 降到 1.50%，分流从财务切换到技术，扣款等级从「至少两次」变为「未扣款」。首次请求约 25 秒；本地回包精度足以直接通过分布校验。
+
+本机启动官方 `clef-flash:9b-q8_0` 时，上下文与自动选定的批大小均为 16,384，约 17 GiB 的 CUDA 计算缓冲区在该 10 GB 卡上分配失败。用 [Clef Flash 本机预设](providers.md#clef-flash-本机预设)复用原权重和投影器后，文本及 PNG/JPEG/WebP 的五次请求全部通过；红 PNG 换成蓝 PNG 时选「红」的概率从 98.17% 降到 1.01%。Ollama 报告 36% CPU / 64% GPU，冷启动请求约 10 秒。复验时将上面的 d3 探针标签改为 `clef-flash-local:9b-q8_0`。
+
 Windows 上拉取 `strands-decider:2b` 和 `pplx-decider-flash:4b` 均被 Ollama 拒绝：该标签要求 MLX，而本机运行时没有 MLX。因此两款不列入已实测预设。
 
 同日在 WSL CPU 上运行 llama.cpp b12977 及官方 GGUF：d1-2B（Q4_K_M + F16 投影器）通过文本、PNG/JPEG/WebP 和 MP4；d1-Omni-2B（Q8_0 + Q8_0 投影器）另通过 WAV。WebP 和 MP4 需要 FFmpeg、FFprobe；两者都放到服务进程的 PATH 后复验通过。该版 llama.cpp 为两款 d1 返回评分中位等级，适配器核对分布后换算为 System1 的期望值；d1-Omni 的真实文本评分从服务返回的 `1` 正确换算为 `0.9677458`。

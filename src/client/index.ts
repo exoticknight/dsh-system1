@@ -101,6 +101,7 @@ const en = {
   runtimeEndpointHint: 'Enter the address of the running service. The plugin appends /v1/systemone.',
   runtimeModel: 'Model preset',
   runtimeModelHint: 'Choose the model and runtime capabilities for this instance.',
+  clefFlashOllamaHint: 'Official Clef Flash Q8_0 weights with a local Modelfile: 4,096-token context, batch 2,048. Create that tag in Ollama before using it.',
   upstreamModel: 'Server model ID',
   upstreamModelHint: 'Set this only if the server requires a specific identifier or you selected the custom preset.',
   allowRemoteEndpoint: 'Allow a remote self-hosted endpoint',
@@ -255,6 +256,7 @@ const zh = {
   runtimeEndpointHint: '填写正在运行的服务地址，插件会追加 /v1/systemone。',
   runtimeModel: '模型预设',
   runtimeModelHint: '选择该实例实际运行的模型和能力。',
+  clefFlashOllamaHint: '基于官方 Clef Flash Q8_0 权重的本机预设：上下文 4,096 token，批大小 2,048。使用前请用 Modelfile 在 Ollama 中创建此标签。',
   upstreamModel: '服务端模型 ID',
   upstreamModelHint: '服务端要求特定标识符，或选用自定义预设时填写。',
   allowRemoteEndpoint: '允许连接远程自托管服务',
@@ -1369,7 +1371,8 @@ function ProviderSettingsForm(props: {
       }),
       provider.localModels && provider.localModels.length > 1 && h(SelectField, {
         key: 'runtimeModel', id: `dsh-system1-${provider.id}-runtime-model`,
-        label: t('runtimeModel'), hint: t('runtimeModelHint'),
+        label: t('runtimeModel'),
+        hint: t(view.fields.model!.text === 'clef-flash-local:9b-q8_0' ? 'clefFlashOllamaHint' : 'runtimeModelHint'),
         overridden: view.fields.model!.overridden, invalid: view.fields.model!.invalid,
         invalidLabel: t('required'), disabled, t, onReset: () => actions.resetField('model'),
       }, h(Dropdown, {

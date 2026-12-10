@@ -172,8 +172,9 @@ Start a service you manage first, then enable its component and choose the match
 
 | Component | Presets | Supported inputs |
 | --- | --- | --- |
-| [Ollama](https://docs.ollama.com/capabilities/decision) (`ollama`) | `tev1:0.8b`, `laya:322m-multilingual-bf16` | Text; tested on 0.40.21. Default port 11434 and timeout 180 s to allow for model loading |
+| [Ollama](https://docs.ollama.com/capabilities/decision) (`ollama`) | `tev1:0.8b`, `laya:322m-multilingual-bf16`, `nimble:9b-q4_K_M` | Text; tested on 0.40.21. Default port 11434 and timeout 180 s to allow for model loading |
 | Ollama (`ollama`) | [`d3:2b-q8_0`](https://ollama.com/library/d3:2b-q8_0) | Text, PNG/JPEG/WebP; verified on Windows Ollama 0.40.21. Run `ollama pull d3:2b-q8_0` and select the matching preset |
+| Ollama (`ollama`) | [`clef-flash-local:9b-q8_0`](#clef-flash-ollama-profile) | Text, PNG/JPEG/WebP; official Clef Flash Q8_0 weights with lower-memory settings |
 | [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md#post-v1systemone-typesafe-compatible-system-one-api) (`llama-cpp`) | `d1-2b-gguf`, `d1-omni-2b-gguf` | Both: text, PNG/JPEG/WebP, MP4. Omni also accepts WAV. Tested with b12977 and matching projectors; put both FFmpeg and FFprobe on the server PATH |
 | llama.cpp (`llama-cpp`) | `clef-omni-gguf` | Text, PNG/JPEG/WebP, WAV and MP4. Verified on b12977 with [IQ2_XXS weights and the matching BF16 projector](https://huggingface.co/PollardWeights/clef-omni-Pollard/tree/f410b0a36942ace2be3114f3ed0a40a67d044a50); put FFmpeg and FFprobe on the server PATH |
 | [OmAI](https://huggingface.co/omlab/VLX-Decide-1.0-2B#serve-locally) (`omai`) | `vlx-decide-1.0-2b` (live-tested locally), `vlx-decide-1.0-27b` (protocol compatible) | Text, PNG/JPEG/WebP, MP4. Default port 8000 and timeout 180 s |
@@ -186,6 +187,17 @@ Self-hosted endpoints default to loopback. To use a remote server you trust, ena
 Point the 27B preset at a server running the 27B weights. DSH checks that the response identifies itself as `VLX-Decide-1.0-27B`. If you started the server with a custom `--name`, enter that name as the **Server model ID**. [OmAI's reference 27B setup](https://huggingface.co/omlab/VLX-Decide-1.0-27B/tree/0d85262fb80f4682770b68843f38d89717565345) calls for an 80 GB GPU.
 
 The native Tencent WeMM-Decision 4B HTTP schema is unverified. If you already run it behind a compatible System One server, use the `compatible` preset for text; it does not advertise a WeMM-specific image protocol.
+
+#### Clef Flash Ollama profile
+
+Pull the [official Clef Flash Q8_0 package](https://ollama.com/library/clef-flash:9b-q8_0), then use the included [Modelfile](../examples/ollama/clef-flash.Modelfile) to create the local tag. It reuses the weights and image projector with a 4,096-token context and a batch size of 2,048.
+
+```sh
+ollama pull clef-flash:9b-q8_0
+ollama create clef-flash-local:9b-q8_0 -f examples/ollama/clef-flash.Modelfile
+```
+
+In the Ollama component, set **Model preset** to `clef-flash-local:9b-q8_0`. This profile passed text and image probes on Windows Ollama 0.40.21 with a 10 GB RTX 3080.
 
 ## Choose OpenRouter for one call
 

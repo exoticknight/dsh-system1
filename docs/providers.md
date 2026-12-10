@@ -172,8 +172,9 @@ ctx.effect(() => ctx.system1.registerImplementation(decideOperation, 'cloudflare
 
 | 组件 | 本包预设 | 送给该预设的输入 |
 | --- | --- | --- |
-| [Ollama](https://docs.ollama.com/capabilities/decision)（`ollama`） | `tev1:0.8b`、`laya:322m-multilingual-bf16` | 文本；已在 0.40.21 实测。默认端口 11434，超时 180 秒，以便冷启动 |
+| [Ollama](https://docs.ollama.com/capabilities/decision)（`ollama`） | `tev1:0.8b`、`laya:322m-multilingual-bf16`、`nimble:9b-q4_K_M` | 文本；已在 0.40.21 实测。默认端口 11434，超时 180 秒，以便冷启动 |
 | Ollama（`ollama`） | [`d3:2b-q8_0`](https://ollama.com/library/d3:2b-q8_0) | 文本、PNG/JPEG/WebP；在 Windows Ollama 0.40.21 实测。运行 `ollama pull d3:2b-q8_0` 后选择同名预设 |
+| Ollama（`ollama`） | [`clef-flash-local:9b-q8_0`](#clef-flash-本机预设) | 文本、PNG/JPEG/WebP；基于官方 Clef Flash Q8_0 权重，使用本机低内存参数 |
 | [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md#post-v1systemone-typesafe-compatible-system-one-api)（`llama-cpp`） | `d1-2b-gguf`、`d1-omni-2b-gguf` | 两款均支持文本、PNG/JPEG/WebP、MP4；d1-Omni 另支持 WAV。实测 b12977 和对应投影器，服务端 PATH 需有 FFmpeg 和 FFprobe |
 | llama.cpp（`llama-cpp`） | `clef-omni-gguf` | 文本、PNG/JPEG/WebP、WAV、MP4；已在 b12977 实测 [IQ2_XXS 权重和配套 BF16 投影器](https://huggingface.co/PollardWeights/clef-omni-Pollard/tree/f410b0a36942ace2be3114f3ed0a40a67d044a50)，服务端需有 FFmpeg 和 FFprobe |
 | [OmAI](https://huggingface.co/omlab/VLX-Decide-1.0-2B#serve-locally)（`omai`） | `vlx-decide-1.0-2b`（本机实测）、`vlx-decide-1.0-27b`（同协议兼容） | 文本、PNG/JPEG/WebP、MP4。默认端口 8000，超时 180 秒 |
@@ -186,6 +187,17 @@ ctx.effect(() => ctx.system1.registerImplementation(decideOperation, 'cloudflare
 切换到 27B 时，连接启动了 27B 权重的服务。默认核对响应模型名 `VLX-Decide-1.0-27B`；如果启动时用 `--name` 设置了别名，将同一名称填入 **服务端模型 ID**。[OmAI 官方 27B 配置](https://huggingface.co/omlab/VLX-Decide-1.0-27B/tree/0d85262fb80f4682770b68843f38d89717565345)要求 80 GB 显存。
 
 还没有核实腾讯 WeMM-Decision 4B 原厂服务的公开 HTTP 契约。已有可用的 System One 包装服务时，可先用 `compatible` 跑文本对照；该预设不声明 WeMM 专用图片协议。
+
+#### Clef Flash 本机预设
+
+拉取[官方 Clef Flash Q8_0](https://ollama.com/library/clef-flash:9b-q8_0)，再用包内的 [Modelfile](../examples/ollama/clef-flash.Modelfile) 创建本机标签。它复用原权重和图像投影器，只把上下文设为 4,096 token、批大小设为 2,048。
+
+```sh
+ollama pull clef-flash:9b-q8_0
+ollama create clef-flash-local:9b-q8_0 -f examples/ollama/clef-flash.Modelfile
+```
+
+在 Ollama 组件的 **模型预设** 选择 `clef-flash-local:9b-q8_0`。本机参数在 Windows Ollama 0.40.21、RTX 3080 10 GB 上通过文本和图片实测。
 
 ## 按调用使用 OpenRouter
 

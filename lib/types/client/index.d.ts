@@ -30,6 +30,7 @@ declare const en: {
     runtimeEndpointHint: string;
     runtimeModel: string;
     runtimeModelHint: string;
+    clefFlashOllamaHint: string;
     upstreamModel: string;
     upstreamModelHint: string;
     allowRemoteEndpoint: string;
