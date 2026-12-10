@@ -168,6 +168,32 @@ test('OmAI sends image and video data URLs in separate fields and retains the ac
 
 
 
+test('LemonDecider uses its native image wire and checks the served checkpoint', async () => {
+  const model = 'LemonDecider-4B-v3.2'
+  const state = { ticket: 3 }
+  const images = [{ mediaType: 'image/webp', data: 'AQID' }] as const
+  let servedModel = model
+  let sent = 0
+  const fetch: typeof globalThis.fetch = async (url, init) => {
+    sent++
+    assert.equal(url, 'http://127.0.0.1:18174/v1/systemone')
+    assert.deepEqual(JSON.parse(String(init?.body)), {
+      model, state, questions, images: ['data:image/webp;base64,AQID'],
+    })
+    return fixture(servedModel)
+  }
+  const provider = local.createLocalSystemOneProvider({ model, fetch })
+  const request = { model, state, questions, images, requestId: 'fixture' }
+  assert.equal((await provider.evaluate(request, signals())).model, model)
+  servedModel = 'lemonjev-4b-decision-20261202-v1'
+  await assert.rejects(provider.evaluate(request, signals()),
+    (error: unknown) => error instanceof System1ProviderError && error.detail.code === 'invalid_response')
+  await assert.rejects(local.createLocalSystemOneProvider({ model, fetch, upstreamModel: servedModel })
+    .evaluate(request, signals()),
+    (error: unknown) => error instanceof System1ProviderError && error.requestSent === false)
+  assert.equal(sent, 2)
+})
+
 test('local presets do not send to cloud aliases or an unapproved external host', async () => {
   let calls = 0
   const fetchFn: typeof fetch = async () => { calls++; return fixture('local') }

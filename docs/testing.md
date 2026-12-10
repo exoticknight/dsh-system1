@@ -103,6 +103,26 @@ node scripts/probe/local-decision.mjs hs-decide-1-flash http://127.0.0.1:18897 .
 
 2026-12-10 在 WSL CPU 实测，两个工单的退款判断、财务分流与扣款次数三题均答对，选择和评分均返回完整分布。该 Transformers 服务只接收文本或 JSON 状态。DSH 组件随包提供，默认关闭；运行服务后启用 **Hindsight Decision**，在 **操作 → 决策** 选择 `hs-decide-1-flash`。
 
+## LemonDecider 本地探针
+
+在 Linux 或 WSL 的 Python 3.12 环境启动 [inclusionAI 的 LemonDecider 4B v3.2 原厂 HTTP 服务](https://huggingface.co/inclusionAI/LemonDecider/tree/4193a122beb01e1ecaf796daf288d5f4b949bae9)：
+
+```sh
+python3.12 -m venv .venv-lemon
+. .venv-lemon/bin/activate
+pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.10.0' 'torchvision==0.25.0'
+pip install 'huggingface-hub==1.24.0'
+hf download inclusionAI/LemonDecider --revision 4193a122beb01e1ecaf796daf288d5f4b949bae9 --local-dir lemondecider-v3.2
+pip install -r lemondecider-v3.2/requirements.txt
+OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 python lemondecider-v3.2/model.py --serve --device cpu --host 127.0.0.1 --port 18174 --image-max-pixels 65536
+```
+
+在 DSH 启用 **自托管 System One**，选择 `LemonDecider-4B-v3.2`。预设默认连接 `http://127.0.0.1:18174`，并检查实际回报的模型 ID。每次可附一张图片。权重本身为 9.08 GB；为 PyTorch 留出额外内存，内存紧张时建议轮流运行大型 CPU 模型。
+
+2026-12-10 在 WSL CPU 用原厂 BF16 权重、PyTorch 2.10.0 和 Transformers 5.17.0 实测：中文 JSON 和红、蓝两张 PNG 的三原语均返回正确结果与完整分布，文本约 14 秒，单图约 19–21 秒。蓝色 JPEG、绿色 WebP 也通过 DSH 实测。图片测试进程在 9.5 GiB 内存上限下的实测峰值为 8.37 GiB。
+
+运行 `pnpm build`，再运行 `node scripts/probe/local-decision.mjs LemonDecider-4B-v3.2 http://127.0.0.1:18174 <素材目录> text-zh png png-blue jpeg webp`。提供纯色 `red.png`、`blue.png`、`blue.jpg` 和 `green.webp`。
+
 ## Nace 凭据与真实探针
 
 DSH 的 `nace` provider 将 API Key 存入 DSH credentials，引用名为 `NACE_API_KEY`；真实探针从仓库根目录的 `.env.local` 读取该变量。将密钥写入被 Git 忽略的 `.env.local`，不要提交。探针在官方端点默认使用 `drex-max-v1.2`；如用 `NACE_BASE_URL` 指定兼容服务，则默认使用 `drex-v2.0`。通过 `NACE_MODEL` 显式指定该部署支持的模型。

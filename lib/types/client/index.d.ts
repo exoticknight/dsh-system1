@@ -21,6 +21,7 @@ declare const en: {
     providerOmAI: string;
     providerHindsight: string;
     providerLocalSystemOne: string;
+    lemonDeciderPreset: string;
     deploymentLocal: string;
     protocolCompatible: string;
     deploymentHosted: string;

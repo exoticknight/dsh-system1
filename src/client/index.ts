@@ -15,7 +15,7 @@ import { bundledProviderId, bundledProviderModules, isLocalProvider } from '../b
 import type { BundledProviderId } from '../bundled-providers.js'
 import { LIQUID_BASE_URL } from '../providers/liquid/models.js'
 import {
-  COMPATIBLE_OMAI, HINDSIGHT_LOCAL_BASE_URL, SUPPORTED_OMAI, VERIFIED_HINDSIGHT, VERIFIED_LLAMA_CPP, VERIFIED_OLLAMA,
+  COMPATIBLE_OMAI, HINDSIGHT_LOCAL_BASE_URL, SUPPORTED_OMAI, VERIFIED_HINDSIGHT, VERIFIED_LEMONDECIDER, VERIFIED_LLAMA_CPP, VERIFIED_OLLAMA,
 } from '../providers/local-systemone/support.js'
 import type { OperationCatalogEntry } from '../contracts/operation.js'
 import { projectCatalog, settingsRemote } from '../settings-wire.js'
@@ -92,6 +92,7 @@ const en = {
   providerOmAI: 'OmAI VLX-Decide',
   providerHindsight: 'Hindsight Decision',
   providerLocalSystemOne: 'Self-hosted System One',
+  lemonDeciderPreset: 'LemonDecider 4B v3.2 (inclusionAI, native HTTP)',
   deploymentLocal: 'Local deployment supported',
   protocolCompatible: 'Protocol compatible',
   deploymentHosted: 'Hosted API',
@@ -245,6 +246,7 @@ const zh = {
   providerOmAI: 'OmAI VLX-Decide',
   providerHindsight: 'Hindsight Decision',
   providerLocalSystemOne: '自托管 System One',
+  lemonDeciderPreset: 'LemonDecider 4B v3.2（inclusionAI · 原厂 HTTP）',
   deploymentLocal: '支持本地部署',
   protocolCompatible: '同协议兼容',
   deploymentHosted: '托管 API',
@@ -526,7 +528,7 @@ const PROVIDERS: ReadonlyArray<ProviderSettings> = [
   ...VERIFIED_LLAMA_CPP.length ? [localRuntime('llama-cpp', 'providerLlamaCpp', 'http://127.0.0.1:8080', VERIFIED_LLAMA_CPP)] : [],
   localRuntime('omai', 'providerOmAI', 'http://127.0.0.1:8000', SUPPORTED_OMAI),
   localRuntime('hindsight', 'providerHindsight', HINDSIGHT_LOCAL_BASE_URL, VERIFIED_HINDSIGHT),
-  localRuntime('local-systemone', 'providerLocalSystemOne', '', ['compatible']),
+  localRuntime('local-systemone', 'providerLocalSystemOne', '', ['compatible', ...VERIFIED_LEMONDECIDER]),
 ]
 
 export const inject = ['slots', 'locale']
@@ -1374,7 +1376,9 @@ function ProviderSettingsForm(props: {
         id: `dsh-system1-${provider.id}-model-select`, label: t('runtimeModel'),
         value: view.fields.model!.text, placeholder: t('fallbackChooseModel'), disabled,
         invalid: view.fields.model!.invalid,
-        options: provider.localModels.map((id) => ({ id, label: id })),
+        options: provider.localModels.map((id) => ({
+          id, label: id === VERIFIED_LEMONDECIDER[0] ? t('lemonDeciderPreset') : id,
+        })),
         onChange: (model: string) => actions.edit('model', model),
       })),
       provider.localModels && connectionSwitch(t('allowRemoteEndpoint'), t('allowRemoteEndpointHint'),

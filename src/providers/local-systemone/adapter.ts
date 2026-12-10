@@ -25,7 +25,8 @@ export function createLocalSystemOneProvider(options: LocalSystemOneOptions = {}
   const model = localSystemOnePreset(options.model ?? 'tev1:0.8b')
   const upstreamModel = options.upstreamModel?.trim()
   const isOmAI27B = model.id === 'vlx-decide-1.0-27b'
-  const defaultTimeoutMs = model.runtime === 'ollama' || model.runtime === 'omai'
+  const isLemonDecider = model.runtime === 'lemondecider'
+  const defaultTimeoutMs = model.runtime === 'ollama' || model.runtime === 'omai' || isLemonDecider
     ? 180_000 : LOCAL_SYSTEMONE_DEFAULT_TIMEOUT_MS
 
   return createSystemOneDecisionImplementation([model], {
@@ -40,28 +41,38 @@ export function createLocalSystemOneProvider(options: LocalSystemOneOptions = {}
     timeoutMs: () => options.resolveTimeoutMs?.() ?? options.timeoutMs ?? defaultTimeoutMs,
     resolveModel: (id) => id === model.id ? model : undefined,
     capabilities: model.capabilities,
-    ...(isOmAI27B ? {
+    ...(isOmAI27B || isLemonDecider ? {
       unwrapResponse(raw: unknown) {
         // The vendor server loads one checkpoint and ignores request model IDs.
         const actual = raw && typeof raw === 'object' && 'model' in raw ? raw.model : undefined
-        const expected = upstreamModel || 'VLX-Decide-1.0-27B'
-        if (typeof actual !== 'string' || actual.toLowerCase() !== expected.toLowerCase())
+        const expected = isOmAI27B ? upstreamModel || 'VLX-Decide-1.0-27B' : model.id
+        const matches = typeof actual === 'string' && (isOmAI27B
+          ? actual.toLowerCase() === expected.toLowerCase()
+          : actual === expected)
+        if (!matches)
           throw new System1ProviderError({
             code: 'invalid_response',
-            message: 'The OmAI service did not report the selected 27B model. Check the endpoint and server model ID.',
+            message: isOmAI27B
+              ? 'The OmAI service did not report the selected 27B model. Check the endpoint and server model ID.'
+              : 'The server did not report LemonDecider-4B-v3.2. Check that the endpoint serves the v3.2 checkpoint.',
           })
         return raw
       },
     } : {}),
     ...(model.id === 'd1-2b-gguf' || model.id === 'd1-omni-2b-gguf'
       ? { scoreStatistic: 'median' as const } : {}),
-    requestModel: () => isOmAI27B ? undefined
-      : model.runtime === 'ollama' ? model.upstreamModel : upstreamModel || model.upstreamModel,
+    requestModel: () => {
+      if (isOmAI27B) return undefined
+      if (isLemonDecider) return model.id
+      return model.runtime === 'ollama' ? model.upstreamModel : upstreamModel || model.upstreamModel
+    },
     serializeRequest: (request) => {
       const limitation = decideOperation.checkCapabilities(request, model.capabilities)
       if (limitation) throw unsent(limitation)
       if (model.runtime === 'ollama' && upstreamModel && upstreamModel !== model.upstreamModel)
         throw unsent({ code: 'unsupported', message: 'The Ollama preset uses its exact local model tag.' })
+      if (isLemonDecider && upstreamModel && upstreamModel !== model.id)
+        throw unsent({ code: 'unsupported', message: 'The LemonDecider preset uses its exact upstream model ID.' })
       if (model.runtime === 'compatible' && !upstreamModel)
         throw unsent({ code: 'unavailable', message: 'Set the model ID served by the self-hosted endpoint.' })
       if (model.runtime === 'ollama' || model.runtime === 'llama.cpp' || model.runtime === 'hindsight')
@@ -81,16 +92,19 @@ export function createLocalSystemOneProvider(options: LocalSystemOneOptions = {}
         return { body: { state: state !== null && typeof state === 'object' ? state
           : typeof state === 'string' ? state : JSON.stringify(state), questions } }
       }
-      if (model.runtime === 'omai') {
+      if (model.runtime === 'omai' || isLemonDecider) {
         const body = {
           state,
           questions,
           ...(images?.length ? { images: dataURLs(images) } : {}),
           ...(videos?.length ? { videos: dataURLs(videos) } : {}),
         }
-        // VLX-Decide's server limits the complete, encoded request, not decoded assets.
-        if (Buffer.byteLength(JSON.stringify(body), 'utf8') > 64 * 1024 * 1024)
-          throw unsent({ code: 'limit_exceeded', message: 'VLX-Decide request exceeds its 64 MiB body limit.' })
+        // Both servers limit the complete encoded body, not the decoded assets.
+        const wire = isLemonDecider ? { ...body, model: model.id } : body
+        if (Buffer.byteLength(JSON.stringify(wire), 'utf8') > 64 * 1024 * 1024) {
+          const server = isLemonDecider ? 'LemonDecider' : 'VLX-Decide'
+          throw unsent({ code: 'limit_exceeded', message: `${server} request exceeds its 64 MiB body limit.` })
+        }
         return { body }
       }
       if (model.runtime === 'ollama' && images?.length) {

@@ -3,7 +3,7 @@ import { HINDSIGHT_LOCAL_BASE_URL } from './support.js'
 
 export const LOCAL_SYSTEMONE_DEFAULT_TIMEOUT_MS = 60_000
 
-type Runtime = 'ollama' | 'llama.cpp' | 'omai' | 'hindsight' | 'compatible'
+type Runtime = 'ollama' | 'llama.cpp' | 'omai' | 'hindsight' | 'lemondecider' | 'compatible'
 type Preset = ProviderModel & {
   readonly title: string
   readonly runtime: Runtime
@@ -81,6 +81,14 @@ export const LOCAL_SYSTEMONE_MODELS = [
     id: 'hs-decide-1-flash', title: 'Hindsight Decision Flash 0.8B', runtime: 'hindsight', baseURL: HINDSIGHT_LOCAL_BASE_URL,
     upstreamModel: 'hs-decide-1-flash',
     capabilities: { ...shared, maxChoiceOptions: 255, maxScoreLevels: 10 },
+  },
+  {
+    id: 'LemonDecider-4B-v3.2', title: 'inclusionAI LemonDecider 4B v3.2',
+    runtime: 'lemondecider', baseURL: 'http://127.0.0.1:18174',
+    capabilities: {
+      ...shared, maxChoiceOptions: 255, maxScoreLevels: 10,
+      images: { ...images, maxCount: 1, maxTotalBytes: 8 * mib },
+    },
   },
   {
     id: 'compatible', title: 'Custom System One (text)', runtime: 'compatible',

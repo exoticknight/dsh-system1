@@ -103,6 +103,26 @@ node scripts/probe/local-decision.mjs hs-decide-1-flash http://127.0.0.1:18897 .
 
 On 2026-12-10, the WSL CPU run correctly identified the refund request, picked billing, and scored the number of charges for both tickets, with complete choice and score distributions. This Transformers server accepts text or JSON state. Once it is running, enable **Hindsight Decision** in DSH and select `hs-decide-1-flash` under **Operations → Decision**. The component is disabled by default.
 
+## LemonDecider local probe
+
+Start the native HTTP server from [inclusionAI's LemonDecider 4B v3.2 release](https://huggingface.co/inclusionAI/LemonDecider/tree/4193a122beb01e1ecaf796daf288d5f4b949bae9). In WSL or Linux, with Python 3.12:
+
+```sh
+python3.12 -m venv .venv-lemon
+. .venv-lemon/bin/activate
+pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.10.0' 'torchvision==0.25.0'
+pip install 'huggingface-hub==1.24.0'
+hf download inclusionAI/LemonDecider --revision 4193a122beb01e1ecaf796daf288d5f4b949bae9 --local-dir lemondecider-v3.2
+pip install -r lemondecider-v3.2/requirements.txt
+OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 python lemondecider-v3.2/model.py --serve --device cpu --host 127.0.0.1 --port 18174 --image-max-pixels 65536
+```
+
+Enable **Self-hosted System One** and select `LemonDecider-4B-v3.2`. The preset uses `http://127.0.0.1:18174` by default and checks the server's actual model ID. It accepts one image; the model weights alone are 9.08 GB, so leave memory for PyTorch and run one large CPU model at a time on a memory-constrained host.
+
+On 2026-12-10, the original BF16 weights with PyTorch 2.10.0 and Transformers 5.17.0 returned complete distributions for all three primitives on Chinese JSON and paired red/blue PNG inputs. Requests took about 14 s on text and 19–21 s on single images. Blue JPEG and green WebP also passed through the DSH preset. The isolated image-test process peaked at 8.37 GiB under a 9.5 GiB memory cap.
+
+After `pnpm build`, run `node scripts/probe/local-decision.mjs LemonDecider-4B-v3.2 http://127.0.0.1:18174 <fixture-directory> text-zh png png-blue jpeg webp`. Use solid-color `red.png`, `blue.png`, `blue.jpg`, and `green.webp`.
+
 ## Nace credentials and live probe
 
 The DSH provider stores its API key in DSH credentials under `NACE_API_KEY`; the live probe instead reads `NACE_API_KEY` from the repository-root `.env.local`. Add the key there without committing the file. The probe defaults to `drex-max-v1.2` at the official endpoint, or to `drex-v2.0` when `NACE_BASE_URL` points to a compatible deployment. Set `NACE_MODEL` to select a different model supported by that deployment.

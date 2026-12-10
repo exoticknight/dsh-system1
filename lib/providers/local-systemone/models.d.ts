@@ -1,6 +1,6 @@
 import type { ModelCapabilities, ProviderModel } from '../../contracts/provider.js';
 export declare const LOCAL_SYSTEMONE_DEFAULT_TIMEOUT_MS = 60000;
-type Runtime = 'ollama' | 'llama.cpp' | 'omai' | 'hindsight' | 'compatible';
+type Runtime = 'ollama' | 'llama.cpp' | 'omai' | 'hindsight' | 'lemondecider' | 'compatible';
 type Preset = ProviderModel & {
     readonly title: string;
     readonly runtime: Runtime;
@@ -181,6 +181,23 @@ export declare const LOCAL_SYSTEMONE_MODELS: readonly [{
         readonly maxQuestions: null;
         readonly maxChoiceOptions: 255;
         readonly maxScoreLevels: 10;
+    };
+}, {
+    readonly id: 'LemonDecider-4B-v3.2';
+    readonly title: 'inclusionAI LemonDecider 4B v3.2';
+    readonly runtime: 'lemondecider';
+    readonly baseURL: 'http://127.0.0.1:18174';
+    readonly capabilities: {
+        readonly primitives: readonly ['noul', 'choice', 'score'];
+        readonly maxQuestions: null;
+        readonly maxChoiceOptions: 255;
+        readonly maxScoreLevels: 10;
+        readonly images: {
+            readonly formats: readonly ['image/png', 'image/jpeg', 'image/webp'];
+            readonly maxBytesPerImage: number;
+            readonly maxCount: 1;
+            readonly maxTotalBytes: number;
+        };
     };
 }, {
     readonly id: 'compatible';

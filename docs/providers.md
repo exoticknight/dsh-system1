@@ -178,6 +178,7 @@ ctx.effect(() => ctx.system1.registerImplementation(decideOperation, 'cloudflare
 | llama.cpp（`llama-cpp`） | `clef-omni-gguf` | 文本、PNG/JPEG/WebP、WAV、MP4；已在 b12977 实测 [IQ2_XXS 权重和配套 BF16 投影器](https://huggingface.co/PollardWeights/clef-omni-Pollard/tree/f410b0a36942ace2be3114f3ed0a40a67d044a50)，服务端需有 FFmpeg 和 FFprobe |
 | [OmAI VLX-Decide](https://huggingface.co/omlab/VLX-Decide-1.0-2B#serve-locally)（`omai`） | `vlx-decide-1.0-2b`（本机实测）、`vlx-decide-1.0-27b`（同协议兼容） | 文本、PNG/JPEG/WebP、MP4。默认端口 8000，超时 180 秒 |
 | [Hindsight Decision](https://huggingface.co/hindsight-ai/hs-decide-1-flash/tree/1127)（`hindsight`） | `hs-decide-1-flash` | 文本；用原厂 Transformers 服务在 CPU 上实测中文和英文。默认端口 18897，见[启动与探针](testing.md#hindsight-本地探针) |
+| 自托管 System One（`local-systemone`） | `LemonDecider-4B-v3.2`（inclusionAI） | 文本/JSON 和一张 PNG、JPEG 或 WebP；WSL CPU 上实测原厂 BF16 HTTP 服务，端口 18174；见[启动和探针](testing.md#lemondecider-本地探针) |
 | 自托管 System One（`local-systemone`） | `compatible` | 文本。填写服务根地址和其实际模型 ID；服务须返回三种原语的 System One 响应 |
 
 默认只允许本机回环地址；远程自托管须明确打开 **允许连接远程自托管服务**，并使用你信任的 HTTPS 服务。「支持本地部署」说明可以本地运行，不代表当前实例已经配置在本机。如果素材只能留在本机，请确认每个选中的模型（包括备用模型）实际都在本机运行。
