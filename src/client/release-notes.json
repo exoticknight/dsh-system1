@@ -6,45 +6,121 @@
       "zh": [
         {
           "kind": "added",
-          "title": "用 Gemini 判断多种输入",
-          "description": "Gemini Decision 1 已实测文本、图片、音频、视频和 PDF。"
+          "title": "Gemini",
+          "description": "接入 Gemini Decision 1，已实测文本、图片、音频、视频和 PDF 五种输入。"
         },
         {
           "kind": "added",
-          "title": "更多托管模型",
-          "description": "OpenRouter 新增 Perplexity 和蚂蚁 LingDT 的免费文本线路；Liquid AI 官方直连新增 d1.3-ultra，支持文本、图片和音频。"
+          "title": "OpenRouter",
+          "description": "接入 Perplexity Decider 和蚂蚁 LingDT 两条免费文本决策线路。"
         },
         {
           "kind": "added",
-          "title": "在本机运行决策模型",
-          "description": "通过 Ollama 或 llama.cpp 加载本地模型，也可连接 OmAI、Hindsight 和自托管的 LemonDecider。llama.cpp 的 Clef-Omni 已实测图片、WAV 和 MP4。"
+          "title": "Liquid AI",
+          "description": "官方直连新增 d1.3-ultra，支持文本、图片和音频。"
+        },
+        {
+          "kind": "added",
+          "title": "Ollama",
+          "description": "新增 Tev1、Laya、d3、Nimble 和 Clef Flash 五个本地模型预设，均支持文本；d3 和 Clef Flash 还支持图片。"
+        },
+        {
+          "kind": "added",
+          "title": "llama.cpp",
+          "description": "新增 d1-2B、d1-Omni-2B 和 Clef-Omni 三个 GGUF 预设，均已实测图片和 MP4 视频；两个 Omni 模型还支持 WAV 音频。"
+        },
+        {
+          "kind": "added",
+          "title": "OmAI",
+          "description": "新增 VLX-Decide 2B 和 27B 预设。2B 已实测文本、图片和 MP4 视频，27B 按相同服务接口兼容。"
+        },
+        {
+          "kind": "added",
+          "title": "Hindsight",
+          "description": "新增 hs-decide-1-flash，已在本地 CPU 上实测中英文文本和 JSON 输入。"
+        },
+        {
+          "kind": "added",
+          "title": "自托管 System One",
+          "description": "新增 inclusionAI 的 LemonDecider-4B-v3.2 预设，支持文本、JSON 和单张图片。"
+        },
+        {
+          "kind": "improved",
+          "title": "提供商与模型分开显示",
+          "description": "提供商使用品牌名和图标，例如 Gemini；模型保留完整名称，例如 Gemini Decision 1。"
         },
         {
           "kind": "improved",
           "title": "选模型时直接比较能力",
-          "description": "默认模型、备用模型和本地模型预设的下拉菜单均显示提供商图标，以及该模型的部署方式和输入类型。"
+          "description": "默认模型、备用模型和本地模型预设的下拉菜单均显示提供商图标，并标注各模型的部署方式和支持的输入类型。"
+        },
+        {
+          "kind": "fixed",
+          "title": "修复更改提供商设置后，模型列表未及时刷新的问题。"
+        },
+        {
+          "kind": "fixed",
+          "title": "修正 Ollama 下 Laya 的分类选项上限，使其与本地运行时一致。"
         }
       ],
       "en": [
         {
           "kind": "added",
-          "title": "Make multimodal decisions with Gemini",
-          "description": "Gemini Decision 1 was tested with text, images, audio, video and PDFs."
+          "title": "Gemini",
+          "description": "Gemini Decision 1 supports five tested input types: text, images, audio, video and PDFs."
         },
         {
           "kind": "added",
-          "title": "More hosted model options",
-          "description": "Use free Perplexity and Ant Digital text routes on OpenRouter, or send text, images and audio to d1.3-ultra through Liquid AI."
+          "title": "OpenRouter",
+          "description": "Choose between two free text decision routes: Perplexity Decider and Ant Digital LingDT."
         },
         {
           "kind": "added",
-          "title": "Run decision models locally",
-          "description": "Load models with Ollama or llama.cpp, or connect to OmAI, Hindsight or a self-hosted LemonDecider. Clef-Omni on llama.cpp was tested with images, WAV and MP4."
+          "title": "Liquid AI",
+          "description": "The direct API now offers d1.3-ultra for text, images and audio."
+        },
+        {
+          "kind": "added",
+          "title": "Ollama",
+          "description": "Five local presets support text: Tev1, Laya, d3, Nimble and Clef Flash. Both d3 and Clef Flash also accept images."
+        },
+        {
+          "kind": "added",
+          "title": "llama.cpp",
+          "description": "Three GGUF presets were tested with images and MP4 video: d1-2B, d1-Omni-2B and Clef-Omni. Both Omni models also support WAV audio."
+        },
+        {
+          "kind": "added",
+          "title": "OmAI",
+          "description": "Adds VLX-Decide 2B and 27B presets. The 2B model was tested with text, images and MP4 video; 27B is supported through the same service protocol."
+        },
+        {
+          "kind": "added",
+          "title": "Hindsight",
+          "description": "The hs-decide-1-flash preset was tested on a local CPU with Chinese and English text and JSON input."
+        },
+        {
+          "kind": "added",
+          "title": "Self-hosted System One",
+          "description": "Adds the inclusionAI LemonDecider-4B-v3.2 preset for text, JSON and single-image input."
+        },
+        {
+          "kind": "improved",
+          "title": "Providers and models have distinct labels",
+          "description": "Providers use their brand names and icons, such as Gemini; models keep their full names, such as Gemini Decision 1."
         },
         {
           "kind": "improved",
           "title": "Compare capabilities in the model picker",
-          "description": "Each default model, fallback and local preset shows its provider icon, deployment type and supported inputs before you select it."
+          "description": "Default model, fallback and local preset menus show the provider icon, deployment type and supported inputs for each model."
+        },
+        {
+          "kind": "fixed",
+          "title": "The model list now refreshes when provider settings change."
+        },
+        {
+          "kind": "fixed",
+          "title": "The classification option limit for Laya on Ollama now matches the local runtime."
         }
       ]
     }
