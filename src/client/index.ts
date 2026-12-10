@@ -14,7 +14,7 @@ import { CHINESE_DECISION_DESKTOP_MODEL, CHINESE_DECISION_DEFAULT_BASE_URL } fro
 import { bundledProviderId, bundledProviderModules, isLocalProvider } from '../bundled-providers.js'
 import type { BundledProviderId } from '../bundled-providers.js'
 import { LIQUID_BASE_URL } from '../providers/liquid/models.js'
-import { VERIFIED_LLAMA_CPP, VERIFIED_OLLAMA, VERIFIED_OMAI } from '../providers/local-systemone/support.js'
+import { COMPATIBLE_OMAI, SUPPORTED_OMAI, VERIFIED_LLAMA_CPP, VERIFIED_OLLAMA } from '../providers/local-systemone/support.js'
 import type { OperationCatalogEntry } from '../contracts/operation.js'
 import { projectCatalog, settingsRemote } from '../settings-wire.js'
 import type { SettingsCatalog } from '../settings-wire.js'
@@ -90,6 +90,7 @@ const en = {
   providerOmAI: 'OmAI VLX-Decide',
   providerLocalSystemOne: 'Self-hosted System One',
   deploymentLocal: 'Local deployment supported',
+  protocolCompatible: 'Protocol compatible',
   deploymentHosted: 'Hosted API',
   runtimeSummary: 'Connect to a decision model running on a server you manage.',
   runtimeEndpoint: 'Service base URL',
@@ -241,6 +242,7 @@ const zh = {
   providerOmAI: 'OmAI VLX-Decide',
   providerLocalSystemOne: '自托管 System One',
   deploymentLocal: '支持本地部署',
+  protocolCompatible: '同协议兼容',
   deploymentHosted: '托管 API',
   runtimeSummary: '连接到你管理的决策模型服务。',
   runtimeEndpoint: '服务根地址',
@@ -518,7 +520,7 @@ const PROVIDERS: ReadonlyArray<ProviderSettings> = [
   },
   localRuntime('ollama', 'providerOllama', 'http://127.0.0.1:11434', VERIFIED_OLLAMA),
   ...VERIFIED_LLAMA_CPP.length ? [localRuntime('llama-cpp', 'providerLlamaCpp', 'http://127.0.0.1:8080', VERIFIED_LLAMA_CPP)] : [],
-  ...VERIFIED_OMAI.length ? [localRuntime('omai', 'providerOmAI', 'http://127.0.0.1:8000', VERIFIED_OMAI)] : [],
+  localRuntime('omai', 'providerOmAI', 'http://127.0.0.1:8000', SUPPORTED_OMAI),
   localRuntime('local-systemone', 'providerLocalSystemOne', '', ['compatible']),
 ]
 
@@ -785,10 +787,11 @@ function inputLabels(ctx: Context, entry: OperationCatalogEntry, inputs: readonl
   }).join(', ')
 }
 
-function modelTags(t: Copy, provider: string): string[] {
+function modelTags(t: Copy, provider: string, model?: string): string[] {
   return [
     t(isLocalProvider(provider) ? 'deploymentLocal' : 'deploymentHosted'),
     ...(provider === 'openrouter' ? [t('freeRoute')] : []),
+    ...(provider === 'omai' && COMPATIBLE_OMAI.some((id) => id === model) ? [t('protocolCompatible')] : []),
   ]
 }
 
@@ -897,7 +900,7 @@ function ProviderModelList(props: {
         h('h5', { style: sectionTitleStyle }, id ? modelLabel(t, provider.id, id) : t('chooseDeployment')),
         h('div', { 'aria-label': t('declaredSupport') },
           tagList([
-            ...modelTags(t, provider.id),
+            ...modelTags(t, provider.id, id),
             ...usage.flatMap(({ entry, inputs }) => inputs.map((input) => inputLabels(ctx, entry, [input]))),
           ])),
         labels.length ? h('div', { style: modelUsageStyle }, ...labels)
@@ -1132,7 +1135,7 @@ function modelSelectors(
     }),
     !!supported?.length && h('div', { key: 'supported', style: modelSupportStyle, 'aria-label': t('declaredSupport') },
       tagList([
-        ...(kind ? modelTags(t, kind) : []),
+        ...(kind ? modelTags(t, kind, selectedModel) : []),
         ...supported.map((input) => inputLabels(ctx, entry, [input])),
       ])),
   ]

@@ -64,6 +64,8 @@
 
 OmAI 测试只跑 2B：原厂 BF16 权重与 HTTP 服务在 WSL CPU、PyTorch 2.10.0、Transformers 5.17.0 下，通过文本、PNG/JPEG/WebP 和 MP4，5 次合成请求的三种决策均正确。视频识别出了从绿色到蓝色的顺序，耗时约 62 秒，因此 OmAI 默认超时为 180 秒。CPU 验收环境不安装 GPU 专用的 flash-linear-attention 或 causal-conv1d，使用 PyTorch 参考实现。
 
+对同系列的较大本地模型，可根据已实测的小模型确认协议兼容。OmAI 27B 的 HTTP 处理器和输入契约与已测 2B 完全一致，服务启动脚本只调整了默认模型名和批大小，故标为「同协议兼容」。本次没有加载 27B 权重；回包检查覆盖了 27B 预设误连 2B 服务的情况。
+
 媒体探针用 `node scripts/probe/local-decision.mjs <预设> <本机服务根地址> <合成素材目录> text png jpeg webp mp4`；为 `d1-omni-2b-gguf` 另加 `wav`。图片分别用红色 `red.png`、蓝色 `blue.jpg`、绿色 `green.webp`，视频用绿屏接蓝屏的 `transition.mp4`，音频用朗读 “The animal I saw was a zebra.” 的 `zebra.wav`。
 
 ## Nace 凭据与真实探针

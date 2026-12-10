@@ -64,6 +64,8 @@ On the same day, llama.cpp b12977 ran the official GGUFs on WSL CPU. d1-2B (Q4_K
 
 OmAI validation used only the 2B model: the original BF16 checkpoint and HTTP server ran on WSL CPU with PyTorch 2.10.0 and Transformers 5.17.0. Text, PNG/JPEG/WebP, and MP4 passed, with all three decisions correct across five synthetic requests. The model recognized the video's green-to-blue transition in about 62 seconds, so OmAI defaults to a 180-second timeout. This CPU setup uses PyTorch reference kernels without the GPU-only flash-linear-attention and causal-conv1d packages.
 
+A larger local model in the same family can qualify through the same HTTP contract as a live-tested smaller model. OmAI 27B uses the identical HTTP handler and input contract as 2B; only the default model name and batch size change in the server launcher. It is labeled “Protocol compatible.” The 27B weights were not loaded for this check. A fixture verifies that the 27B preset rejects a response identifying the 2B model.
+
 For media, run `node scripts/probe/local-decision.mjs <preset> <loopback service URL> <synthetic fixture directory> text png jpeg webp mp4`; add `wav` for `d1-omni-2b-gguf`. Supply a red `red.png`, blue `blue.jpg`, green `green.webp`, green-to-blue `transition.mp4`, and `zebra.wav` saying “The animal I saw was a zebra.”
 
 ## Nace credentials and live probe

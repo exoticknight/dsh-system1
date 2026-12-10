@@ -24,6 +24,7 @@ export interface LocalSystemOneOptions {
 export function createLocalSystemOneProvider(options: LocalSystemOneOptions = {}) {
   const model = localSystemOnePreset(options.model ?? 'tev1:0.8b')
   const upstreamModel = options.upstreamModel?.trim()
+  const isOmAI27B = model.id === 'vlx-decide-1.0-27b'
   const defaultTimeoutMs = model.runtime === 'ollama' || model.runtime === 'omai'
     ? 180_000 : LOCAL_SYSTEMONE_DEFAULT_TIMEOUT_MS
 
@@ -39,9 +40,23 @@ export function createLocalSystemOneProvider(options: LocalSystemOneOptions = {}
     timeoutMs: () => options.resolveTimeoutMs?.() ?? options.timeoutMs ?? defaultTimeoutMs,
     resolveModel: (id) => id === model.id ? model : undefined,
     capabilities: model.capabilities,
+    ...(isOmAI27B ? {
+      unwrapResponse(raw: unknown) {
+        // The vendor server loads one checkpoint and ignores request model IDs.
+        const actual = raw && typeof raw === 'object' && 'model' in raw ? raw.model : undefined
+        const expected = upstreamModel || 'VLX-Decide-1.0-27B'
+        if (typeof actual !== 'string' || actual.toLowerCase() !== expected.toLowerCase())
+          throw new System1ProviderError({
+            code: 'invalid_response',
+            message: 'The OmAI service did not report the selected 27B model. Check the endpoint and server model ID.',
+          })
+        return raw
+      },
+    } : {}),
     ...(model.id === 'd1-2b-gguf' || model.id === 'd1-omni-2b-gguf'
       ? { scoreStatistic: 'median' as const } : {}),
-    requestModel: () => model.runtime === 'ollama' ? model.upstreamModel : upstreamModel || model.upstreamModel,
+    requestModel: () => isOmAI27B ? undefined
+      : model.runtime === 'ollama' ? model.upstreamModel : upstreamModel || model.upstreamModel,
     serializeRequest: (request) => {
       const limitation = decideOperation.checkCapabilities(request, model.capabilities)
       if (limitation) throw unsent(limitation)

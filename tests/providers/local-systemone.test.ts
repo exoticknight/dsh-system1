@@ -22,8 +22,8 @@ const answers = {
 }
 const fixture = (model: string) => Response.json({ model, answers, usage: { input_tokens: 84 } })
 
-test('unverified checkpoints are rejected by the public local catalog', () => {
-  const unavailable = 'vlx-decide-1.0-27b' as local.LocalSystemOneModel
+test('local presets without either kind of support evidence remain unavailable', () => {
+  const unavailable = 'clef-omni-gguf' as local.LocalSystemOneModel
   assert.ok(!local.LOCAL_SYSTEMONE_MODELS.some(({ id }) => id === unavailable))
   assert.throws(() => local.createLocalSystemOneProvider({ model: unavailable }), TypeError)
   for (const model of ['tev1:0.8b', 'vlx-decide-1.0-2b'] as const)
@@ -107,19 +107,24 @@ test('OmAI sends image and video data URLs in separate fields and retains the ac
     images: [{ mediaType: 'image/png', data: 'AQID' }],
     videos: [{ mediaType: 'video/mp4', data: 'BAUG' }],
   } as const
-  const provider = createLocalSystemOneProvider({
-    model: request.model,
-    fetch: async (_url, init) => {
-      assert.deepEqual(JSON.parse(String(init?.body)), {
-        state: request.state, questions,
-        images: ['data:image/png;base64,AQID'], videos: ['data:video/mp4;base64,BAUG'],
-      })
-      return fixture('VLX-Decide-1.0-27B')
-    },
-  })
+  let servedModel = 'VLX-Decide-1.0-27B'
+  const fetch: typeof globalThis.fetch = async (_url, init) => {
+    assert.deepEqual(JSON.parse(String(init?.body)), {
+      state: request.state, questions,
+      images: ['data:image/png;base64,AQID'], videos: ['data:video/mp4;base64,BAUG'],
+    })
+    return fixture(servedModel)
+  }
+  const provider = local.createLocalSystemOneProvider({ model: request.model, fetch })
   const result = await provider.evaluate(request, signals())
   assert.equal(result.model, 'VLX-Decide-1.0-27B')
   assert.equal(decideOperation.checkCapabilities(request, await provider.describe(request.model, signals())), undefined)
+  servedModel = 'VLX-Decide-1.0-2B'
+  await assert.rejects(provider.evaluate(request, signals()),
+    (error: unknown) => error instanceof System1ProviderError && error.detail.code === 'invalid_response')
+  servedModel = 'omai-27b-inference'
+  const alias = local.createLocalSystemOneProvider({ model: request.model, upstreamModel: servedModel, fetch })
+  assert.equal((await alias.evaluate(request, signals())).model, servedModel)
 })
 
 

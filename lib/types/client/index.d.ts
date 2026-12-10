@@ -21,6 +21,7 @@ declare const en: {
     providerOmAI: string;
     providerLocalSystemOne: string;
     deploymentLocal: string;
+    protocolCompatible: string;
     deploymentHosted: string;
     runtimeSummary: string;
     runtimeEndpoint: string;
