@@ -53,7 +53,7 @@ pnpm verify
 
 审查清单：确认 provider 专属改动没有修改 `src/core/**`、公共契约类型或公共 schema 的数值。若确需调整其中一项，应作为独立的 Evolve 契约变更审查。
 
-宿主接入支持 DSH `>=0.1.7-rc.1 <0.3.0`。已验证的具体版本（包括 `0.2.1-rc.2`）记录在 `dsh.compatibility.dshReleases`；使用其中任一版本的已安装包运行 Loader 探针：
+支持的宿主范围见 [package.json](package.json) 的 `engines.dsh`。选用 `dsh.compatibility.dshReleases` 中列出的版本运行 Loader 探针。添加预发布版时还要核对 npm 的 peer 依赖范围：DSH 优先检查 `engines.dsh`，仅验证启动可能漏掉 peer 版本冲突。
 
 ```sh
 pnpm build

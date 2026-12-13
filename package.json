@@ -1,6 +1,6 @@
 {
   "name": "dsh-system1",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "description": "Let agents and plugins apply your criteria to content\u9225\u6506or example, to filter for matching items or find passages that support a judgment. Enable features as needed and choose models for different tasks.",
   "icon": "./icon.png",
   "license": "Apache-2.0",
@@ -27,7 +27,7 @@
   "packageManager": "pnpm@11.19.0",
   "engines": {
     "node": "^22.19.0 || ^24.0.0 || ^26.13.1",
-    "dsh": ">=0.1.7-rc.1 <0.3.0"
+    "dsh": ">=0.1.7-rc.1 <0.3.0 || 0.3.0-alpha.1 || 0.3.0-rc.1"
   },
   "main": "./lib/index.js",
   "types": "./lib/index.d.ts",
@@ -166,7 +166,7 @@
       "patch": "./cordis.patch.yml"
     },
     "compatibility": {
-      "dsh": ">=0.1.7-rc.1 <0.3.0",
+      "dsh": ">=0.1.7-rc.1 <0.3.0 || 0.3.0-alpha.1 || 0.3.0-rc.1",
       "dshReleases": {
         "0.1.7-rc.1": "compatible",
         "0.1.7-rc.2": "compatible",
@@ -174,7 +174,9 @@
         "0.2.1-rc.2": "compatible",
         "0.2.2-rc.5": "compatible",
         "0.2.3-alpha.2": "compatible",
-        "0.2.3-alpha.4": "compatible"
+        "0.2.3-alpha.4": "compatible",
+        "0.3.0-alpha.1": "compatible",
+        "0.3.0-rc.1": "compatible"
       },
       "profiles": [
         "headless",
@@ -207,9 +209,9 @@
     "pre-commit": "node scripts/build-before-commit.mjs"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "^4.0.4 || 4.2.0-alpha.1 || 4.2.0-alpha.3",
-    "@deepseek-ai/dsh-credentials": ">=0.1.7-rc.1 <0.3.0 || 0.2.0-rc.2 || 0.2.1-rc.2 || 0.2.2-rc.5 || 0.2.3-alpha.2 || 0.2.3-alpha.4",
-    "@deepseek-ai/dsh-typert-protocol": "0.1.7-rc.1 || 0.1.7-rc.2 || 0.2.0-rc.2 || 0.2.1-rc.2 || 0.2.2-rc.5 || 0.2.3-alpha.2 || 0.2.3-alpha.4"
+    "@deepseek-ai/cordis": "^4.0.4 || 4.2.0-alpha.1 || 4.2.0-alpha.3 || 4.2.0-alpha.4",
+    "@deepseek-ai/dsh-credentials": ">=0.1.7-rc.1 <0.3.0 || 0.2.0-rc.2 || 0.2.1-rc.2 || 0.2.2-rc.5 || 0.2.3-alpha.2 || 0.2.3-alpha.4 || 0.3.0-alpha.1 || 0.3.0-rc.1",
+    "@deepseek-ai/dsh-typert-protocol": "0.1.7-rc.1 || 0.1.7-rc.2 || 0.2.0-rc.2 || 0.2.1-rc.2 || 0.2.2-rc.5 || 0.2.3-alpha.2 || 0.2.3-alpha.4 || 0.3.0-alpha.1 || 0.3.0-rc.1"
   },
   "peerDependenciesMeta": {
     "@deepseek-ai/dsh-typert-protocol": {

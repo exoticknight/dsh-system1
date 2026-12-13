@@ -170,7 +170,9 @@ pnpm build
 pnpm probe:host <绝对路径到测试宿主/node_modules/@deepseek-ai/dsh/package.json>
 ```
 
-它通过实际 Loader 加载 `cordis.patch.yml`，验证所有内置 provider 注册、`system1_decide` 工具在宿主真实工具注册表中启停和调用、各组件在插件页显示的中英文标题和描述、预取消和卸载，不调用模型。测试 DSH `0.2.3-alpha.4` 时，请使用 Node.js 24.22.3 或以上的 24.x，或 26.13.1 或以上的 26.x。仓库内安装测试宿主时使用 pnpm 的 `--ignore-workspace`：
+探针通过真实 Loader 加载 `cordis.patch.yml`，检查内置 provider 注册、组件中英文标题和描述、设置变更、预取消和卸载。在宿主的工具注册表中，它验证 `system1_decide` 的启停与回退结果，并通过设置单独启停 `system1_locate`，确认纯图片路由会跳过文本请求。默认不调用外部模型。
+
+测试 DSH `0.2.3-alpha.4`、`0.3.0-alpha.1` 或 `0.3.0-rc.1` 时，请使用 Node.js 24.22.3 或以上的 24.x，或 26.13.1 或以上的 26.x。仓库内安装测试宿主时使用 pnpm 的 `--ignore-workspace`：
 
 ```powershell
 New-Item -ItemType Directory -Force .scratch/local-providers/host | Out-Null
@@ -178,7 +180,7 @@ if (-not (Test-Path .scratch/local-providers/host/package.json)) {
   '{"name":"dsh-system1-host-probe","private":true,"version":"0.0.0"}' |
     Set-Content -Encoding utf8 .scratch/local-providers/host/package.json
 }
-pnpm --dir .scratch/local-providers/host add --ignore-workspace --save-exact @deepseek-ai/dsh@0.2.3-alpha.4
+pnpm --dir .scratch/local-providers/host add --ignore-workspace --save-exact @deepseek-ai/dsh@0.3.0-rc.1
 ```
 
 要测试安装后的 System One 包，在探针命令后追加 `--bundle=<已安装的 dsh-system1/package.json 路径>`。宿主和插件应使用同一套 Cordis、credentials 和 Typert 版本。
