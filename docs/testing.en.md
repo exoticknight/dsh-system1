@@ -170,7 +170,9 @@ pnpm build
 pnpm probe:host <absolute-path-to-test-host/node_modules/@deepseek-ai/dsh/package.json>
 ```
 
-It loads `cordis.patch.yml` through the real Loader and checks all built-in provider registrations, enabling, disabling, and calling `system1_decide` in the host's real tool registry, the English and Chinese titles and descriptions each component shows on the Plugins page, pre-cancellation, and unload without calling a model. For DSH `0.2.3-alpha.4`, use Node.js 24.22.3 or later in the 24.x series, or 26.13.1 or later in the 26.x series. When installing the test host inside the repository, use pnpm's `--ignore-workspace`:
+The probe loads `cordis.patch.yml` through the real Loader and checks built-in provider registration, English and Chinese component titles and descriptions, settings changes, pre-cancellation, and unload. In the host's tool registry it checks `system1_decide` activation and fallback results, toggles `system1_locate` independently through settings, and confirms that an image-only route skips text requests. By default it calls no external models.
+
+For DSH `0.2.3-alpha.4`, `0.3.0-alpha.1`, or `0.3.0-rc.1`, use Node.js 24.22.3 or later in the 24.x series, or 26.13.1 or later in the 26.x series. When installing the test host inside the repository, use pnpm's `--ignore-workspace`:
 
 ```powershell
 New-Item -ItemType Directory -Force .scratch/local-providers/host | Out-Null
@@ -178,7 +180,7 @@ if (-not (Test-Path .scratch/local-providers/host/package.json)) {
   '{"name":"dsh-system1-host-probe","private":true,"version":"0.0.0"}' |
     Set-Content -Encoding utf8 .scratch/local-providers/host/package.json
 }
-pnpm --dir .scratch/local-providers/host add --ignore-workspace --save-exact @deepseek-ai/dsh@0.2.3-alpha.4
+pnpm --dir .scratch/local-providers/host add --ignore-workspace --save-exact @deepseek-ai/dsh@0.3.0-rc.1
 ```
 
 To test an installed System One package, append `--bundle=<path to installed dsh-system1/package.json>` to the probe command. Use matching Cordis, credentials, and Typert versions in the host and plugin.

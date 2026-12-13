@@ -53,7 +53,7 @@ pnpm verify
 
 Review checklist: confirm provider-only work leaves `src/core/**`, public contract types, and shared-schema numeric values unchanged. If one of these changes is required, review it as a separate contract Evolve change.
 
-Host integration follows the DSH range `>=0.1.7-rc.1 <0.3.0`. Exact releases verified so far, including `0.2.1-rc.2`, are listed as `compatible` in `dsh.compatibility.dshReleases`; run the Loader probe with one of those releases:
+See `engines.dsh` in [package.json](package.json) for the supported host range. Run the Loader probe with a release listed in `dsh.compatibility.dshReleases`. When adding a prerelease, check the npm peer ranges too: DSH checks `engines.dsh` first, so a successful launch alone can miss a peer mismatch.
 
 ```sh
 pnpm build

@@ -165,7 +165,7 @@ try {
   )
   const ollama = patches[0].insert.find(({ id }) => id === 'system1-ollama')
   const omai = patches[0].insert.find(({ id }) => id === 'system1-omai')
-  const editable = new Map([chineseDecision, ollama, omai, hindsight].map((row) => [
+  const editable = new Map([system1Entry, chineseDecision, ollama, omai, hindsight].map((row) => [
     row.id, { row, inherited: { ...row.config }, override: {} },
   ]))
   ollama.disabled = false
@@ -320,6 +320,22 @@ try {
       },
     },
   ])
+  // Exercise live registration through the host settings service. A text request
+  // on the image-only route must be skipped before credential lookup or I/O.
+  const locate = { enabled: true, agentEnabled: true, defaultModel: { provider: 'nace', model: 'drex-max-box' } }
+  await changeCatalog(system1Entry.id, 'operations', { locate })
+  assert.deepEqual(toolNames().sort(), ['system1_decide', 'system1_locate'])
+  const locateCall = await executeTool({
+    callId: 'host-probe-locate',
+    name: 'system1_locate',
+    arguments: { source: { type: 'text', text: 'fixture' }, instructions: 'Find fixture.' },
+    signal: new AbortController().signal,
+  })
+  assert.equal(locateCall.isError, false, JSON.stringify(locateCall))
+  assert.equal(locateCall.value.reason, 'no_applicable_model')
+  assert.equal(locateCall.value.meta.attempts[0].kind, 'skipped')
+  await changeCatalog(system1Entry.id, 'operations', { locate: { ...locate, agentEnabled: false } })
+  assert.deepEqual(toolNames(), ['system1_decide'])
   agentTool.disabled = true
   await ctx.loader.root.update(compose())
   await ctx.loader.await()
@@ -364,7 +380,7 @@ try {
     }, null, 2))
   }
   console.log(
-    `Installed dsh ${manifest.version} loader mounted the service, all bundled providers and the agent tool; Chinese Decision, Ollama, OmAI and Hindsight settings and tool fallback output passed.`,
+    `Installed dsh ${manifest.version} loader mounted the service and bundled providers; provider settings, Decision fallback and Locate tool registration and routing passed.`,
   )
   await ctx.loader.root.stop()
   assert.equal(ctx.get('system1'), undefined)
