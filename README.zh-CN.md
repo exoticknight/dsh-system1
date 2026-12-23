@@ -27,7 +27,7 @@
 | Laya（`laya`） | `auto`、`english`、`multilingual`、`typed-decisions` | 自建 [Laya 服务](https://github.com/NandhaKishorM/laya)；仅支持文本；API Key 可选。 |
 | [Chinese Decision](docs/providers.md#chinese-decision)（`chinese-decision`） | `chinese-decision` | 桌面按需启用；使用服务端部署的模型做文本判断，无需 API Key。 |
 | [Gemini](docs/providers.md#google-gemini)（`gemini`） | `gemini-decision-2`、`gemini-decision-1` | 按需启用的托管 API；支持文本、图片、音频、视频和 PDF。 |
-| [OpenRouter](docs/providers.md#按调用使用-openrouter)（`openrouter`） | Perplexity Decider v1.3、蚂蚁 LingDT Decision Fast 1.0 | 按需启用的托管 API；固定的免费文本决策线路。 |
+| [OpenRouter](docs/providers.md#按调用使用-openrouter)（`openrouter`） | Perplexity Decider v1.3、蚂蚁 LingDT Decision Fast 1.0、Perplexity Decider Flash v1.3 | 按需启用的固定免费线路；发单张 PNG、JPEG 或 WebP 时，选 Flash 或标准版图文预设。 |
 | Ollama（`ollama`） | `tev1:0.8b`、`laya:322m-multilingual-bf16`、`nimble:9b-q4_K_M`、`d3:2b-q8_0`、[`clef-flash-local:9b-q8_0`](docs/providers.md#clef-flash-本机预设) | 五款均支持文本；d3 和 Clef Flash 另支持 PNG/JPEG/WebP。Clef Flash 使用已实测的低内存配置。 |
 | llama.cpp（`llama-cpp`） | `d1-2b-gguf`、`d1-omni-2b-gguf`、`clef-omni-gguf` | 本地运行时；三款支持图片和 MP4，两款 Omni 另支持 WAV。 |
 | OmAI（`omai`） | `vlx-decide-1.0-2b`、`vlx-decide-1.0-27b` | 自托管；文本、图片、MP4。2B 已实测，27B 按同协议兼容。 |
@@ -69,6 +69,8 @@ dsh plugin --profile <profile> add dsh-system1
 决策默认使用 TypeSafe `jev-latest`；未配置的定位默认关闭。每次尝试优先使用调用指定的 `timeoutMs`，否则使用 provider 的配置值或默认值：TypeSafe、Laya、Cloudflare 为 800 ms，meraGPT、Liquid AI 和 Chinese Decision 为 10,000 ms，Nace 为 60,000 ms。每个备用模型都获得完整超时预算，因此总耗时会随链长增加。连接和密钥见[模型服务配置](docs/providers.md)。
 
 已在 DSH `0.2.2-rc.5`、`0.2.3-alpha.4` 和 `0.3.0-rc.1` 验证 Web 设置页与 Agent 工具。`0.3.0-rc.4` 也通过了 Loader、设置服务和工具注册验证。从 npm 启动 DSH 0.3 预发布版时，请使用 Node.js 24.22.3 或更高的 24.x，或 26.13.1 或更高的 26.x。参见 [DSH 运行时要求](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/guide.zh.md)。
+
+在「操作 → 决策」中组合筛选条件，例如「免费线路」和「图片」，再选主模型或备用模型。保存提供商设置后，工作区所有者可以选定一个模型，确认发送合成样例来测试连接。托管服务可能收费。
 
 ## 更新内容提示
 

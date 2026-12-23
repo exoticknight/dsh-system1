@@ -27,7 +27,7 @@ Choose a provider component to route the request, then a model to answer it. For
 | Laya (`laya`) | `auto`, `english`, `multilingual`, `typed-decisions` | Self-hosted [Laya server](https://github.com/NandhaKishorM/laya); text only; API key optional. |
 | [Chinese Decision](docs/providers.en.md#chinese-decision) (`chinese-decision`) | `chinese-decision` | Opt-in desktop component; uses your server’s checkpoint for text decisions; no API key. |
 | [Gemini](docs/providers.en.md#google-gemini) (`gemini`) | `gemini-decision-2`, `gemini-decision-1` | Opt-in hosted API for text, images, audio, video, and PDF. |
-| [OpenRouter](docs/providers.en.md#choose-openrouter-for-one-call) (`openrouter`) | Perplexity Decider v1.3, Ant Digital LingDT Decision Fast 1.0 | Opt-in hosted API; pinned free text decision routes. |
+| [OpenRouter](docs/providers.en.md#choose-openrouter-for-one-call) (`openrouter`) | Perplexity Decider v1.3, Ant Digital LingDT Decision Fast 1.0, Perplexity Decider Flash v1.3 | Opt-in pinned free routes; choose Flash or the standard text-and-image preset for one PNG, JPEG, or WebP. |
 | Ollama (`ollama`) | `tev1:0.8b`, `laya:322m-multilingual-bf16`, `nimble:9b-q4_K_M`, `d3:2b-q8_0`, `clef-flash-local:9b-q8_0` | All five take text. d3 and Clef Flash also take PNG/JPEG/WebP. Clef Flash uses the tested low-memory settings. |
 | llama.cpp (`llama-cpp`) | `d1-2b-gguf`, `d1-omni-2b-gguf`, `clef-omni-gguf` | Local runtime; all three take images and MP4. Both Omni models also take WAV. |
 | OmAI (`omai`) | `vlx-decide-1.0-2b`, `vlx-decide-1.0-27b` | Self-hosted; text, images, MP4. The 2B checkpoint was tested; 27B is protocol compatible. |
@@ -69,6 +69,8 @@ The bundled patch mounts the service and built-in providers. In **System One** s
 Decision defaults to TypeSafe `jev-latest`; unconfigured Locate starts off. Each attempt uses the request's `timeoutMs` when supplied, then the provider's configured timeout or its own default: 800 ms for TypeSafe, Laya, and Cloudflare; 10,000 ms for meraGPT, Liquid AI, and Chinese Decision; 60,000 ms for Nace. Each fallback gets the full budget, so total request time can grow with the chain length. For connection and credential details, see [provider setup](docs/providers.en.md).
 
 The Web settings page and agent tools have been verified on DSH `0.2.2-rc.5`, `0.2.3-alpha.4`, and `0.3.0-rc.1`. The Loader, settings service, and tool registry also passed on `0.3.0-rc.4`. To run a DSH 0.3 prerelease from npm, use Node.js 24.22.3 or later in the 24.x series, or 26.13.1 or later in the 26.x series. See [DSH runtime requirements](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/guide.md).
+
+Under Operations → Decision, combine filters such as Free route and Image before choosing a default or fallback model. After saving provider settings, the workspace owner can select a model and confirm a connection test using synthetic data. Hosted providers may charge for the request.
 
 ## Update notices
 

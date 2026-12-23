@@ -5,6 +5,7 @@ import type { OperationCatalogEntry } from '../../src/contracts/operation.js'
 import type { SettingsFormScope } from '@deepseek-ai/dsh-client-ui-primitives'
 import { previewRoute, routeScope } from '../../src/client/operation-routes.js'
 import { providerComponent, providerModels } from '../../src/client/provider-instance.js'
+import { filterModelOptions } from '../../src/client/model-filters.js'
 import { projectCatalog } from '../../src/settings-wire.js'
 
 // The browser notice must boot with only slots/locale. Settings services are
@@ -50,6 +51,29 @@ const entry: OperationCatalogEntry = {
     ] } },
   ],
 }
+
+test('model filters intersect inputs with bound provider kinds and leave the stored route intact', () => {
+  const decision: OperationCatalogEntry = { ...entry, id: 'decide',
+    route: { ...entry.route, defaultModel: { provider: 'router', model: 'old' } },
+    providers: [
+      { id: 'router', models: { kind: 'fixed', models: [
+        { id: 'old', inputs: ['text'] }, { id: 'vision', inputs: ['text', 'image'] },
+      ] } },
+      { id: 'openrouter', models: { kind: 'deployment', inputs: ['text', 'image'] } },
+      ...entry.providers,
+    ],
+  }
+  const kinds = new Map([['router', 'openrouter'], ['text', 'llama-cpp']] as const)
+  const matches = filterModelOptions(decision, kinds, ['free', 'input:image'])
+  assert.deepEqual(matches, [{ id: 'router', models: { kind: 'fixed', models: [
+    { id: 'vision', inputs: ['text', 'image'] },
+  ] } }])
+  assert.deepEqual(filterModelOptions(decision, kinds, ['local']), [entry.providers[0]])
+  assert.deepEqual(filterModelOptions(decision, kinds, ['local', 'input:image']), [])
+  assert.deepEqual(filterModelOptions(decision, kinds, ['locate', 'input:image'], entry), [entry.providers[1]])
+  assert.equal(filterModelOptions(decision, kinds, []), decision.providers)
+  assert.deepEqual(decision.route.defaultModel, { provider: 'router', model: 'old' })
+})
 
 test('routing preview honors input support and aliases while keeping saved unavailable candidates out of the effective order', () => {
   const privateDeployment = { provider: 'text', model: 'my-deployment' }

@@ -1,3 +1,4 @@
+import { OPENROUTER_FREE_MODEL, OPENROUTER_FLASH_FREE_MODEL, OPENROUTER_ANT_FREE_MODEL, OPENROUTER_STANDARD_IMAGE_PRESET } from '../providers/openrouter/presets.js'
 import { decisionInputKinds, decisionInputs } from '../contracts/decision-inputs.js'
 import { localSystemOnePreset, type LocalSystemOneModel } from '../providers/local-systemone/models.js'
 import {
@@ -21,9 +22,11 @@ import {
 } from '../providers/local-systemone/support.js'
 import type { OperationCatalogEntry } from '../contracts/operation.js'
 import { projectCatalog, settingsRemote } from '../settings-wire.js'
-import type { SettingsCatalog } from '../settings-wire.js'
+import type { ProviderComponentBinding, SettingsCatalog } from '../settings-wire.js'
+import { ProviderConnectionTest } from './connection-test.js'
 import { describeCandidate, previewRoute, routeScope } from './operation-routes.js'
 import { providerComponent, providerModels } from './provider-instance.js'
+import { filterModelOptions, type ModelFilter } from './model-filters.js'
 import {
   Button,
   IconInfoOutlineRegular,
@@ -86,9 +89,20 @@ const en = {
   geminiSummary: 'Evaluate text and media with Google’s Decisions API.',
   geminiPrivacy: 'Requests are sent to Google. For free-tier projects, only send synthetic inputs or material you are allowed to share.',
   providerOpenRouter: 'OpenRouter',
-  openrouterSummary: 'Use pinned free text decision routes through OpenRouter.',
+  openrouterSummary: 'Use pinned free routes. Perplexity Decider Flash and the standard text-and-image preset accept one PNG, JPEG, or WebP image.',
+  openrouterText: 'Perplexity Decider v1.3 (text only)',
+  openrouterStandardImage: 'Perplexity Decider v1.3 (text and image)',
   openrouterKeyHint: 'Use a dedicated OpenRouter key from a workspace with no configured or shared upstream provider credentials (BYOK).',
   freeRoute: 'Free route',
+  filterModels: 'Filter models',
+  filterLocal: 'Local',
+  filterLocate: 'Also supports Locate',
+  clearFilters: 'Clear filters',
+  matches: 'Providers: {providers} · Models: {models}',
+  noMatches: 'No active models match. Clear a filter or enable a provider below.',
+  noFreeProvider: 'Enable the OpenRouter component below to see free routes.',
+  filteredRoute: 'Current selection is outside the filter. It stays in use until you change it.',
+  enableToTest: 'Connection testing requires a running provider instance.',
   providerOllama: 'Ollama',
   providerLlamaCpp: 'llama.cpp',
   providerOmAI: 'OmAI',
@@ -241,9 +255,20 @@ const zh = {
   geminiSummary: '通过 Google 决策 API 评估文本及媒体。',
   geminiPrivacy: '请求会发送给 Google。免费层只提交合成素材或明确允许外发的内容。',
   providerOpenRouter: 'OpenRouter',
-  openrouterSummary: '使用 OpenRouter 的固定免费文本决策线路。',
+  openrouterSummary: '使用固定免费线路。Perplexity Decider Flash 和标准版图文预设均可接收单张 PNG、JPEG 或 WebP 图片。',
+  openrouterText: 'Perplexity Decider v1.3（纯文本）',
+  openrouterStandardImage: 'Perplexity Decider v1.3（图文）',
   openrouterKeyHint: '使用未配置或共享上游供应商凭据（BYOK）的工作空间专用 OpenRouter Key。',
   freeRoute: '免费线路',
+  filterModels: '筛选模型',
+  filterLocal: '本地部署',
+  filterLocate: '兼容定位',
+  clearFilters: '清除筛选',
+  matches: '{providers} 个提供商 · {models} 个选项',
+  noMatches: '已启用的模型中没有匹配项。请减少筛选条件，或在下方启用相应组件。',
+  noFreeProvider: '请在下方启用 OpenRouter 组件，再查看免费线路。',
+  filteredRoute: '当前选择不符合筛选条件。未更改选择前，仍沿用原配置。',
+  enableToTest: '读取到运行中的服务商实例后即可测试连接。',
   providerOllama: 'Ollama',
   providerLlamaCpp: 'llama.cpp',
   providerOmAI: 'OmAI',
@@ -773,6 +798,12 @@ function providerLabel(t: Copy, id: string) {
 }
 
 function modelLabel(t: Copy, provider: string, id: string) {
+  if (provider === 'openrouter') {
+    if (id === OPENROUTER_STANDARD_IMAGE_PRESET) return t('openrouterStandardImage')
+    if (id === OPENROUTER_FREE_MODEL) return t('openrouterText')
+    if (id === OPENROUTER_FLASH_FREE_MODEL) return 'Perplexity Decider Flash v1.3'
+    if (id === OPENROUTER_ANT_FREE_MODEL) return 'Ant Digital LingDT Decision Fast 1.0'
+  }
   if (id === CHINESE_DECISION_DESKTOP_MODEL) return t('providerChineseDecision')
   const key = provider === 'laya' && Object.hasOwn(LAYA_MODEL_LABELS, id) ? LAYA_MODEL_LABELS[id] : undefined
   return key ? `${t(key)} (${id})` : id
@@ -846,7 +877,10 @@ function OperationDirectory(props: {
   const { t, ctx, scope, entries, id, operation, onChange, directoryReady } = props
   const items = entries.map((entry) => ({
     value: entry.id, label: operationTitle(ctx, entry),
-    render: () => h(OperationSettings, { key: entry.version, t, ctx, scope, entry, directoryReady, providerKinds: props.providerKinds }),
+    render: () => h(OperationSettings, {
+      key: `${entry.id}:${entry.version}`, t, ctx, scope, entry, directoryReady, providerKinds: props.providerKinds,
+      locate: entries.find(item => item.id === 'locate'),
+    }),
   }))
   return h(SettingsTabs, { id, label: t('operationDirectory'), items, value: operation, onChange })
 }
@@ -938,12 +972,21 @@ function IssueLinks(props: {
 
 function OperationSettings(props: {
   t: Copy; ctx: Context; entry: OperationCatalogEntry; scope: SettingsFormScope<ConfigValues>
+  locate: OperationCatalogEntry | undefined
   directoryReady: boolean
   providerKinds: ReadonlyMap<string, BundledProviderId | undefined>
 }) {
   const { t, ctx, entry } = props
   const prefix = useId()
   const decide = entry.id === 'decide'
+  const [filters, setFilters] = useState<ModelFilter[]>([])
+  const options = filterModelOptions(entry, props.providerKinds, filters, props.locate)
+  const filterChoices: [ModelFilter, string][] = []
+  if (decide) filterChoices.push(['free', t('freeRoute')], ['local', t('filterLocal')])
+  for (const input of entry.inputKinds) {
+    if (!decide || input.id !== 'text') filterChoices.push([`input:${input.id}`, inputLabel(ctx, input)])
+  }
+  if (decide && props.locate) filterChoices.push(['locate', t('filterLocate')])
   const scope = useMemo(() => routeScope(props.scope, entry.id, entry.version), [props.scope, entry.id, entry.version])
   const { view, actions } = useSettingsForm(scope, decide || !entry.tool ? BUNDLE_SPECS : OPERATION_SPECS, NO_SECRETS)
   const disabled = !props.directoryReady || !view.shell.writable || view.shell.saving
@@ -988,6 +1031,26 @@ function OperationSettings(props: {
           checked: enabled, label: enableLabel, disabled,
           onChange: (checked: boolean) => actions.edit('enabled', String(checked)),
         })),
+      (decide || entry.id === 'locate') && h('section', { key: 'filters', style: catalogHeadingStyle, 'aria-label': t('filterModels') },
+        h('div', { style: { ...modelUsageStyle, alignItems: 'center' } },
+          h('span', { style: { ...fieldLabelStyle, flex: 'none', marginInlineEnd: 4 } }, t('filterModels')),
+          ...filterChoices.map(([id, label]) => {
+            const active = filters.includes(id)
+            return h('button', {
+              key: id, type: 'button', 'aria-pressed': active,
+              style: {
+                ...filterButtonStyle,
+                ...(active ? { background: 'var(--dsw-alias-label-primary)', color: 'var(--dsw-alias-bg-module-platform)' } : {}),
+              },
+              onClick: () => setFilters(previous => active ? previous.filter(item => item !== id) : [...previous, id]),
+            }, label)
+          }),
+          filters.length > 0 && h('button', { type: 'button', style: textLinkStyle, onClick: () => setFilters([]) }, t('clearFilters'))),
+        filters.length > 0 && h('p', { role: 'status', style: settingsHintStyle },
+          options.length ? t('matches', { providers: options.length,
+            models: options.reduce((n, p) => n + (p.models.kind === 'fixed' ? p.models.models.length : 1), 0) })
+            : filters.includes('free') && !entry.providers.some(p => props.providerKinds.get(p.id) === 'openrouter')
+              ? t('noFreeProvider') : t('noMatches'))),
       h(SelectField, {
         key: 'default',
         id: `${prefix}-default-model`,
@@ -1000,7 +1063,7 @@ function OperationSettings(props: {
         t,
         onReset: () => actions.resetField('defaultModel'),
       }, h('div', { style: modelPairStyle },
-        modelSelectors(t, ctx, entry, props.providerKinds, `${prefix}-default`, 'model', defaultRow, disabled, defaultField.invalid,
+        modelSelectors(t, ctx, entry, options, props.providerKinds, `${prefix}-default`, 'model', defaultRow, disabled, defaultField.invalid,
           (row) => actions.edit('defaultModel', JSON.stringify(row)))),
         !decide && defaultField.text && h('button', {
           type: 'button', style: textLinkStyle, disabled,
@@ -1020,7 +1083,7 @@ function OperationSettings(props: {
       },
       fallbacks.map((row, index) => h('div', { key: index, style: fallbackRowStyle },
         h('div', { style: modelPairStyle },
-          modelSelectors(t, ctx, entry, props.providerKinds, `${prefix}-fallback-${index}`, 'fallbackModel', row, disabled, fallbackField.invalid,
+          modelSelectors(t, ctx, entry, options, props.providerKinds, `${prefix}-fallback-${index}`, 'fallbackModel', row, disabled, fallbackField.invalid,
             (next) => editFallbacks(updateFallbackModel(fallbacks, index, next)))),
         h(Button, {
           variant: 'ghost', size: 'sm', icon: h(IconChevronUpOutlineRegular, { size: 13 }),
@@ -1042,7 +1105,7 @@ function OperationSettings(props: {
         }))),
       h('div', null, h(Button, {
         variant: 'outline', size: 'sm', icon: h(IconPlusOutlineRegular, { size: 13 }),
-        disabled: disabled || entry.providers.length === 0,
+        disabled: disabled || options.length === 0,
         onClick: () => editFallbacks(addFallbackModel(fallbacks, { provider: '', model: '' })),
       }, t('fallbackAdd')))),
       entry.providers.length === 0 && h('p', { key: 'no-providers', style: settingsHintStyle }, t('noProviders')),
@@ -1079,6 +1142,7 @@ function modelSelectors(
   t: Copy,
   ctx: Context,
   entry: OperationCatalogEntry,
+  options: OperationCatalogEntry['providers'],
   providerKinds: ReadonlyMap<string, BundledProviderId | undefined>,
   idPrefix: string,
   modelField: 'model' | 'fallbackModel',
@@ -1088,25 +1152,29 @@ function modelSelectors(
   onChange: (row: FallbackModelDraft) => void,
 ) {
   const info = entry.providers.find((candidate) => candidate.id === row.provider)
+  const filtered = options !== entry.providers
+  const available = options.find(candidate => candidate.id === row.provider)
   const kindOf = (id: string) => providerKinds.get(id) ?? (Object.hasOwn(bundledProviderModules, id) ? id as BundledProviderId : undefined)
   const kind = kindOf(row.provider)
   const supported = describeCandidate(entry, row)?.inputs
-  const models = info?.models.kind === 'fixed' ? info.models.models : []
+  const models = available?.models.kind === 'fixed' ? available.models.models : []
+  const outside = filtered && !!row.provider && (!available ||
+    (available.models.kind === 'fixed' && !!row.model && !models.some(m => m.id === row.model || m.aliases?.includes(row.model))))
   const providerOptions = [
-    ...(!info && row.provider
+    ...(!filtered && !info && row.provider
       ? [{ id: row.provider, label: `${t('providerUnknown')}: ${row.provider}` }]
       : []),
-    ...entry.providers.map(({ id }) => ({ id, label: providerLabel(t, id), icon: providerIcon(kindOf(id)) })),
+    ...options.map(({ id }) => ({ id, label: providerLabel(t, id), icon: providerIcon(kindOf(id)) })),
   ]
   const legacyChineseRoute = models.some(({ id, aliases }) =>
     id === CHINESE_DECISION_DESKTOP_MODEL && aliases?.includes(row.model))
   const selectedModel = legacyChineseRoute ? CHINESE_DECISION_DESKTOP_MODEL : row.model
   const modelOptions = [
-    ...(selectedModel && !models.some(({ id }) => id === selectedModel)
+    ...(!filtered && selectedModel && !models.some(({ id }) => id === selectedModel)
       ? [{ id: selectedModel, label: supported ? selectedModel : `${selectedModel} · ${t('unavailableModel')}` }]
       : []),
     ...models.map(({ id, inputs }) => ({
-      id, label: modelLabel(t, row.provider, id), icon: providerIcon(kind),
+      id, label: modelLabel(t, kind ?? row.provider, id), icon: providerIcon(kind),
       tags: [...(kind ? modelTags(t, kind, id) : []), ...inputs.map(input => inputLabels(ctx, entry, [input]))],
     })),
   ]
@@ -1116,12 +1184,12 @@ function modelSelectors(
       id: `${idPrefix}-provider`,
       label: t('provider'),
       value: row.provider,
-      placeholder: t('fallbackChooseService'),
+      placeholder: row.provider ? providerLabel(t, row.provider) : t('fallbackChooseService'),
       options: providerOptions,
       disabled: disabled || providerOptions.length === 0,
       invalid,
       onChange: (provider: string) => {
-        const next = entry.providers.find((candidate) => candidate.id === provider)?.models
+        const next = options.find((candidate) => candidate.id === provider)?.models
         onChange({ provider, model: next?.kind === 'fixed' ? next.models[0]?.id ?? '' : '' })
       },
     }),
@@ -1142,12 +1210,13 @@ function modelSelectors(
       id: `${idPrefix}-model`,
       label: t(modelField),
       value: selectedModel,
-      placeholder: t('fallbackChooseModel'),
+      placeholder: selectedModel ? modelLabel(t, kind ?? row.provider, selectedModel) : t('fallbackChooseModel'),
       options: modelOptions,
-      disabled: disabled || !info,
+      disabled: disabled || !info || modelOptions.length === 0,
       invalid,
       onChange: (model: string) => onChange({ ...row, model }),
     }),
+    outside && h('p', { key: 'outside', style: modelSupportStyle }, t('filteredRoute')),
     !!supported?.length && h('div', { key: 'supported', style: modelSupportStyle, 'aria-label': t('declaredSupport') },
       tagList([
         ...(kind ? modelTags(t, kind, selectedModel) : []),
@@ -1267,18 +1336,23 @@ function ProviderSettingsDetail(props: BoundPageProps & { provider: ProviderSett
   const moduleName = bundledProviderModules[provider.id]
   const instance = providerComponent(view.catalog?.providerComponents, provider.rowId, moduleName)
   const keyRef = view.status === 'ready' ? instance?.keyRef : undefined
+  const models = view.status === 'ready' && instance
+    ? view.catalog?.operations.find(op => op.id === 'decide')?.providers.find(p => p.id === instance.providerId)?.models
+    : undefined
   return h('div', { style: settingsPageStyle },
     h('section', { 'aria-labelledby': connectionHeading },
       h('h4', { id: connectionHeading, style: directoryTitleStyle }, t('connectionSettings')),
       instance && h('p', { style: settingsHintStyle }, t('providerInstanceId'), ': ', h('code', null, instance.providerId)),
       settingsState(t, status) ??
-        h(ProviderSettingsForm, { key: keyRef ?? 'unavailable', t, provider, keyRef, scope, ctx })),
+        h(ProviderSettingsForm, { key: keyRef ?? 'unavailable', t, provider, keyRef, scope, ctx, instance, models })),
     status === 'ready' && h(ProviderModelList, { t, ctx, instanceId: instance?.providerId, provider, view }),
     h(IssueLinks, { t, kinds: ['bug'], prompt: 'providerFeedbackPrompt' }))
 }
 
 function ProviderSettingsForm(props: {
   t: Copy
+  instance: ProviderComponentBinding | undefined
+  models: OperationCatalogEntry['providers'][number]['models'] | undefined
   provider: ProviderSettings
   keyRef: string | undefined
   scope: SettingsFormScope<ConfigValues>
@@ -1286,6 +1360,7 @@ function ProviderSettingsForm(props: {
 }) {
   const { t, provider, ctx, keyRef } = props
   const [credential, setCredential] = useState({ available: keyRef !== undefined, configured: false, writable: true })
+  const [credentialRevision, bumpCredentialRevision] = useState(0)
   const refresh = useCallback(async () => {
     if (keyRef === undefined) return
     try {
@@ -1308,7 +1383,10 @@ function ProviderSettingsForm(props: {
     if (keyRef === undefined) return
     void refresh()
     return ctx.remote.$on('credentials/reference-updated', (ref: string) => {
-      if (ref === keyRef) void refresh()
+      if (ref === keyRef) {
+        bumpCredentialRevision(previous => previous + 1)
+        void refresh()
+      }
     })
   }, [ctx, keyRef, refresh])
   const specs = useMemo(
@@ -1336,7 +1414,7 @@ function ProviderSettingsForm(props: {
   const { view, actions } = useSettingsForm(props.scope, specs, secrets)
   const disabled = !view.shell.writable
   const accountId = provider.accountId
-  return h(SettingsForm, {
+  const form = h(SettingsForm, {
     labels: settingsFormLabels(t),
     state: view.shell,
     onSave: actions.save,
@@ -1428,6 +1506,13 @@ function ProviderSettingsForm(props: {
       provider.note && h('p', { key: 'note', style: settingsHintStyle }, t(provider.note)),
     ],
   })
+  return h('div', { style: settingsPageStyle }, form,
+    props.instance && props.models ? h(ProviderConnectionTest, {
+      key: JSON.stringify([props.instance.providerId, props.scope.getSnapshot().revision, credentialRevision]),
+      ctx, binding: props.instance, models: props.models,
+      modelLabel: (id: string) => modelLabel(t, provider.id, id),
+      disabled: disabled || view.shell.dirty || view.shell.saving || view.shell.invalid,
+    }) : !props.instance && h('p', { style: settingsHintStyle }, t('enableToTest')))
 }
 
 function connectionTextSpec(field: string, options?: readonly string[]): SettingsFieldSpec {
@@ -1635,6 +1720,10 @@ const featureSwitchCardStyle = {
 }
 const catalogListStyle = { margin: 0, paddingInlineStart: 18, fontSize: 13, lineHeight: 1.7 }
 const modelUsageStyle = { display: 'flex', flexWrap: 'wrap' as const, gap: 6 }
+const filterButtonStyle = {
+  background: 'var(--dsw-alias-bg-module-platform)', color: 'var(--dsw-alias-label-primary)',
+  padding: '5px 11px', border: 0, borderRadius: 14, cursor: 'pointer', font: 'inherit', fontSize: 13,
+}
 const textLinkStyle = {
   border: 0, padding: 0, background: 'none', font: 'inherit', fontSize: 13, textAlign: 'start' as const,
   color: 'var(--dsw-alias-label-primary)', textDecoration: 'underline', textUnderlineOffset: 3,

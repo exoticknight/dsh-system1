@@ -81,7 +81,11 @@ export default class System1Service extends Service {
     // consumers do not have a Typert service or need to install the protocol.
     void ctx.inject(['typert'], async (owner) => {
       const { default: SettingsBridge } = await import('./settings-bridge.js')
-      await owner.plugin(SettingsBridge, this)
+      await owner.plugin(SettingsBridge, {
+        getCatalog: () => this.getCatalog(),
+        subscribeCatalog: (listener) => this.subscribeCatalog(listener),
+        probe: (model, credential, signal) => this.engine.probeConnection(model, credential, signal),
+      })
     })
   }
   decide<const Q extends Questions>(request: DecideRequest<Q>) {

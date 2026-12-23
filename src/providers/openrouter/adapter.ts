@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { recordDecisionObservation } from '../../core/decision-observation.js'
 import type { QuestionResult } from '../../contracts/answer.js'
 import { decideOperation } from '../../contracts/decide.js'
 import { System1ProviderError } from '../../contracts/error.js'
@@ -70,7 +71,7 @@ export function createOpenRouterProvider(options: OpenRouterOptions = {}, candid
       // Serialize structured state before assembling any top-level media array.
       const text = typeof request.state === 'string' ? request.state : JSON.stringify(request.state)
       const body = {
-        model: request.model,
+        model: route.wireModel ?? request.model,
         provider: {
           only: [route.only],
           allow_fallbacks: false,
@@ -119,7 +120,10 @@ export function createOpenRouterProvider(options: OpenRouterOptions = {}, candid
         return [id, validateAnswer(question, result.answers[id])]
       }))
       // Keep safe markers for unexpected IDs so the core can warn and omit them.
-      return { ...result, answers: { ...result.answers, ...checkedAnswers } }
+      return recordDecisionObservation(
+        { ...result, answers: { ...result.answers, ...checkedAnswers } },
+        { modelReported: true, costUsd: confirmed.data.usage.cost },
+      )
     },
   }, 'OpenRouter')
 }

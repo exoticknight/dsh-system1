@@ -24,6 +24,7 @@ export function createJsonPost(options: JsonProviderConnection) {
     serialize: () => SerializedRequest,
     signal: AbortSignal,
     onHttpError?: (response: Response) => Promise<System1ProviderError>,
+    observeResponse?: (raw: unknown, baseURL: string) => void,
   ): Promise<unknown> => {
     let apiKey: string | undefined
     try {
@@ -78,12 +79,15 @@ export function createJsonPost(options: JsonProviderConnection) {
       }, 'fallback')
     }
 
+    let raw: unknown
     try {
-      return await response.json()
+      raw = await response.json()
     } catch {
       signal.throwIfAborted()
       throw invalidProviderResponse(providerName)
     }
+    observeResponse?.(raw, baseURL)
+    return raw
   }
 }
 

@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { System1ProviderError } from '../../contracts/error.js'
 import { findProviderModel } from '../models.js'
 import { createSystemOneDecisionImplementation } from '../systemone.js'
@@ -5,6 +6,7 @@ import { LIQUID_BASE_URL, LIQUID_MAX_BODY_BYTES, LIQUID_MODELS, LIQUID_TIMEOUT_M
 
 // Upper bound before Base64 expansion; the exact JSON limit is checked below.
 const MAX_DECODED_BYTES = LIQUID_MAX_BODY_BYTES * 3 / 4
+const billing = z.object({ usage: z.object({ cost: z.number().nonnegative() }) })
 
 export interface LiquidOptions {
   apiKey?: string
@@ -19,6 +21,12 @@ export interface LiquidOptions {
 export function createLiquidProvider(options: LiquidOptions = {}) {
   return createSystemOneDecisionImplementation(LIQUID_MODELS, {
     providerName: 'Liquid AI',
+    responseCostUsd(raw, baseURL) {
+      // https://docs.liquid.ai/api/guides/billing defines usage.cost as USD list price.
+      if (baseURL !== LIQUID_BASE_URL) return undefined
+      const observed = billing.safeParse(raw)
+      return observed.success ? observed.data.usage.cost : undefined
+    },
     defaultBaseURL: options.baseURL ?? LIQUID_BASE_URL,
     timeoutMs: () => options.resolveTimeoutMs?.() ?? options.timeoutMs ?? LIQUID_TIMEOUT_MS,
     resolveApiKey: options.resolveApiKey ?? (() => options.apiKey),

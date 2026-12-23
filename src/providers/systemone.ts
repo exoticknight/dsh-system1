@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { decisionObservation, recordDecisionObservation } from '../core/decision-observation.js'
 import { isDeepStrictEqual } from 'node:util'
 import type { ProviderRequest, ProviderResponse } from '../contracts/index.js'
 import type { ModelCapabilities, ProviderModel } from '../contracts/provider.js'
@@ -47,6 +48,7 @@ const wireResponse = z.object({
 
 export interface SystemOneHttpProviderOptions extends JsonProviderConnection {
   readonly path?: string
+  readonly responseCostUsd?: (raw: unknown, baseURL: string) => number | undefined
   readonly unwrapResponse?: (raw: unknown, request: ProviderRequest) => unknown
   readonly timeoutMs: () => number
   readonly resolveModel: (model: string) => ProviderModel | undefined
@@ -96,6 +98,7 @@ export function createSystemOneHttpProvider(
           ? request
           : { ...request, model: selectedModel.id }
 
+      let costUsd: number | undefined
       const raw = await post(options.path ?? '/v1/systemone', () => {
         const serialized = options.serializeRequest?.(canonicalRequest) ?? {
           body: { state: canonicalRequest.state, questions: canonicalRequest.questions },
@@ -109,8 +112,10 @@ export function createSystemOneHttpProvider(
               : { model: canonicalRequest.model }),
           },
         }
-      }, signal)
-      return normalizeSystemOneResponse(
+      }, signal, undefined, options.responseCostUsd
+        ? (response, baseURL) => { costUsd = options.responseCostUsd?.(response, baseURL) }
+        : undefined)
+      const normalized = normalizeSystemOneResponse(
         canonicalRequest,
         options.unwrapResponse ? options.unwrapResponse(raw, canonicalRequest) : raw,
         options.providerName,
@@ -118,6 +123,9 @@ export function createSystemOneHttpProvider(
         options.roundedProbabilities,
         options.scoreStatistic,
       )
+      return costUsd === undefined ? normalized : recordDecisionObservation(normalized, {
+        ...decisionObservation(normalized), costUsd,
+      })
     },
   }
 }
@@ -160,8 +168,8 @@ export function normalizeSystemOneResponse(
     })
 
   const answeredModel =
-    selectResponseModel?.(parsed.data) ?? parsed.data.model ?? request.model
-  return {
+    selectResponseModel?.(parsed.data) ?? parsed.data.model
+  const response: ProviderResponse = {
     model: answeredModel || request.model,
     answers: normalizeAnswers(request, parsed.data.answers, roundedProbabilities, scoreStatistic),
     ...(parsed.data.usage
@@ -177,6 +185,7 @@ export function normalizeSystemOneResponse(
         }
       : {}),
   }
+  return answeredModel ? recordDecisionObservation(response, { modelReported: true }) : response
 }
 
 function normalizeAnswers(

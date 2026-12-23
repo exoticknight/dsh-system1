@@ -1,6 +1,8 @@
 import * as z from 'zod/mini'
-import type { InvocationDescriptor, TypertRemoteContribution, RemoteStreamHandle } from '@deepseek-ai/dsh-typert-protocol'
+import type { InvocationDescriptor, TypertRemoteContribution, RemoteResult, RemoteStreamHandle } from '@deepseek-ai/dsh-typert-protocol'
 import type { OperationCatalog } from './contracts/operation.js'
+import { connectionRequest, connectionResult } from './connection-wire.js'
+import type { ConnectionRequest, ConnectionResult } from './connection-wire.js'
 
 export interface ProviderComponentBinding {
   readonly rowId: string
@@ -8,6 +10,8 @@ export interface ProviderComponentBinding {
   readonly providerId: string
   /** Reference name only, never the credential value. */
   readonly keyRef?: string
+  /** This Host can authorize the current peer to run the saved provider probe. */
+  readonly connectionTest?: true
 }
 
 export interface SettingsCatalog extends OperationCatalog {
@@ -30,6 +34,7 @@ const provider = z.object({
 const catalog = z.object({
   providerComponents: z.optional(z.array(z.object({
     rowId: id, moduleName: id, providerId: id, keyRef: z.optional(id),
+    connectionTest: z.optional(z.literal(true)),
   }))),
   operations: z.array(z.object({
     id,
@@ -70,9 +75,28 @@ const descriptor: InvocationDescriptor = {
   },
 }
 
-// The loader supports this small, hand-written contribution. Both sides share the
-// same descriptor; the only remote surface is a read-only, whitelisted snapshot.
-export const settingsRemote: TypertRemoteContribution = { package: PACKAGE, descriptors: [descriptor] }
+const connectionDescriptor: InvocationDescriptor = {
+  id: `${PACKAGE}#${SETTINGS_SERVICE}/testConnection`,
+  service: SETTINGS_SERVICE,
+  namespace: SETTINGS_SERVICE,
+  method: 'testConnection',
+  invocation: { kind: 'direct' },
+  parameters: [{
+    name: 'request', wire: 'request', source: 'json',
+    codec: {
+      mode: 'strict',
+      typeSymbol: `${PACKAGE}#${SETTINGS_SERVICE}/testConnection:request`,
+      create: () => connectionRequest,
+    },
+  }],
+  cancellation: { parameter: 'signal' },
+  result: {
+    mode: 'strict',
+    typeSymbol: `${PACKAGE}#${SETTINGS_SERVICE}/testConnection:result`,
+    create: () => connectionResult,
+  },
+}
+export const settingsRemote: TypertRemoteContribution = { package: PACKAGE, descriptors: [descriptor, connectionDescriptor] }
 export const settingsHost = {
   package: PACKAGE,
   face: 'host' as const,
@@ -89,6 +113,9 @@ export function projectCatalog(value: unknown): SettingsCatalog {
 
 declare module '@deepseek-ai/dsh-typert-protocol' {
   interface TypertRemoteNamespaceMap {
-    system1Settings: { watch(signal?: AbortSignal): RemoteStreamHandle<SettingsCatalog, never> }
+    system1Settings: {
+      watch(signal?: AbortSignal): RemoteStreamHandle<SettingsCatalog, never>
+      testConnection(request: ConnectionRequest, signal?: AbortSignal): Promise<RemoteResult<ConnectionResult>>
+    }
   }
 }

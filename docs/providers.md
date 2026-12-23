@@ -24,6 +24,14 @@ provider 模型目录与能力由本项目显式维护，不会在运行时自�
 
 密钥优先通过 DSH credentials 服务解析；宿主没有该服务时读取进程环境。密钥不会回显。在服务组件的设置页填写 API Key 后，与连接参数一起点「保存设置」写入 DSH 凭据存储；留空保存会保留已有密钥。设置页仅在当前值与包默认值不同时显示「已覆盖」，「恢复默认值」会写回包默认值。各独立 provider 插件可用 `id` 和 `apiKeyEnv` 自定义注册名及凭据引用。
 
+## 筛选与测试模型
+
+在「操作 → 决策」中组合筛选条件，例如「免费线路」和「图片」，再选主模型或备用模型。保存提供商设置后，工作区所有者可以选定一个模型，确认发送合成样例来测试连接。托管服务可能收费。
+
+筛选只改变候选列表，保留当前配置。所有条件必须同时满足。「免费线路」指 OpenRouter 的固定零价线路；「本地部署」表示支持本地运行，实际请求地址取决于配置。「兼容定位」要求同一提供商实例的同一模型也支持定位；同时选择「图片」时，两项操作都必须支持图片。
+
+连接测试只检查所选决策模型，不走备用线路。结果分项显示决策能力和耗时。上游没有报告实际模型或费用时，这两项保持未知。凭据已配置不代表服务已接受该凭据。宿主必须支持验证所有者身份。
+
 ## 本地部署范围
 
 启动、复测与验证边界见[测试与真实模型验证](testing.md)。
@@ -213,4 +221,8 @@ const decision = await ctx.system1.decide({
 })
 ```
 
-两条已实测的免费线路是 `perplexity/pplx-decider-v1.3:free` 和 [`antdigital/lingdt-decision-fast-1.0:free`](https://openrouter.ai/antdigital/lingdt-decision-fast-1.0%3Afree)。它们接受文本或 JSON（序列化为文本），支持 `noul`、`choice`、`score`。请求固定上游，响应必须匹配指定版本，费用为零且 `is_byok:false`。费用和 BYOK 是响应检查，不能阻止或撤销上游已经产生的费用。逐题拒答或缺失概率时看 `answers[id].status`。显式指定 `model` 会跳过 DSH 的备用路由。
+三条已实测的免费线路是 `perplexity/pplx-decider-v1.3:free`、[`antdigital/lingdt-decision-fast-1.0:free`](https://openrouter.ai/antdigital/lingdt-decision-fast-1.0%3Afree) 和 [`perplexity/pplx-decider-flash-v1.3:free`](https://openrouter.ai/perplexity/pplx-decider-flash-v1.3:free)。三者均接受文本或 JSON（序列化为文本），支持 `noul`、`choice`、`score`。
+
+发送单张 PNG、JPEG 或 WebP 时，可选 **Perplexity Decider Flash v1.3**，或显式选用 **Perplexity Decider v1.3（图文）**。在插件调用或 headless 决策配置中，标准版图文的模型引用是 `{ provider: 'openrouter', model: 'perplexity/pplx-decider-v1.3:free-image' }`。这是本地预设，发给 OpenRouter 的仍是 `perplexity/pplx-decider-v1.3:free`。原 ID 仍只接受文本。两个标准版预设共用上游版本，不适合互为主备：文本请求可能发给同一上游两次。需要独立备用时请选其他模型。
+
+请求固定上游，响应必须匹配指定版本，费用为零且 `is_byok:false`。费用和 BYOK 是响应检查，不能阻止或撤销上游已经产生的费用。逐题拒答或缺失概率时看 `answers[id].status`。显式指定 `model` 会跳过 DSH 的备用路由。

@@ -8,6 +8,9 @@ import { createOpenRouterProvider as createCandidate } from '../../src/providers
 const model = 'perplexity/pplx-decider-v1.3:free'
 const build = 'perplexity/pplx-decider-v1.3-20261112'
 const ant = 'antdigital/lingdt-decision-fast-1.0:free'
+const flash = 'perplexity/pplx-decider-flash-v1.3:free'
+const flashBuild = 'perplexity/pplx-decider-flash-v1.3-20261112'
+const standardImage = 'perplexity/pplx-decider-v1.3:free-image'
 const liquid = 'liquid/d1.3-ultra'
 const request: ProviderRequest = {
   requestId: 'local-fixture',
@@ -52,7 +55,7 @@ test('OpenRouter pins the zero-priced route and preserves the answered build and
       return Response.json(raw)
     },
   })
-  assert.deepEqual(OPENROUTER_MODELS, [{ id: model }, { id: ant }])
+  assert.deepEqual(OPENROUTER_MODELS, [{ id: model }, { id: ant }, { id: flash }, { id: standardImage }])
   assert.deepEqual((await provider.describe(model, signal)).primitives, ['noul', 'choice', 'score'])
   assert.deepEqual(await provider.evaluate(request, signal), {
     model: build,
@@ -131,6 +134,80 @@ test('Ant free pins its own endpoint and verifies the build, provider and zero u
   })
 })
 
+test('OpenRouter Flash pins the verified build and accepts only one verified image format per request', async () => {
+  const image = { mediaType: 'image/png' as const, data: 'eA==' }
+  const flashRequest = { ...request, model: flash, images: [image] }
+  const flashReply = { ...raw, model: flashBuild }
+  const provider = createOpenRouterProvider({
+    apiKey: 'offline-fixture-key',
+    fetch: async (_input, init) => {
+      assert.deepEqual(JSON.parse(String(init?.body)), {
+        model: flash,
+        provider: {
+          only: ['perplexity'], allow_fallbacks: false,
+          max_price: { prompt: '0', completion: '0', request: '0' },
+        },
+        state: [JSON.stringify(request.state), { type: 'image_url', image_url: { url: 'data:image/png;base64,eA==' } }],
+        questions: request.questions,
+      })
+      return Response.json(flashReply)
+    },
+  })
+  assert.deepEqual((await provider.describe(flash, signal)).images?.formats, ['image/png', 'image/jpeg', 'image/webp'])
+  const result = await provider.evaluate(flashRequest, signal)
+  assert.equal(result.model, flashBuild)
+  assert.deepEqual(result.answers, (await withResponse(raw).evaluate(request, signal)).answers)
+  assert.equal((await withResponse(flashReply).evaluate({ ...request, model: flash }, signal)).model, flashBuild)
+  for (const reply of [
+    raw,
+    { ...flashReply, provider: 'Ant Digital' },
+    { ...flashReply, usage: { ...raw.usage, cost: 0.01 } },
+    { ...flashReply, usage: { ...raw.usage, is_byok: true } },
+  ]) await assert.rejects(withResponse(reply).evaluate(flashRequest, signal), {
+    detail: { code: 'invalid_response', message: 'OpenRouter did not confirm the pinned Perplexity route and zero cost without BYOK.' },
+    disposition: 'stop',
+  })
+  const untouched = createOpenRouterProvider({ resolveApiKey: () => assert.fail('Unsupported inputs must not access a key') })
+  await assert.rejects(untouched.evaluate({ ...flashRequest, images: [image, image] }, signal), { requestSent: false })
+})
+
+test('OpenRouter standard image preset uses the existing free wire model without widening the text preset', async () => {
+  const mediaType = 'image/webp'
+  const image = { mediaType, data: 'eA==' } as const
+  const provider = createOpenRouterProvider({
+    apiKey: 'offline-fixture-key',
+    fetch: async (_input, init) => {
+      assert.deepEqual(JSON.parse(String(init?.body)), {
+        model,
+        provider: {
+          only: ['perplexity'], allow_fallbacks: false,
+          max_price: { prompt: '0', completion: '0', request: '0' },
+        },
+        state: [JSON.stringify(request.state), { type: 'image_url', image_url: { url: 'data:image/webp;base64,eA==' } }],
+        questions: request.questions,
+      })
+      return Response.json(raw)
+    },
+  })
+  const imageRequest = { ...request, images: [image], model: standardImage }
+  assert.equal((await provider.describe(model, signal)).images, undefined)
+  assert.deepEqual((await provider.describe(standardImage, signal)).images, (await provider.describe(flash, signal)).images)
+  assert.deepEqual(await provider.evaluate(imageRequest, signal), await withResponse(raw).evaluate(request, signal))
+  assert.equal((await withResponse(raw).evaluate({ ...request, model: standardImage }, signal)).model, build)
+  for (const reply of [
+    { ...raw, model: flashBuild },
+    { ...raw, provider: 'Ant Digital' },
+    { ...raw, usage: { ...raw.usage, cost: 0.01 } },
+    { ...raw, usage: { ...raw.usage, is_byok: true } },
+  ]) await assert.rejects(withResponse(reply).evaluate(imageRequest, signal), {
+    detail: { code: 'invalid_response', message: 'OpenRouter did not confirm the pinned Perplexity route and zero cost without BYOK.' },
+    disposition: 'stop',
+  })
+  const untouched = createOpenRouterProvider({ resolveApiKey: () => assert.fail('Unsupported inputs must not access a key') })
+  for (const input of [{ ...imageRequest, model }, { ...imageRequest, images: [image, image] }])
+    await assert.rejects(untouched.evaluate(input, signal), { requestSent: false })
+})
+
 test('OpenRouter paid Liquid is absent until enabled, then sends only explicit text/image calls to Liquid', async () => {
   const liquidRequest = {
     ...request,
@@ -165,7 +242,7 @@ test('OpenRouter paid Liquid is absent until enabled, then sends only explicit t
   assert.equal(paid.models.kind, 'fixed')
   assert.equal(paid.models.models.some(({ id }) => id === liquid), true)
   assert.equal((await paid.evaluate(liquidRequest, signal)).model, 'liquid/d1.3-ultra-20261130')
-  // Enabling Liquid does not relax checks on either free model.
+  // Enabling Liquid does not relax checks on a free route.
   const stillFree = createCandidate({
     apiKey: 'offline-fixture-key',
     fetch: async (_input, init) => {

@@ -221,7 +221,7 @@ const optIn=new Context()
 const optInService=await optIn.plugin(Service,{})
 const openrouterModel='perplexity/pplx-decider-v1.3:free'
 assert.equal(typeof openrouter.createOpenRouterProvider,'function')
-assert.deepEqual(openrouter.OPENROUTER_MODELS,[{id:openrouterModel},{id:'antdigital/lingdt-decision-fast-1.0:free'}])
+assert.deepEqual(openrouter.OPENROUTER_MODELS,[{id:openrouterModel},{id:'antdigital/lingdt-decision-fast-1.0:free'},{id:'perplexity/pplx-decider-flash-v1.3:free'},{id:'perplexity/pplx-decider-v1.3:free-image'}])
 process.env.OPENROUTER_API_KEY='offline-fixture-key'
 const openrouterFork=await optIn.plugin(openrouter,{})
 const openrouterAnswer=await optIn.system1.decide({

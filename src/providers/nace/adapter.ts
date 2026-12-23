@@ -14,6 +14,7 @@ import type {
 } from 'nace-sdk'
 import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
+import { recordDecisionObservation } from '../../core/decision-observation.js'
 import type { ImageInput, ModelCapabilities, ProviderRequest } from '../../contracts/index.js'
 import { System1ProviderError } from '../../contracts/error.js'
 import { findProviderModel } from '../models.js'
@@ -265,13 +266,14 @@ function normalizeNaceResponse(
       return [id, invalidAnswer()]
     }),
   )
-  return {
+  const normalized = {
     model: parsedResponse.data.model || request.model,
     answers,
     ...(usage
       ? { usage: { inputTokens: usage.input_tokens, outputTokens: usage.output_tokens } }
       : {}),
   }
+  return parsedResponse.data.model ? recordDecisionObservation(normalized, { modelReported: true }) : normalized
 }
 
 function stringifyDescription(value: string | object | readonly unknown[]): string {
