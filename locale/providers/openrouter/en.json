@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "OpenRouter",
-    "description": "Runs pinned free text decision routes for Perplexity and Ant Digital."
+    "description": "Runs pinned free Perplexity and Ant Digital routes. Choose Flash or the standard text-and-image preset to send one PNG, JPEG, or WebP image."
   }
 }

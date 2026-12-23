@@ -1,3 +1,4 @@
+import { decisionObservation, recordDecisionObservation } from '../core/decision-observation.js'
 import { decisionInputs } from '../contracts/decision-inputs.js'
 import type {
   DecideImplementation,
@@ -42,7 +43,10 @@ export function decisionImplementation<M extends ProviderModel>(
 /** Execute with a bound transport, including an endpoint chosen for this attempt. */
 export function decisionExecutor(evaluate: DecisionTransport['evaluate']): DecideImplementation['execute'] {
   return async (input, { model, requestId, signal }) => {
-    const { model: executed, revision, ...result } = await evaluate({ ...input, model, requestId }, signal)
-    return { model: executed, ...(revision !== undefined ? { revision } : {}), result }
+    const response = await evaluate({ ...input, model, requestId }, signal)
+    const { model: executed, revision, ...result } = response
+    const envelope = { model: executed, ...(revision !== undefined ? { revision } : {}), result }
+    const observation = decisionObservation(response)
+    return observation ? recordDecisionObservation(envelope, observation) : envelope
   }
 }

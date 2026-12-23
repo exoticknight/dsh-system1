@@ -53,6 +53,14 @@
 
 火山方舟、Microsoft Foundry、OpenAI Decisions、Baseten、HeyGen，以及 **经 OpenRouter 调用**的 Liquid d1.3-ultra 仍待实测。
 
+## OpenRouter 候选线路
+
+运行 `node scripts/probe/openrouter-catalog.mjs` 可查询公开决策模型元数据；传模型 ID 可看端点标签和报价。2026-12-23，Perplexity Decider Flash v1.3 对文本和单张 PNG、JPEG 或 WebP 均通过 `noul`、`choice`、`score` 三项测试。四次均返回 Perplexity 的 `perplexity/pplx-decider-flash-v1.3-20261112`，费用为零，且 `is_byok: false`。Perplexity Decider v1.3 标准版也对文本和这三种图片格式通过三项原语测试，返回 `perplexity/pplx-decider-v1.3-20261112`，费用为零且未用 BYOK。两个版本都区分了红、蓝图片及合成图中的「退款处理中」「退款已到账」。Flash 和标准版图文预设追加在原有两个模型选项之后。
+
+其余免费候选尚未加入白名单：LangChain Raven 1 要求对话轨迹，返回 HTTP 422；Respan Span 01 Lite 只接受 Noul，Choice 返回 HTTP 400；NVIDIA Nemotron 3.5 Decision 8B 的上游函数降级，返回 HTTP 400。目录上架不能代替实测。
+
+目录中的 Liquid d1.3、Drex Max v2 和 Jev 1.16 为收费候选。请另行审批，不作为免费线路的自动备用。OpenRouter 组件四个预设均使用上述三条固定免费线路；目录查询不会改动配置。详见 [OpenRouter 决策 API](https://openrouter.ai/docs/guides/features/decisions#discovering-decisions-models)。
+
 ## OpenRouter 蚂蚁 LingDT 真实探针
 
 2026-12-10 使用专用免费探针 Key 向 OpenRouter 发送一条合成工单。实际由 Ant Digital 的 `antdigital/lingdt-decision-fast-1.0-20261126` 执行：退款判断、财务分类和扣款次数评分均正确，报告费用为 0，`is_byok:false`。复验：配置 `OPENROUTER_FREE_PROBE_API_KEY`，运行 `pnpm build`、`pnpm probe openrouter-ant`；固定上游和免费价上限，不执行额外的短超时请求。

@@ -24,6 +24,14 @@ This project maintains provider model catalogs and capabilities explicitly; it d
 
 Providers resolve keys through DSH credentials when available, otherwise through the process environment. Keys are never displayed. On a provider component's settings page, enter the API key and press Save with the connection details to store it in DSH credentials; saving with the field blank keeps the existing key. The page marks a setting as overridden only when it differs from the package default, and Reset writes the package default back. Independent provider plugins support custom registration and credential names through `id` and `apiKeyEnv`.
 
+## Filter and test models
+
+Under Operations → Decision, combine filters such as Free route and Image before choosing a default or fallback model. After saving provider settings, the workspace owner can select a model and confirm a connection test using synthetic data. Hosted providers may charge for the request.
+
+Filters narrow the menus without changing saved selections. All selected conditions must match. Free routes are fixed zero-price OpenRouter routes. Local deployment means the provider supports local hosting; the configured endpoint determines where requests go. Locate compatibility requires the same model on the same provider instance. With Image also selected, both operations must accept images.
+
+The test targets the selected decision model without fallback. It shows results by primitive and elapsed time. The executed model and cost remain unknown if the provider omits them. A configured credential does not imply authentication succeeded. The host must support owner verification.
+
 ## Local deployment scope
 
 See [local services and live validation](testing.en.md) for setup, probes, and validation boundaries.
@@ -202,4 +210,8 @@ In the Ollama component, set **Model preset** to `clef-flash-local:9b-q8_0`. Thi
 
 Enable **OpenRouter** under **Components**, save the key in **Connection settings**, then select a model under **Operations → Decision**. Standalone hosts can load `dsh-system1/providers/openrouter` and explicitly pass a model to `decide()`. The default credential reference is `OPENROUTER_API_KEY`; set `apiKeyEnv` to use another. Use a dedicated key from a workspace with no configured or shared upstream provider credentials (BYOK).
 
-The live-tested free routes are `perplexity/pplx-decider-v1.3:free` and [`antdigital/lingdt-decision-fast-1.0:free`](https://openrouter.ai/antdigital/lingdt-decision-fast-1.0%3Afree). Both accept text and JSON (serialized as text), with `noul`, `choice`, and `score`. Requests pin the upstream supplier and require the expected build, reported zero cost, and `is_byok:false`. Cost and BYOK are checked after the call and cannot prevent or reverse an upstream charge. Check each `answers[id].status` for refusals and missing distributions. Specifying a model skips DSH's fallback chain.
+The live-tested free routes are `perplexity/pplx-decider-v1.3:free`, [`antdigital/lingdt-decision-fast-1.0:free`](https://openrouter.ai/antdigital/lingdt-decision-fast-1.0%3Afree), and [`perplexity/pplx-decider-flash-v1.3:free`](https://openrouter.ai/perplexity/pplx-decider-flash-v1.3:free). All accept text and JSON (serialized as text), with `noul`, `choice`, and `score`.
+
+To send one PNG, JPEG, or WebP, choose **Perplexity Decider Flash v1.3** or explicitly select **Perplexity Decider v1.3 (text and image)**. For a plugin call or headless Decision configuration, the latter model reference is `{ provider: 'openrouter', model: 'perplexity/pplx-decider-v1.3:free-image' }`. This local preset still sends the original `perplexity/pplx-decider-v1.3:free` model to OpenRouter. Existing references to that original ID remain text-only. The two standard presets use the same upstream build; for an independent fallback, choose another model instead of pairing them, since both can send the same text request.
+
+Requests pin the upstream supplier and require the expected build, reported zero cost, and `is_byok:false`. Cost and BYOK are checked after the call and cannot prevent or reverse an upstream charge. Check each `answers[id].status` for refusals and missing distributions. Specifying a model skips DSH's fallback chain.

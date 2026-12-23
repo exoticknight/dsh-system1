@@ -53,6 +53,14 @@ On 2026-12-23 the following models passed yes/no, single-choice and score checks
 
 Volcengine Ark, Microsoft Foundry, OpenAI Decisions, Baseten, HeyGen, and Liquid d1.3-ultra **through OpenRouter** remain candidates.
 
+## OpenRouter candidate discovery
+
+Run `node scripts/probe/openrouter-catalog.mjs` for public decision-model metadata. Pass model IDs to see endpoint tags and prices. On 2026-12-23, Perplexity Decider Flash v1.3 passed `noul`, `choice`, and `score` with text and one PNG, JPEG, or WebP. All four calls returned Perplexity build `perplexity/pplx-decider-flash-v1.3-20261112` at zero billed cost with `is_byok: false`. Perplexity Decider v1.3 also passed the three primitives with text and each of those image formats, returning `perplexity/pplx-decider-v1.3-20261112` at zero billed cost without BYOK. Both builds distinguished blue from red and distinguished synthetic Chinese labels for “refund pending” and “refund received”. Flash and the local standard text-and-image preset are appended to the existing two choices.
+
+The other free candidates stay outside the allowlist. LangChain Raven 1 returned HTTP 422 because it requires a conversation trajectory. Respan Span 01 Lite rejected Choice with HTTP 400; its route accepts Noul. NVIDIA Nemotron 3.5 Decision 8B returned HTTP 400 because its upstream function was degraded. A catalog listing alone does not qualify a route.
+
+The catalog also lists metered Liquid d1.3, Drex Max v2, and Jev 1.16 routes. Evaluate them under separate billing authorization, never as automatic fallbacks to a free route. The existing OpenRouter component offers four presets backed by three pinned free routes. Public metadata does not change that configuration. See the [OpenRouter Decisions API](https://openrouter.ai/docs/guides/features/decisions#discovering-decisions-models).
+
 ## OpenRouter Ant Digital LingDT live probe
 
 On 2026-12-10, one synthetic ticket run through OpenRouter was executed by Ant Digital as `antdigital/lingdt-decision-fast-1.0-20261126`. The yes/no refund check, billing choice, and charge-count score were correct. OpenRouter reported zero cost and `is_byok:false`. To repeat, configure `OPENROUTER_FREE_PROBE_API_KEY`, then run `pnpm build` and `pnpm probe openrouter-ant`. The probe pins the supplier and maximum price and skips the extra short-timeout request.

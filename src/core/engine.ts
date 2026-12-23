@@ -17,6 +17,9 @@ import { System1InputError, System1ProviderError } from '../contracts/error.js'
 import { currentDeployment, findFixedModel } from './registry.js'
 import { modelChain, OperationRuntime } from './operations.js'
 import { execute } from './execution.js'
+import { decisionObservation, recordDecisionObservation } from './decision-observation.js'
+import type { ConnectionResult, CredentialStatus } from '../connection-wire.js'
+import { initialProbeQuestions, probeImage, probeQuestions, probeState } from './connection-fixture.js'
 import {
   parseRequest,
   modelSchema,
@@ -225,6 +228,58 @@ export class System1Engine {
     )
   }
 
+  /** This path shares Decision's transport/validation without following any route or fallback. */
+  async probeConnection(model: ModelRef, credential: CredentialStatus, signal: AbortSignal): Promise<ConnectionResult> {
+    const questions = initialProbeQuestions()
+    const result = (status: ConnectionResult['status']): ConnectionResult => ({ status, credential, questions })
+    if (signal.aborted) return result('cancelled')
+    if (!this.operations.isOperationEnabled(decideOperation.id)) return result('operation_disabled')
+    const entry = this.operations.registry.get(decideOperation)?.implementations.get(model.provider)
+    if (!entry) return result('model_unavailable')
+    const deployment = currentDeployment(entry.provider)
+    const selected = deployment.models.kind === 'fixed'
+      ? deployment.models.models.find(({ id }) => id === model.model) : undefined
+    if (!selected) return result('model_unavailable')
+    const capabilities = capabilitiesSchema.safeParse(selected.capabilities)
+    if (!capabilities.success) return result('invalid_response')
+    const request: DecideRequest = { ...probeInput(capabilities.data, questions), model, signal }
+    if (Object.keys(request.questions).length === 0) return result('model_unavailable')
+    const start = performance.now()
+    const outcome = await this.attempt(request, model, randomUUID(), new Set())
+    const durationMs = Math.round(performance.now() - start)
+    if (!outcome || 'error' in outcome) {
+      const error = outcome?.error
+      if (outcome?.sent) for (const question of questions)
+        if (Object.hasOwn(request.questions, question.primitive)) question.status = 'error'
+      const status = error?.httpStatus === 401 || error?.httpStatus === 403 ? 'authentication_rejected'
+        : error?.code === 'timeout' || error?.code === 'cancelled' ||
+          error?.code === 'unavailable' || error?.code === 'invalid_response' ? error.code
+        : error?.code === 'unsupported' || error?.code === 'limit_exceeded' ? 'model_unavailable'
+        : 'provider_error'
+      return { ...result(status), model: selected.id, durationMs }
+    }
+    let passed = 0
+    for (const question of questions) {
+      const definition = request.questions[question.primitive]
+      if (!definition) continue
+      const answer = validateAnswer(definition, Object.hasOwn(outcome.result.answers, question.primitive)
+        ? outcome.result.answers[question.primitive] : undefined)
+      question.status = answer.status === 'ok' ? 'ok'
+        : answer.error.code === 'invalid_response' ? 'invalid_answer' : 'error'
+      if (question.status === 'ok') passed++
+    }
+    // Avoid reflecting arbitrary upstream strings or URLs into provider settings.
+    const executed = outcome.result.model
+    const observation = decisionObservation(outcome.result)
+    const reportedModel = observation?.modelReported && /^[\p{L}\p{N}_.:+/-]{1,120}$/u.test(executed) &&
+      !executed.includes('//') && !executed.startsWith('/') ? executed : undefined
+    return {
+      ...result(passed === Object.keys(request.questions).length ? 'ok' : passed ? 'partial' : 'invalid_response'),
+      model: selected.id, durationMs, ...(reportedModel ? { reportedModel } : {}),
+      ...(observation?.costUsd !== undefined ? { costUsd: observation.costUsd } : {}),
+    }
+  }
+
   private async attempt(
     req: DecideRequest,
     model: ModelRef,
@@ -316,7 +371,8 @@ export class System1Engine {
               code: 'invalid_response',
               message: 'Provider returned an invalid response envelope.',
             })
-          return parsed.data
+          const observation = decisionObservation(raw)
+          return observation ? recordDecisionObservation(parsed.data, observation) : parsed.data
         },
       )
       return result ? { result } : undefined
@@ -342,3 +398,25 @@ type ParsedResponse = ReturnType<typeof responseSchema.parse>
 type AttemptOutcome =
   | { result: ParsedResponse }
   | { error: DecisionError; sent: boolean; doNotForward?: boolean }
+
+function probeInput(capabilities: ModelCapabilities, rows: ReturnType<typeof initialProbeQuestions>): DecideInput {
+  const questions: Record<string, Questions[string]> = {}
+  let images: DecideInput['images']
+  for (const row of rows) {
+    const question = probeQuestions[row.primitive]
+    const attachments = row.primitive === 'box' ? [probeImage] : undefined
+    if (decideOperation.checkCapabilities({
+      state: probeState, questions: { [row.primitive]: question }, images: attachments,
+    }, capabilities)) {
+      row.status = 'unsupported'
+      continue
+    }
+    const combined = { ...questions, [row.primitive]: question }
+    if (decideOperation.checkCapabilities({
+      state: probeState, questions: combined, images: attachments ?? images,
+    }, capabilities)) continue
+    questions[row.primitive] = question
+    if (attachments) images = attachments
+  }
+  return { state: probeState, questions, ...(images ? { images } : {}) }
+}

@@ -99,10 +99,22 @@ class SystemPromptStub extends Service {
   }
 }
 const ctx = new Context()
-ctx.reflect.provide('typert', { register: () => () => {} })
+const hostBaseRequire = createRequire(require.resolve('@deepseek-ai/dsh-base'))
+const connectionDiagnostics = manifest.version === '0.3.0-rc.4'
+const loadBase = async (name) => import(pathToFileURL(hostBaseRequire.resolve(name)).href)
+let Peer
+if (connectionDiagnostics) {
+  ({ Peer } = await loadBase('@deepseek-ai/dsh-client-connection'))
+  await ctx.plugin((await loadBase('@deepseek-ai/dsh-typert-registry')).default)
+  // Explicitly allow the synthetic guest at the Gateway policy layer: the plugin's
+  // own owner guard must still reject it; no production grants are introduced.
+  ctx.reflect.provide('remoteAccess', { decide: () => ({ kind: 'allow' }) })
+  await ctx.plugin((await loadBase('@deepseek-ai/dsh-api-gateway')).default)
+} else {
+  ctx.reflect.provide('typert', { register: () => () => {} })
+}
 await ctx.plugin(SystemPromptStub)
 await ctx.plugin(tools.default)
-const hostBaseRequire = createRequire(require.resolve('@deepseek-ai/dsh-base'))
 const usesRootRegistry = typeof ctx.tools.setRoot === 'function'
 const usesBatchExecutor = typeof ctx.tools.setExecutor === 'function'
 if (usesRootRegistry || usesBatchExecutor) {
@@ -116,12 +128,22 @@ if (usesRootRegistry || usesBatchExecutor) {
 const toolNames = () => (usesRootRegistry ? ctx.tools.getAll() : ctx.tools.schemas())
   .map(({ name }) => name)
 let fixtureModel = 'chinese-decision-2b'
-const fixture = createServer((req, res) => {
+const probeRequests = []
+const fixture = createServer(async (req, res) => {
   const model = req.url?.startsWith('/switch/') ? fixtureModel : 'chinese-decision-0.8b'
   if (req.method === 'POST' && req.url?.endsWith('/v1/systemone')) {
-    req.resume()
+    const chunks = []
+    for await (const chunk of req) chunks.push(chunk)
+    const request = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+    const isProbe = Object.hasOwn(request.questions, 'noul')
+    if (isProbe) probeRequests.push(request)
+    const answers = isProbe ? {
+      noul: { type: 'noul', noul: 0.9 },
+      choice: { type: 'choice', choice: 'red', probabilities: { red: 0.9, blue: 0.1 } },
+      score: { type: 'score', score: 0.9, probabilities: { 0: 0.1, 1: 0.9 } },
+    } : { q: { type: 'noul', noul: 0.9 } }
     return res.writeHead(200, { 'content-type': 'application/json' })
-      .end(JSON.stringify({ model, answers: { q: { type: 'noul', noul: 0.9 } } }))
+      .end(JSON.stringify({ model, answers }))
   }
   res.writeHead(404).end()
 })
@@ -146,6 +168,7 @@ try {
   chineseDecision.config = { ...chineseDecision.config, baseURL: `${fixtureURL}/switch`, model: 'chinese-decision-0.8b' }
   chineseDecision.disabled = false
   gemini.disabled = false
+  patches[0].insert.find(({ id }) => id === 'system1-openrouter').disabled = false
   await ctx.loader.root.update(compose())
   await ctx.loader.await()
   assert.deepEqual(chineseModels(), ['chinese-decision'])
@@ -154,6 +177,13 @@ try {
     const { value } = await catalog.next()
     const models = (operationId, providerId) => value.operations.find(({ id }) => id === operationId)
       .providers.find(({ id }) => id === providerId).models.models
+    assert.deepEqual(models('decide', 'openrouter').map(({ id }) => id), [
+      'perplexity/pplx-decider-v1.3:free',
+      'antdigital/lingdt-decision-fast-1.0:free',
+      'perplexity/pplx-decider-flash-v1.3:free',
+      'perplexity/pplx-decider-v1.3:free-image',
+    ])
+    assert.deepEqual(models('decide', 'openrouter').map(({ inputs }) => inputs), [['text'], ['text'], ['text', 'image'], ['text', 'image']])
     assert.deepEqual(models('decide', 'gemini').map(({ id }) => id), ['gemini-decision-2', 'gemini-decision-1'])
     assert.ok(models('decide', 'typesafe').some(({ id }) => id === 'jev-1.16.0'))
     assert.equal(models('decide', 'nace')[0].id, 'drex-max-v2')
@@ -168,6 +198,50 @@ try {
     })
   } finally {
     await catalog.return()
+  }
+
+  if (connectionDiagnostics) {
+    const owner = new Peer(ctx, { principal: { kind: 'owner' } })
+    const guest = new Peer(ctx, { principal: { kind: 'probe-guest' }, interactions: 'none' })
+    const params = { rowId: chineseDecision.id, providerId: 'chinese-decision', model: 'chinese-decision', confirmed: true }
+    const invoke = (request, peer = owner) => ctx.typertGateway.invoke({
+      namespace: 'system1Settings', method: 'testConnection', args: { request }, peer,
+    })
+    try {
+      const directory = await ctx.typertGateway.stream({
+        namespace: 'system1Settings', method: 'watch', args: {}, peer: owner,
+      })
+      for await (const view of directory) {
+        assert.equal(view.providerComponents.find(({ rowId }) => rowId === chineseDecision.id).connectionTest, true)
+        break
+      }
+      assert.equal((await invoke(params, guest)).status, 'not_allowed')
+      assert.equal((await invoke({ ...params, providerId: 'unbound' })).status, 'model_unavailable')
+      await assert.rejects(invoke({ ...params, confirmed: false }), { code: 'gateway/input-invalid' })
+      await assert.rejects(invoke({ ...params, endpoint: 'https://not-a-request-target.invalid' }), { code: 'gateway/input-invalid' })
+      assert.equal(probeRequests.length, 0, 'Directory reads and rejected probes must not submit Decision requests')
+      const result = await invoke(params)
+      assert.equal(result.status, 'ok')
+      assert.equal(result.model, 'chinese-decision')
+      assert.equal(result.reportedModel, fixtureModel)
+      assert.equal(result.credential, 'not_required')
+      assert.equal(result.costUsd, undefined)
+      assert.ok(Number.isFinite(result.durationMs))
+      assert.deepEqual(result.questions, [
+        { primitive: 'noul', status: 'ok' },
+        { primitive: 'choice', status: 'ok' },
+        { primitive: 'score', status: 'ok' },
+        { primitive: 'box', status: 'unsupported' },
+      ])
+      assert.equal(probeRequests.length, 1)
+      assert.deepEqual(Object.keys(probeRequests[0]).sort(), ['questions', 'state'])
+      assert.deepEqual(Object.keys(probeRequests[0].questions).sort(), ['choice', 'noul', 'score'])
+      assert.equal((await invoke(params)).status, 'busy')
+      assert.equal(probeRequests.length, 1, 'A repeated request must not bypass the probe cooldown')
+      console.log(`DSH ${manifest.version} real Gateway: owner, non-owner, invalid request, saved binding, synthetic request, and rate gate passed.`)
+    } finally {
+      await Promise.all([owner.dispose(), guest.dispose()])
+    }
   }
 
   // Use the Host's SettingsForms validation/readback, with an in-memory profile
