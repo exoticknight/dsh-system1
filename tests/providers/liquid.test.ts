@@ -8,7 +8,7 @@ import { createLiquidProvider } from '../../src/providers/liquid/adapter.js'
 import { createLiquidLocateProvider } from '../../src/providers/liquid/locate.js'
 
 const request = {
-  model: 'd1.2-ultra',
+  model: 'd1.3',
   requestId: 'fixture',
   state: { description: 'Check the attached recording and photo.' },
   questions: { q: { type: 'noul', instructions: 'Is the greeting in English?' } },
@@ -57,12 +57,12 @@ test('Liquid rejects an oversized encoded body before fetching', async () => {
   assert.equal(calls, 0)
 })
 
-test('Liquid d1.3-ultra is available for Decision with verified media, not for Locate', () => {
+test('Liquid d1.3 variants support Decision media and appear in the separate Locate catalog', () => {
   const decision = createLiquidProvider()
   const locate = createLiquidLocateProvider()
   assert.equal(decision.models.kind, 'fixed')
   assert.equal(locate.models.kind, 'fixed')
-  assert.deepEqual(decision.models.models.find(({ id }) => id === 'd1.3-ultra')?.inputs,
-    ['text', 'image', 'audio'])
-  assert.deepEqual(locate.models.models.map(({ id }) => id), ['d1.2', 'd1.2-ultra'])
+  for (const model of ['d1.3', 'd1.3-ultra'])
+    assert.deepEqual(decision.models.models.find(({ id }) => id === model)?.inputs, ['text', 'image', 'audio'])
+  assert.deepEqual(locate.models.models.map(({ id }) => id), ['d1.2', 'd1.2-ultra', 'd1.3', 'd1.3-ultra'])
 })

@@ -6,11 +6,11 @@ import type { LocateCapabilities, LocateInput, LocateOutput } from '../../contra
 import type { OperationImplementation } from '../../contracts/operation.js'
 import { createJsonPost, invalidProviderResponse } from '../http.js'
 import type { LiquidOptions } from './adapter.js'
-import { LIQUID_BASE_URL, LIQUID_LOCATE_MODELS, LIQUID_TIMEOUT_MS } from './models.js'
+import {
+  LIQUID_BASE_URL, LIQUID_LOCATE_MODELS, LIQUID_MAX_BODY_BYTES, LIQUID_MAX_QUESTION_TEXT_BYTES, LIQUID_TIMEOUT_MS,
+} from './models.js'
 
 const NAME = 'Liquid AI'
-const MAX_BODY_BYTES = 4_500_000
-const MAX_TEXT_BYTES = 250_000
 const IMAGE_STATE = 'The source is the attached image.'
 
 const probability = z.number().min(0).max(1)
@@ -101,9 +101,9 @@ function wireBody({ source, instructions }: LocateInput, model: string) {
 
 function checkInput(input: LocateInput, model: string): DecisionError | undefined {
   const state = input.source.type === 'text' ? input.source.text : IMAGE_STATE
-  if (Buffer.byteLength(state) + Buffer.byteLength(input.instructions) > MAX_TEXT_BYTES)
+  if (Buffer.byteLength(state) + Buffer.byteLength(input.instructions) > LIQUID_MAX_QUESTION_TEXT_BYTES)
     return { code: 'limit_exceeded', message: 'Liquid AI Locate exceeds 250,000 bytes of text for one question.' }
-  if (Buffer.byteLength(JSON.stringify(wireBody(input, model))) >= MAX_BODY_BYTES)
+  if (Buffer.byteLength(JSON.stringify(wireBody(input, model))) >= LIQUID_MAX_BODY_BYTES)
     return { code: 'limit_exceeded', message: 'Liquid AI requires an encoded request body under 4.5 MB.' }
 }
 

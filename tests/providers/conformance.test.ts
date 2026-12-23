@@ -40,7 +40,7 @@ const suites: readonly ProviderSuite[] = [
     models: TYPESAFE_MODELS,
     create: (fetch) => createTypesafeProvider({ apiKey: 'fixture-only', fetch }),
     supports: (model, primitive) => primitive !== 'box' ||
-      model === 'jev-1.14.0' || model === 'jev-preview',
+      ['jev-1.16.0', 'jev-1.14.0', 'jev-preview'].includes(model),
   },
   {
     id: 'laya',

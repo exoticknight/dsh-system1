@@ -59,6 +59,8 @@ const compose = () => composeEntries([patches], (message) => {
   throw new Error(message)
 })
 const chineseDecision = patches[0].insert.find(({ id }) => id === 'system1-chinese-decision')
+const gemini = patches[0].insert.find(({ id }) => id === 'system1-gemini')
+assert.equal(gemini?.disabled, true)
 assert.equal(chineseDecision?.disabled, true, 'Chinese Decision must be opt-in.')
 const hindsight = patches[0].insert.find(({ id }) => id === 'system1-hindsight')
 assert.equal(hindsight?.disabled, true, 'Hindsight must be opt-in.')
@@ -143,12 +145,22 @@ try {
   const fixtureURL = `http://127.0.0.1:${fixture.address().port}`
   chineseDecision.config = { ...chineseDecision.config, baseURL: `${fixtureURL}/switch`, model: 'chinese-decision-0.8b' }
   chineseDecision.disabled = false
+  gemini.disabled = false
   await ctx.loader.root.update(compose())
   await ctx.loader.await()
   assert.deepEqual(chineseModels(), ['chinese-decision'])
   const catalog = ctx.system1Settings.watch(new AbortController().signal)
   try {
     const { value } = await catalog.next()
+    const models = (operationId, providerId) => value.operations.find(({ id }) => id === operationId)
+      .providers.find(({ id }) => id === providerId).models.models
+    assert.deepEqual(models('decide', 'gemini').map(({ id }) => id), ['gemini-decision-2', 'gemini-decision-1'])
+    assert.ok(models('decide', 'typesafe').some(({ id }) => id === 'jev-1.16.0'))
+    assert.equal(models('decide', 'nace')[0].id, 'drex-max-v2')
+    assert.ok(models('decide', 'nace')[0].aliases.includes('drex-max-finance'))
+    assert.deepEqual(models('locate', 'nace').map(({ id }) => id), ['drex-max-locate', 'drex-max-box'])
+    assert.ok(models('decide', 'liquid').some(({ id }) => id === 'd1.3'))
+    assert.deepEqual(models('locate', 'liquid').map(({ id }) => id), ['d1.2', 'd1.2-ultra', 'd1.3', 'd1.3-ultra'])
     assert.deepEqual(value.providerComponents?.find(({ rowId }) => rowId === chineseDecision.id), {
       rowId: chineseDecision.id,
       moduleName: chineseDecision.name,

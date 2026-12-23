@@ -10,15 +10,15 @@ An enabled operation can use a per-call `model: { provider, model }` instead of 
 
 | Provider | Models | Default timeout | Default base URL | Credential reference |
 | --- | --- | ---: | --- | --- |
-| `typesafe` | `jev-latest`, `jev-preview`, `jev-1.14.0`, `jev-1.13.0` | 800 ms | `https://api.typesafe.ai` | `TYPESAFE_API_KEY` |
+| `typesafe` | `jev-latest`, `jev-preview`, `jev-1.16.0`, `jev-1.14.0`, `jev-1.13.0` | 800 ms | `https://api.typesafe.ai` | `TYPESAFE_API_KEY` |
 | `laya` | `auto`, `english`, `multilingual`, `typed-decisions` | 800 ms | `http://127.0.0.1:8000` | Optional `LAYA_API_KEY` |
 | `chinese-decision` | `chinese-decision` (desktop, opt-in) | 10,000 ms | `http://127.0.0.1:8787` | None |
 | `meragpt` | `decider-1`, `decider-1.1` | 10,000 ms | `https://meragpt.com` | `MERAGPT_API_KEY` |
-| `liquid` | `d1.2`, `d1.2-ultra`, `d1.3-ultra` | 10,000 ms | `https://api.liquid.ai/decisions` | `LIQUID_API_KEY` |
-| `nace` | `drex-max-v1.2`, `drex-max-finance` (hosted) | 60,000 ms | `https://console.nace.ai` | `NACE_API_KEY` |
+| `liquid` | `d1.2`, `d1.2-ultra`, `d1.3`, `d1.3-ultra` | 10,000 ms | `https://api.liquid.ai/decisions` | `LIQUID_API_KEY` |
+| `nace` | `drex-max-v2` (hosted) | 60,000 ms | `https://console.nace.ai` | `NACE_API_KEY` |
 | `cloudflare` | `clef`, `clef-flash`, `clef-omni` | 800 ms | `https://api.cloudflare.com/client/v4` | `CLOUDFLARE_API_TOKEN` |
 
-`jev-1.14.0` and `jev-1.13.0` are version-pinned IDs. `jev-latest` points to the newest stable release, while `jev-preview` points to the newest release; TypeSafe can move either alias over time. Choose a version ID when you need a fixed model. See TypeSafe's [model catalog](https://docs.typesafe.ai/models).
+`jev-1.16.0`, `jev-1.14.0`, and `jev-1.13.0` are version-pinned IDs. `jev-latest` points to the newest stable release, while `jev-preview` points to the newest release; TypeSafe can move either alias over time. Choose a version ID when you need a fixed model. See TypeSafe's [model catalog](https://docs.typesafe.ai/models).
 
 This project maintains provider model catalogs and capabilities explicitly; it does not overwrite them at runtime. When following an upstream update, verify model IDs, input formats, and limits against the official changelog, model page, or schema, then update that provider's model catalog, capability declaration, transport fixtures, and bilingual docs. A dynamic alias follows a model name, not its newly added capabilities. Mutable upstream pricing is outside the product contract.
 
@@ -42,24 +42,23 @@ The provider supports text `noul`, `choice`, and `score`: up to 64 questions per
 
 ### Jev images, Box, and long context
 
-The public request has resource-safety ceilings of 16 items per attachment type, 16 MiB per item, and 64 MiB total decoded across all attachments; model capabilities may be stricter. Jev supports up to four PNG/JPEG images, 16 MiB each and 16 MiB total; the provider encodes them as TypeSafe `assets` and automatically sends the `TypeSafe-Danger-Zone-Images` header. TypeSafe labels images and Box experimental; their format, limits, and accuracy may change between releases. Jev 1.14 (or `jev-preview` while it points to 1.14) supports `box`; its four edges are normalized coordinates from 0 to 1. Set `longContext: true` to opt into 262k tokens. The default remains 64k per request and 32k per question. See TypeSafe's [image guide](https://docs.typesafe.ai/images), [Box guide](https://docs.typesafe.ai/primitives/box), and [context limits](https://docs.typesafe.ai/models#long-context).
+The public request has resource-safety ceilings of 16 items per attachment type, 16 MiB per item, and 64 MiB total decoded across all attachments; model capabilities may be stricter. Jev supports up to four PNG/JPEG images, 16 MiB each and 16 MiB total. Both width and height must be 280–1568 pixels. Enlarge or pad smaller images before sending. The provider encodes them as TypeSafe `assets` and automatically sends the `TypeSafe-Danger-Zone-Images` header. TypeSafe labels images and Box experimental; their format, limits, and accuracy may change between releases. The plugin exposes `box` on Jev 1.16, 1.14, and `jev-preview`; its four edges are normalized coordinates from 0 to 1. Set `longContext: true` to opt into 262k tokens. The default remains 64k per request and 32k per question. See TypeSafe's [image guide](https://docs.typesafe.ai/images), [Box guide](https://docs.typesafe.ai/primitives/box), and [context limits](https://docs.typesafe.ai/models#long-context).
 
 ## Nace.AI Drex
 
-Save the API key on the `nace` provider settings page under the `NACE_API_KEY` credential reference. If DSH credentials are unavailable, the plugin reads the process environment variable of the same name. At the official API root, `https://console.nace.ai`, the first model offered for new Nace routes is `drex-max-v1.2`; the service-wide default stays TypeSafe `jev-latest`. See Nace's [authentication guide](https://console.nace.ai/docs/drex/guides/authentication) to create or rotate keys.
+Save the API key on the `nace` provider settings page under the `NACE_API_KEY` credential reference. If DSH credentials are unavailable, the plugin reads the process environment variable of the same name. At the official API root, `https://console.nace.ai`, the first model offered for new Nace routes is `drex-max-v2`; the service-wide default stays TypeSafe `jev-latest`. See Nace's [authentication guide](https://console.nace.ai/docs/drex/guides/authentication) to create or rotate keys.
 
 | Hosted model | Questions per request | Token limit | Images |
 | --- | ---: | --- | --- |
-| `drex-max-v1.2` | 512 | 262,144 for the whole request, including state, all questions, images, and formatting | Up to 8 |
-| `drex-max-finance` | 512 | Same 262,144-token whole-request limit; separate serving capacity for finance | Up to 8 |
+| `drex-max-v2` | 512 | 262,144 for the whole request, including state, all questions, images, and formatting | Up to 8 |
 
-At the official endpoint, `drex-v2.0` and `drex-max-v1.1` still work in saved defaults, fallback routes, and explicit calls. The plugin sends `drex-max-v1.2` and leaves your saved IDs in place. **An image request with `drex-v2.0` as its primary can now go to Nace instead of the previous image fallback.** If another provider should receive images, check the effective route after upgrading and adjust its order. For hosted calls, replace `drex-v1.5` or `drex-max` with `drex-max-v1.2`.
+At the official endpoint, saved `drex-max-v1.2`, `drex-max-v1.1`, `drex-max-finance`, `drex-v2.0`, and other [retired IDs](https://console.nace.ai/docs/drex/reference/models#retired-models) still work. The plugin leaves settings intact, sends the pinned successor `drex-max-v2`, and records the model returned by Nace as the executed model. Those IDs are one effective route: they do not provide independent fallbacks or separate Finance capacity. Check your effective image route and recalibrate thresholds against Max v2 if needed.
 
 When `baseURL` points to a compatible deployment, use its original catalog: `drex-v2.0` (text only), `drex-max-v1.1`, and `drex-max-finance`. The plugin sends the selected ID unchanged.
 
 Drex may round each probability in a `choice` or `score` distribution to four decimal places, so the entries can add up slightly above or below 1. DSH renormalizes totals only within the maximum error from that per-entry rounding; larger deviations follow the regular answer validation rules.
 
-`drex-max-v1.2` and `drex-max-finance` accept PNG, JPEG, and WebP (up to eight images, 16 MiB each, 32 MiB total, and 40 megapixels per image). Each question allows up to 255 `choice` options or `score` levels. Nace enforces the token limits in the table.
+`drex-max-v2` accepts PNG, JPEG, and WebP (up to eight images, 16 MiB each, 32 MiB total, and 40 megapixels per image). Each question allows up to 255 `choice` options or `score` levels. Nace enforces the token limits in the table.
 
 Nace limits the serialized UTF-8 JSON body to 4 MiB, counting `state`, `questions`, and non-empty `images`, but not the top-level `model`. Small images stay inline; when inline images would exceed the body limit, the adapter uploads only enough images to fit and sends account-level file references. The upload endpoint does not use a workspace. The adapter attempts to delete uploads after inference; if cleanup fails, Nace keeps account-level uploads for 24 hours by default. Removed files can take up to 35 days to disappear from backups. Avoid this provider path for images that policy does not allow to be temporarily uploaded. See Nace's [model catalog](https://console.nace.ai/docs/drex/reference/models), [request limits](https://console.nace.ai/docs/drex/reference/limits), [Drex Max image guide](https://console.nace.ai/docs/drex/guides/drex-max), and [data retention policy](https://console.nace.ai/docs/perception/data-retention).
 
@@ -67,7 +66,7 @@ For example, choose Nace per call without changing the service default:
 
 ```ts
 const result = await ctx.system1.decide({
-  model: { provider: 'nace', model: 'drex-max-v1.2' },
+  model: { provider: 'nace', model: 'drex-max-v2' },
   state: 'A customer says a refund has been pending for two weeks.',
   questions: {
     refund: { type: 'noul', instructions: 'Is the customer asking about a refund?' },
@@ -75,11 +74,11 @@ const result = await ctx.system1.decide({
 })
 ```
 
-For hosted image input, select `drex-max-v1.2` or `drex-max-finance` and use the shared request `images` field:
+For hosted image input, select `drex-max-v2` and use the shared request `images` field:
 
 ```ts
 const result = await ctx.system1.decide({
-  model: { provider: 'nace', model: 'drex-max-v1.2' },
+  model: { provider: 'nace', model: 'drex-max-v2' },
   state: 'Inspect Image 1.',
   images: [{ mediaType: 'image/jpeg', data: photoBase64 }],
   questions: {
@@ -104,15 +103,15 @@ The API uses prepaid credit. Check your balance before inference; HTTP 402 indic
 
 ## Liquid AI
 
-Save your API key on the `liquid` settings page under `LIQUID_API_KEY`. The default `baseURL` is `https://api.liquid.ai/decisions`. Include the compatible path prefix in custom base URLs; the plugin appends `/v1/systemone`. Decision supports `d1.2`, `d1.2-ultra`, and `d1.3-ultra`, with a default timeout of 10,000 ms. The new model passed [direct API tests](testing.en.md#liquid-ai-live-probe) for text, PNG/JPEG/WebP, and WAV/MP3.
+Save your API key on the `liquid` settings page under `LIQUID_API_KEY`. The default `baseURL` is `https://api.liquid.ai/decisions`. Include the compatible path prefix in custom base URLs; the plugin appends `/v1/systemone`. Decision supports `d1.3`, `d1.3-ultra`, `d1.2`, and `d1.2-ultra`, with a default timeout of 10,000 ms.
 
 These decision models support `noul`, `choice`, and `score`. Send up to 128 questions; the shared state and media plus any one question can use up to 65,536 tokens. A request can include up to eight PNG/JPEG/WebP images and up to eight WAV/MP3 clips, with up to 300 seconds of audio total. Keep the whole JSON body, including encoded attachments, under 4.5 MB (4,500,000 bytes). For formats and backend limits, see the [Liquid API reference](https://docs.liquid.ai/lfm/models/d1).
 
-These models passed live text, image, and audio checks. See [the probe and live example results](testing.en.md#liquid-ai-live-probe).
+See [the probe and model-specific live results](testing.en.md#liquid-ai-live-probe).
 
 ### Locate text or image regions
 
-Both `d1.2` and `d1.2-ultra` support text and image [Locate](locate.en.md). A Locate request returns up to 16 matches and reports when there may be more. The text portion is limited to 250,000 UTF-8 bytes and the complete encoded JSON must stay under 4.5 MB. For one image, Liquid also enforces an aspect ratio of at most 100:1 and at most 10,000 patches of 32 × 32 pixels. Locate uses the same Liquid credentials, endpoint, and timeout as Decision. See the [Liquid Locate protocol](https://docs.liquid.ai/lfm/models/d1#typed-answers).
+All four Liquid models above support text and image [Locate](locate.en.md). A Locate request returns up to 16 matches and reports when there may be more. The text portion is limited to 250,000 UTF-8 bytes and the complete encoded JSON must stay under 4.5 MB. For one image, Liquid also enforces an aspect ratio of at most 100:1 and at most 10,000 patches of 32 × 32 pixels. Locate uses the same Liquid credentials, endpoint, and timeout as Decision. See the [Liquid Locate protocol](https://docs.liquid.ai/lfm/models/d1#typed-answers).
 
 ## Cloudflare Clef
 
@@ -160,9 +159,9 @@ Enable a provider under **Components**, save its credentials or connection setti
 
 ### Google Gemini
 
-Enable **Gemini** under **Components**, save your AI Studio API key in **Connection settings**, then select `gemini-decision-1` under **Operations → Decision**. Standalone hosts can set `GEMINI_API_KEY`. Google's [Decisions API](https://aistudio.google.com/docs/decisions-api) serves `noul`, `choice`, and `score`.
+Enable **Gemini** under **Components**, save your AI Studio API key in **Connection settings**, then select `gemini-decision-2` (or keep `gemini-decision-1` for existing thresholds) under **Operations → Decision**. Standalone hosts can set `GEMINI_API_KEY`. Google's [Decisions API](https://aistudio.google.com/docs/decisions-api) serves `noul`, `choice`, and `score`. Decision 2 uses the whole 0–1 range for `noul` and accounts for spread in `score` confidence. [Recalibrate thresholds](https://aistudio.google.com/docs/decisions-api#calibration-migration) before migrating.
 
-Live-tested inputs: text, PNG/JPEG/WebP, WAV/MP3, MP4/WebM, and PDF. Pass a PDF as `documents: [{ mediaType: 'application/pdf', data }]`, with Base64 `data`. See the [live probe results](testing.en.md#gemini-live-probe).
+The prior Decision 1 live probe covered text, PNG/JPEG/WebP, WAV/MP3, MP4/WebM, and PDF. Pass a PDF as `documents: [{ mediaType: 'application/pdf', data }]`, with Base64 `data`. See the [live probe results](testing.en.md#gemini-live-probe).
 
 Requests go to Google. On the free tier, send only synthetic content or material you are allowed to share. If Gemini blocks the shared input under its content policy, DSH does not forward that input to a fallback.
 

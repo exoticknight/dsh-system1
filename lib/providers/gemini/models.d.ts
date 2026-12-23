@@ -1,6 +1,7 @@
-export declare const GEMINI_MODEL = "gemini-decision-1";
 export declare const GEMINI_MODELS: readonly [{
-    readonly id: "gemini-decision-1";
+    readonly id: 'gemini-decision-2';
+}, {
+    readonly id: 'gemini-decision-1';
 }];
 export declare const GEMINI_CAPABILITIES: {
     readonly primitives: readonly ["noul", "choice", "score"];

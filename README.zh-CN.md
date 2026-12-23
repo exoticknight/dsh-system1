@@ -19,14 +19,14 @@
 
 | DSH 提供商组件 | 可选模型 | 部署方式与主要能力 |
 | --- | --- | --- |
-| TypeSafe（`typesafe`） | `jev-latest`、`jev-preview`、`jev-1.14.0`、`jev-1.13.0` | 托管 Jev；支持 PNG/JPEG；`box` 需要 `jev-1.14.0` 或 `jev-preview`；可选 262k 上下文。 |
+| TypeSafe（`typesafe`） | `jev-latest`、`jev-preview`、`jev-1.16.0`、`jev-1.14.0`、`jev-1.13.0` | 托管 Jev；支持 PNG/JPEG；`box` 需要 `jev-1.16.0`、`jev-1.14.0` 或 `jev-preview`；可选 262k 上下文。 |
 | Cloudflare（`cloudflare`） | `clef`、`clef-flash`、`clef-omni` | Workers AI 或兼容的本地 Clef 服务；支持 PNG/JPEG/WebP；`clef-omni` 还支持音频和视频。 |
-| Nace.AI（`nace`） | `drex-max-v1.2`、`drex-max-finance` | 托管 Drex；支持图片，整份请求最多 262,144 tokens。 |
+| Nace.AI（`nace`） | `drex-max-v2` | 托管 Drex；支持图片，整份请求最多 262,144 tokens。 |
 | meraGPT（`meragpt`） | `decider-1`、`decider-1.1` | 托管 Decider 1.1；支持 PNG/JPEG/WebP，state 加任一单题最多 32,768 tokens。 |
-| Liquid AI（`liquid`） | `d1.2`、`d1.2-ultra`、`d1.3-ultra` | 官方直连决策；支持文本、图片与 WAV/MP3 音频。 |
+| Liquid AI（`liquid`） | `d1.2`、`d1.2-ultra`、`d1.3`、`d1.3-ultra` | 官方直连决策；支持文本、图片与 WAV/MP3 音频。 |
 | Laya（`laya`） | `auto`、`english`、`multilingual`、`typed-decisions` | 自建 [Laya 服务](https://github.com/NandhaKishorM/laya)；仅支持文本；API Key 可选。 |
 | [Chinese Decision](docs/providers.md#chinese-decision)（`chinese-decision`） | `chinese-decision` | 桌面按需启用；使用服务端部署的模型做文本判断，无需 API Key。 |
-| [Gemini](docs/providers.md#google-gemini)（`gemini`） | `gemini-decision-1` | 按需启用的托管 API；已实测文本、图片、音频、视频和 PDF。 |
+| [Gemini](docs/providers.md#google-gemini)（`gemini`） | `gemini-decision-2`、`gemini-decision-1` | 按需启用的托管 API；支持文本、图片、音频、视频和 PDF。 |
 | [OpenRouter](docs/providers.md#按调用使用-openrouter)（`openrouter`） | Perplexity Decider v1.3、蚂蚁 LingDT Decision Fast 1.0 | 按需启用的托管 API；固定的免费文本决策线路。 |
 | Ollama（`ollama`） | `tev1:0.8b`、`laya:322m-multilingual-bf16`、`nimble:9b-q4_K_M`、`d3:2b-q8_0`、[`clef-flash-local:9b-q8_0`](docs/providers.md#clef-flash-本机预设) | 五款均支持文本；d3 和 Clef Flash 另支持 PNG/JPEG/WebP。Clef Flash 使用已实测的低内存配置。 |
 | llama.cpp（`llama-cpp`） | `d1-2b-gguf`、`d1-omni-2b-gguf`、`clef-omni-gguf` | 本地运行时；三款支持图片和 MP4，两款 Omni 另支持 WAV。 |
@@ -68,7 +68,7 @@ dsh plugin --profile <profile> add dsh-system1
 
 决策默认使用 TypeSafe `jev-latest`；未配置的定位默认关闭。每次尝试优先使用调用指定的 `timeoutMs`，否则使用 provider 的配置值或默认值：TypeSafe、Laya、Cloudflare 为 800 ms，meraGPT、Liquid AI 和 Chinese Decision 为 10,000 ms，Nace 为 60,000 ms。每个备用模型都获得完整超时预算，因此总耗时会随链长增加。连接和密钥见[模型服务配置](docs/providers.md)。
 
-已在 DSH `0.2.2-rc.5`、`0.2.3-alpha.4` 和 `0.3.0-rc.1` 验证 Web 设置页与 Agent 工具。从 npm 启动 DSH 0.3 预发布版时，请使用 Node.js 24.22.3 或更高的 24.x，或 26.13.1 或更高的 26.x。参见 [DSH 运行时要求](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/guide.zh.md)。
+已在 DSH `0.2.2-rc.5`、`0.2.3-alpha.4` 和 `0.3.0-rc.1` 验证 Web 设置页与 Agent 工具。`0.3.0-rc.4` 也通过了 Loader、设置服务和工具注册验证。从 npm 启动 DSH 0.3 预发布版时，请使用 Node.js 24.22.3 或更高的 24.x，或 26.13.1 或更高的 26.x。参见 [DSH 运行时要求](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/guide.zh.md)。
 
 ## 更新内容提示
 
@@ -119,7 +119,7 @@ export async function apply(ctx: Context) {
 
 `noul` 返回 `probabilityTrue`；`choice` 返回候选键及完整分布；`score` 返回期望等级和按 `criteria` 排列的概率；`box` 返回归一化图片边界。它们都是模型输出，阈值和后续动作由消费插件决定。运行故障通过逐题 `status: 'error'` 返回；调用结构无效时抛出 `System1InputError`。
 
-完整契约见 [API 与 provider 开发](docs/api.md)，调用示例见[消费插件示例](examples/consumer.ts)。TypeSafe 支持 `jev-latest`、`jev-preview`、`jev-1.14.0` 和 `jev-1.13.0`；其他服务的模型与限制见[模型服务配置](docs/providers.md)。
+完整契约见 [API 与 provider 开发](docs/api.md)，调用示例见[消费插件示例](examples/consumer.ts)。TypeSafe 支持 `jev-latest`、`jev-preview`、`jev-1.16.0`、`jev-1.14.0` 和 `jev-1.13.0`；其他服务的模型与限制见[模型服务配置](docs/providers.md)。
 
 ## 开发
 

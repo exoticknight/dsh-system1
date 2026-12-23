@@ -147,15 +147,15 @@ ctx.effect(() => ctx.system1.registerImplementation(decideOperation, 'cloudflare
 
 ## TypeSafe 能力与限制
 
-支持模型 `jev-1.13.0`、`jev-1.14.0`、`jev-latest` 和 `jev-preview`。两个版本 ID 固定指向对应版本；`jev-latest` 和 `jev-preview` 是由 TypeSafe 更新映射的动态别名。`choice` 最多支持 255 个候选；`score` 支持 2–10 个等级。Jev 1.13 和 1.14 的默认 context 上限均为每请求 64k tokens，以及 state 加最长单题 32k tokens；`longContext: true` 会启用 262k 上限。图片支持 PNG/JPEG；Jev 1.14 和当前指向 1.14 的 `jev-preview` 还支持 `box`。插件会按请求自动发送 TypeSafe 实验性请求头；TypeSafe 将图片和 Box 标为实验能力，协议、限制和准确性可能变化。精确 token 限制由后端执行。HTTP 422 保留为 `provider_error` 并附带 `httpStatus`；没有稳定错误码时，不推断它代表长度超限。
+支持模型 `jev-1.13.0`、`jev-1.14.0`、`jev-1.16.0`、`jev-latest` 和 `jev-preview`。带版本号的 ID 固定指向对应版本；`jev-latest` 和 `jev-preview` 是由 TypeSafe 更新映射的动态别名。`choice` 最多支持 255 个候选；`score` 支持 2–10 个等级。这些 Jev 版本的默认 context 上限均为每请求 64k tokens，以及 state 加最长单题 32k tokens；`longContext: true` 会启用 262k 上限。图片支持 PNG/JPEG；Jev 1.16、1.14 及当前别名 `jev-preview` 还支持 `box`。插件会按请求自动发送 TypeSafe 实验性请求头；TypeSafe 将图片和 Box 标为实验能力，协议、限制和准确性可能变化。精确 token 限制由后端执行。HTTP 422 保留为 `provider_error` 并附带 `httpStatus`；没有稳定错误码时，不推断它代表长度超限。
 
 provider 插件接受 `id`、`apiKeyEnv` 和可选的 `baseURL`；前两者默认值为 `typesafe` 和 `TYPESAFE_API_KEY`。`createTypesafeProvider` 接受显式 api key、可选 base URL 和 fetch 实现，便于嵌入调用与本地 fixture。
 
 ## Nace.AI Drex 能力与限制
 
-`dsh-system1/providers/nace` 导出 Cordis 插件、`createNaceProvider`、`NaceOptions`、`createNaceLocateProvider` 和托管决策目录 `NACE_MODELS`（`drex-max-v1.2`、`drex-max-finance`）。Nace 支持 `noul`、`choice`、`score`。适配器将结构化描述序列化为紧凑 JSON 文本，保留 `choice` 描述中的 `null`，并按原顺序返回评分等级的概率。
+`dsh-system1/providers/nace` 导出 Cordis 插件、`createNaceProvider`、`NaceOptions`、`createNaceLocateProvider` 和托管决策目录 `NACE_MODELS`（`drex-max-v2` 及其退役 ID 别名）。Nace 支持 `noul`、`choice`、`score`。适配器将结构化描述序列化为紧凑 JSON 文本，保留 `choice` 描述中的 `null`，并按原顺序返回评分等级的概率。
 
-官方端点上的两款模型都支持图片，每次最多 512 道题，每题最多 255 个选项或等级，整份请求最多 262,144 tokens。旧 ID `drex-v2.0` 和 `drex-max-v1.1` 解析到 `drex-max-v1.2`，同一个 provider 实例的这些 ID 在一次路由中最多向上游发送一次；明确未派发的失败不计。`meta.requested` 记录原请求模型，`meta.executed` 使用响应中的模型。自定义端点仍使用原目录、原 ID 和能力，见 [Nace 模型服务配置](providers.md#naceai-drex)。
+托管的 `drex-max-v2` 支持图片，每次最多 512 道题，每题最多 255 个选项或等级，整份请求最多 262,144 tokens。包括 `drex-max-finance` 和 `drex-max-v1.2` 在内的退役 ID 都解析到 Max v2，同一个 provider 实例的这些等价 ID 在一次路由中最多向上游发送一次；明确未派发的失败不计。`meta.requested` 记录原请求模型，`meta.executed` 使用响应中的模型。自定义端点仍使用原目录、原 ID 和能力，见 [Nace 模型服务配置](providers.md#naceai-drex)。
 
 图片在 4 MiB JSON 请求预算内优先内联，超出时只上传足够数量的图片。未知 ID 在发出 HTTP 请求前返回 `unsupported`。Nace 返回的 token 或其他请求限制错误映射为 `provider_error`。
 
@@ -167,7 +167,7 @@ provider 插件接受 `id`、`apiKeyEnv` 和可选的 `baseURL`；前两者默�
 
 ## Liquid AI 能力与限制
 
-`dsh-system1/providers/liquid` 导出 Cordis 插件、`createLiquidProvider`、`LiquidOptions`、`createLiquidLocateProvider` 和 `LIQUID_MODELS`（`d1.2`、`d1.2-ultra`、`d1.3-ultra`）。三款决策模型在本插件中支持 `noul`、`choice`、`score`，每次最多 128 道题。state、共享媒体与任一单题合计最多 65,536 tokens。候选数量和评分等级由后端校验。
+`dsh-system1/providers/liquid` 导出 Cordis 插件、`createLiquidProvider`、`createLiquidLocateProvider`、`LiquidOptions` 和 `LIQUID_MODELS`（`d1.2`、`d1.2-ultra`、`d1.3`、`d1.3-ultra`）。四款决策模型都支持 `noul`、`choice`、`score`，每次最多 128 道题。state、共享媒体与任一单题合计最多 65,536 tokens。候选数量和评分等级由后端校验。
 
 用公共 `images` 和 `audio` 字段附加媒体。适配器在请求体达到 4.5 MB（含编码后的附件）时返回 `limit_exceeded`。连接参数与媒体限制见 [Liquid AI 模型服务配置](providers.md#liquid-ai)；实测结果见[真实文本、图片和音频验证](testing.md#liquid-ai-真实探针)。
 

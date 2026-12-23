@@ -66,6 +66,7 @@ test('text adapters preserve whitespace, repeated spans and non-BMP locations', 
   await assert.rejects(disabled.system1.locate(text, { model: naceText }), System1OperationDisabledError)
   const ctx = await setup(t, { enabled: true })
   let expectedText = rawText
+  const d13 = { ...liquid, model: 'd1.3' }
   let naceReply = [{ start: 5, end: 6, text: '乙', score: 0.9 }, { start: 7, end: 8, text: '乙', score: 0.8 }]
   ctx.system1.registerImplementation(locateOperation, 'nace', createNaceLocateProvider({
     apiKey: 'fixture-nace',
@@ -79,8 +80,8 @@ test('text adapters preserve whitespace, repeated spans and non-BMP locations', 
     apiKey: 'fixture-liquid',
     fetch: fetchWith((path, body) => {
       assert.equal(path, '/decisions/v1/systemone')
-      assert.deepEqual(body, { model: liquid.model, state: rawText, questions: { q: { type: 'spans', instructions: text.instructions } } })
-      return liquidSpans(matches, true)
+      assert.deepEqual(body, { model: d13.model, state: rawText, questions: { q: { type: 'spans', instructions: text.instructions } } })
+      return json(d13.model, { type: 'spans', spans: matches, at_least: true, count: matches.length })
     }),
   }))
   const unconfigured = await ctx.system1.locate(text)
@@ -94,8 +95,9 @@ test('text adapters preserve whitespace, repeated spans and non-BMP locations', 
   assert.deepEqual(nace.matches.map((match) => toUtf16Range(rawText, match.start, match.end)), [[5, 6], [7, 8]])
   assert.ok(nace.matches.every((match) => rawText.slice(...toUtf16Range(rawText, match.start, match.end)) === match.text))
   assert.equal(nace.mayHaveMore, undefined)
-  const reply = await ctx.system1.locate(text, { model: liquid })
+  const reply = await ctx.system1.locate(text, { model: d13 })
   assert.equal(reply.status, 'ok')
+  assert.deepEqual(reply.meta.executed, d13)
   assert.equal(reply.mayHaveMore, true)
   assert.deepEqual(reply.matches.map(({ presenceProbability }) => presenceProbability), [0.93, 0.86])
 

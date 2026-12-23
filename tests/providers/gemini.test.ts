@@ -6,7 +6,7 @@ import { System1ProviderError } from '../../src/contracts/error.js'
 import { System1Engine } from '../../src/core/engine.js'
 import { createGeminiProvider, GEMINI_MODELS } from '../../src/providers/gemini/index.js'
 
-const model = 'gemini-decision-1'
+const model = 'gemini-decision-2'
 const signal = AbortSignal.timeout(3_000)
 const request = {
   requestId: 'local-fixture',
@@ -20,7 +20,7 @@ const request = {
 } as const satisfies ProviderRequest
 const response = {
   answers: {
-    valid: { type: 'noul', noul: 0.2, confidence: 0.8 },
+    valid: { type: 'noul', noul: 0.004, confidence: 0.996 },
     team: { type: 'choice', choice: 'billing', probabilities: { billing: 0.9, general: 0.1 }, confidence: 0.9 },
     urgency: {
       type: 'score', score: 1.4,
@@ -64,7 +64,7 @@ test('Gemini sends one native decision over shared text, PDF, image, audio and v
       return Response.json(response)
     },
   })
-  assert.deepEqual(GEMINI_MODELS, [{ id: model }])
+  assert.deepEqual(GEMINI_MODELS, [{ id: model }, { id: 'gemini-decision-1' }])
   assert.equal(provider.models.kind, 'fixed')
   assert.deepEqual(provider.models.models[0]?.inputs, ['text', 'image', 'audio', 'video', 'document'])
   assert.deepEqual(await provider.evaluate({
@@ -76,7 +76,7 @@ test('Gemini sends one native decision over shared text, PDF, image, audio and v
   }, signal), {
     model,
     answers: {
-      valid: { status: 'ok', answer: { type: 'noul', probabilityTrue: 0.2 } },
+      valid: { status: 'ok', answer: { type: 'noul', probabilityTrue: 0.004 } },
       team: { status: 'ok', answer: { type: 'choice', value: 'billing', probabilities: { billing: 0.9, general: 0.1 }, confidence: 0.9 } },
       urgency: {
         status: 'ok',
@@ -107,6 +107,24 @@ test('Gemini reports model limits, rejects unsupported requests before key resol
     },
   })).evaluate(request, signal)
   assert.deepEqual(Object.values(result.answers).map((answer) => (answer as {status: string}).status), ['ok', 'error', 'error'])
+})
+
+test('a saved Gemini Decision 1 route keeps its wire and executed model', async () => {
+  const legacy = 'gemini-decision-1'
+  let probability = 0.99
+  const provider = createGeminiProvider({
+    apiKey: 'fixture',
+    fetch: async (_url, init) => {
+      assert.equal(JSON.parse(String(init?.body)).model, legacy)
+      return Response.json({ answers: { valid: { type: 'noul', noul: probability } } })
+    },
+  })
+  const result = await provider.evaluate({ ...request, model: legacy }, signal)
+  assert.equal(result.model, legacy)
+  assert.deepEqual(result.answers.valid, { status: 'ok', answer: { type: 'noul', probabilityTrue: 0.99 } })
+  probability = response.answers.valid.noul
+  const invalid = await provider.evaluate({ ...request, model: legacy }, signal)
+  assert.equal((invalid.answers.valid as { error: { code: string } }).error.code, 'invalid_response')
 })
 
 test('Gemini stops on documented policy blocks and empty answers, without exposing upstream text', async () => {

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { findProviderModel } from '../models.js'
-import { TYPESAFE_MODELS } from './models.js'
+import { supportsTypesafeBox, TYPESAFE_MODELS } from './models.js'
 import { createSystemOneDecisionImplementation } from '../systemone.js'
 
 const DEFAULT_TIMEOUT_MS = 800
@@ -31,7 +31,7 @@ export function createTypesafeProvider(
         'noul',
         'choice',
         'score',
-        ...(model === 'jev-1.14.0' || model === 'jev-preview' ? ['box' as const] : []),
+        ...(supportsTypesafeBox(model) ? ['box' as const] : []),
       ],
       maxQuestions: null,
       maxChoiceOptions: 255,

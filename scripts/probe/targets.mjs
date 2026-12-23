@@ -85,7 +85,7 @@ export const targets = {
   gemini: {
     kind: 'hosted',
     requiredEnv: ['GEMINI_API_KEY'],
-    model: () => 'gemini-decision-1',
+    model: () => process.env.GEMINI_MODEL || gemini.GEMINI_MODELS[0].id,
     timeoutMs: 30_000,
     skipShortTimeout: true,
     sample: english,
@@ -95,7 +95,7 @@ export const targets = {
   typesafe: {
     kind: 'hosted',
     requiredEnv: ['TYPESAFE_API_KEY'],
-    model: () => process.env.TYPESAFE_MODEL || 'jev-1.13.0',
+    model: () => process.env.TYPESAFE_MODEL || 'jev-1.16.0',
     timeoutMs: 10_000,
     sample: english,
     mount: (ctx) => ctx.plugin(typesafe, { id: 'typesafe' }),

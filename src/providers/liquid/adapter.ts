@@ -1,11 +1,10 @@
 import { System1ProviderError } from '../../contracts/error.js'
 import { findProviderModel } from '../models.js'
 import { createSystemOneDecisionImplementation } from '../systemone.js'
-import { LIQUID_BASE_URL, LIQUID_MODELS, LIQUID_TIMEOUT_MS } from './models.js'
+import { LIQUID_BASE_URL, LIQUID_MAX_BODY_BYTES, LIQUID_MODELS, LIQUID_TIMEOUT_MS } from './models.js'
 
-const MAX_BODY_BYTES = 4_500_000
 // Upper bound before Base64 expansion; the exact JSON limit is checked below.
-const MAX_DECODED_BYTES = MAX_BODY_BYTES * 3 / 4
+const MAX_DECODED_BYTES = LIQUID_MAX_BODY_BYTES * 3 / 4
 
 export interface LiquidOptions {
   apiKey?: string
@@ -57,7 +56,7 @@ export function createLiquidProvider(options: LiquidOptions = {}) {
         ...(images?.length ? { images: media(images) } : {}),
         ...(audio?.length ? { audio: media(audio) } : {}),
       }
-      if (Buffer.byteLength(JSON.stringify({ ...body, model })) >= MAX_BODY_BYTES)
+      if (Buffer.byteLength(JSON.stringify({ ...body, model })) >= LIQUID_MAX_BODY_BYTES)
         throw new System1ProviderError({
           code: 'limit_exceeded',
           message: 'Liquid AI requires an encoded request body under 4.5 MB.',

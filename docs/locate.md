@@ -12,7 +12,7 @@
 | --- | --- |
 | Nace `drex-max-locate` | 文本 |
 | Nace `drex-max-box` | 图片 |
-| Liquid AI `d1.2`、`d1.2-ultra` | 文本和图片 |
+| Liquid AI `d1.2`、`d1.2-ultra`、`d1.3`、`d1.3-ultra` | 文本和图片 |
 
 例如，主模型选 Nace `drex-max-locate`，备用模型选 Liquid `d1.2`。文本先尝试 Nace，图片直接交给 Liquid。调用前先[配置 provider 连接](providers.md)。兜底可能把同一份材料发送给另一家服务，只配置获准接收该材料的 provider。
 

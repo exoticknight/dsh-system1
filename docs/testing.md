@@ -18,12 +18,12 @@
 
 | Target | 类型 | 需要 | 可选环境变量 |
 | --- | --- | --- | --- |
-| `typesafe` | 托管 API | `TYPESAFE_API_KEY` | `TYPESAFE_MODEL`，默认 `jev-1.13.0` |
-| `nace` | 托管 API | `NACE_API_KEY` | `NACE_MODEL`，官方端点默认 `drex-max-v1.2`；`NACE_BASE_URL` |
+| `typesafe` | 托管 API | `TYPESAFE_API_KEY` | `TYPESAFE_MODEL`，默认 `jev-1.16.0` |
+| `nace` | 托管 API | `NACE_API_KEY` | `NACE_MODEL`，官方端点默认 `drex-max-v2`；`NACE_BASE_URL` |
 | `meragpt` | 托管 API | `MERAGPT_API_KEY` | `MERAGPT_MODEL`，默认 `decider-1`；`MERAGPT_BASE_URL` |
 | `liquid` | 托管 API | `LIQUID_API_KEY` | `LIQUID_MODEL`，默认 `d1.2`；`LIQUID_BASE_URL` |
 | `cloudflare` | 托管 API | `CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID` | `CLOUDFLARE_MODEL`，默认 `clef-flash` |
-| `gemini` | 托管 API | `GEMINI_API_KEY` | — |
+| `gemini` | 托管 API | `GEMINI_API_KEY` | `GEMINI_MODEL`，默认 `gemini-decision-2` |
 | `openrouter-ant` | 托管 API | `OPENROUTER_FREE_PROBE_API_KEY` | — |
 | `laya` | 本地服务 | Python；首次运行自动准备 | `LAYA_BASE_URL`、`LAYA_MODEL`（默认 `auto`）、`LAYA_TIMEOUT_MS`、`LAYA_API_KEY` |
 | `clef-local` | 本地服务 | Python、Git LFS；首次运行自动准备 | `CLEF_LOCAL_PORT`（默认 `8765`）、`CLEF_DEVICE` |
@@ -41,6 +41,15 @@
 ## 新增托管模型的支持门槛
 
 只有在真实端点用有效凭据验证对应模型、三种决策原语以及准备对外标注的每种输入后，才加入正式组件和支持文档。模拟响应、能保存设置或 HTTP 200 都不能替代这一步。验收记录应带实际执行的模型、已测输入和日期。
+
+2026-12-23 在官方端点实测以下版本。每种输入均验证了是非判断、单选和评分。媒体样例使用纯色图片、合成语音、变色视频和退款条款 PDF。
+
+| 实际执行模型 | 已验证输入 | 额外检查 |
+| --- | --- | --- |
+| `jev-1.16.0` | 文本、400×400 PNG/JPEG | 移动红色矩形后，两个样例的 Box 边缘最大误差为图像边长的 2%。160×160 图片返回 HTTP 400，请按[图片限制](providers.md)调整尺寸。 |
+| `drex-max-v2` | 文本、PNG/JPEG/WebP | 三种图片均识别出红色。 |
+| `gemini-decision-2` | 文本、PNG/JPEG/WebP、WAV/MP3、MP4/WebM、PDF | 识别视频变色顺序和 21 天退款期限。 |
+| `d1.3` | 文本、PNG/JPEG/WebP、WAV/MP3 | 识别了图片颜色和合成语音中提及的动物。 |
 
 火山方舟、Microsoft Foundry、OpenAI Decisions、Baseten、HeyGen，以及 **经 OpenRouter 调用**的 Liquid d1.3-ultra 仍待实测。
 
@@ -129,7 +138,7 @@ OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 python lemondecider-v3.2/model.py --serve --
 
 ## Nace 凭据与真实探针
 
-DSH 的 `nace` provider 将 API Key 存入 DSH credentials，引用名为 `NACE_API_KEY`；真实探针从仓库根目录的 `.env.local` 读取该变量。将密钥写入被 Git 忽略的 `.env.local`，不要提交。探针在官方端点默认使用 `drex-max-v1.2`；如用 `NACE_BASE_URL` 指定兼容服务，则默认使用 `drex-v2.0`。通过 `NACE_MODEL` 显式指定该部署支持的模型。
+DSH 的 `nace` provider 将 API Key 存入 DSH credentials，引用名为 `NACE_API_KEY`；真实探针从仓库根目录的 `.env.local` 读取该变量。将密钥写入被 Git 忽略的 `.env.local`，不要提交。探针在官方端点默认使用 `drex-max-v2`；如用 `NACE_BASE_URL` 指定兼容服务，则默认使用 `drex-v2.0`。通过 `NACE_MODEL` 显式指定该部署支持的模型。
 
 运行推理前，可先检查 key 是否有效以及该账户可用的模型。Nace 的只读 `GET /v1/models` 在账户余额为零时也可用，且不计入速率限制（见[身份验证说明](https://console.nace.ai/docs/drex/guides/authentication)和[请求限制](https://console.nace.ai/docs/drex/reference/limits)）：
 
@@ -140,7 +149,7 @@ curl --fail-with-body https://console.nace.ai/v1/models \
 
 运行 `pnpm build` 后，`pnpm probe nace` 会发送一次真实 `POST /v1/systemone`，包含三道题并可能消耗账户额度；确认可以使用额度后再运行。探针输出不会包含 key。成功响应只确认该 key 和模型的调用链路可用，不代表判断质量或延迟表现。
 
-Finance 文本推理可将 `NACE_MODEL` 设为 `drex-max-finance` 后运行同一探针；该探针只覆盖文本，图片应通过 `decide()` 的 `images` 字段另行验证。
+验证旧 Finance ID 可将 `NACE_MODEL` 设为 `drex-max-finance` 后运行同一探针；官方端点的实际执行模型应为 Max v2。该探针只覆盖文本，图片应通过 `decide()` 的 `images` 字段另行验证。
 
 ## meraGPT 凭据与真实探针
 
@@ -148,9 +157,9 @@ Finance 文本推理可将 `NACE_MODEL` 设为 `drex-max-finance` 后运行同�
 
 ## Liquid AI 真实探针
 
-在仓库根目录的 `.env.local` 设置 `LIQUID_API_KEY`。运行 `pnpm build` 后，用 `pnpm probe liquid` 测试默认模型 `d1.2`；要测试 Ultra，设置 `LIQUID_MODEL=d1.2-ultra` 或 `d1.3-ultra`。探针发送一条含三种原语的合成文本请求，可能使用账户额度。
+在仓库根目录的 `.env.local` 设置 `LIQUID_API_KEY`。运行 `pnpm build` 后，用 `pnpm probe liquid` 测试默认模型 `d1.2`；要测试其他版本，用 `LIQUID_MODEL` 指定 `d1.3`、`d1.3-ultra` 或 `d1.2-ultra`。探针发送一条含三种原语的合成文本请求，可能使用账户额度。
 
-2026-12-10 通过 Liquid 官方端点实测 `d1.3-ultra`。三次合成请求分别覆盖纯文本、PNG + WAV、JPEG + WebP + MP3，共 10 题全部正确，服务均回报 `d1.3-ultra`。用不同颜色分别检验 JPEG、WebP 是否被正确读取。服务共报告 536 个输入 token、0 个输出 token。此次验收覆盖决策，定位目录保持原有两个型号。
+2026-12-10 通过 Liquid 官方端点实测 `d1.3-ultra`。三次合成请求分别覆盖纯文本、PNG + WAV、JPEG + WebP + MP3，共 10 题全部正确，服务均回报 `d1.3-ultra`。用不同颜色分别检验 JPEG、WebP 是否被正确读取。服务共报告 536 个输入 token、0 个输出 token。这三次请求验证的是决策。定位目录另有 `d1.2`、`d1.2-ultra`、`d1.3` 和 `d1.3-ultra`，验证方式见下文的定位探针。
 
 一次多模态验收中，两款模型各收到一份标记为高优先级的合成工单、一张纯红 PNG 和一段 2.8 秒的英文合成 WAV，内容是「我看见的是一只斑马」。同一请求中分别验证了文本评分、图片分类和音频的是非判断。
 
@@ -160,6 +169,8 @@ Finance 文本推理可将 `NACE_MODEL` 设为 `drex-max-finance` 后运行同�
 | `d1.2-ultra` | 1.9996 | 99.91% | 97.61% | 4.78 秒 |
 
 两款模型对「录音说了大象」的反向检查均低于 1.2%。两次成功请求各使用 236 个输入 tokens、0 个输出 tokens，API 报告的总费用约为 0.000015 美元。Ultra 首次返回 HTTP 429，等待后单独重试成功。
+
+2026-12-23，`d1.3` 与 `d1.3-ultra` 均通过定位实测：正确返回 emoji 前缀后的发票号及其原文坐标，并定位 PNG 中的红色矩形。
 
 ## 宿主 Loader 探针
 
@@ -172,7 +183,7 @@ pnpm probe:host <绝对路径到测试宿主/node_modules/@deepseek-ai/dsh/packa
 
 探针通过真实 Loader 加载 `cordis.patch.yml`，检查内置 provider 注册、组件中英文标题和描述、设置变更、预取消和卸载。在宿主的工具注册表中，它验证 `system1_decide` 的启停与回退结果，并通过设置单独启停 `system1_locate`，确认纯图片路由会跳过文本请求。默认不调用外部模型。
 
-测试 DSH `0.2.3-alpha.4`、`0.3.0-alpha.1` 或 `0.3.0-rc.1` 时，请使用 Node.js 24.22.3 或以上的 24.x，或 26.13.1 或以上的 26.x。仓库内安装测试宿主时使用 pnpm 的 `--ignore-workspace`：
+测试 DSH `0.2.3-alpha.4`、`0.3.0-alpha.1`、`0.3.0-rc.1` 或 `0.3.0-rc.4` 时，请使用 Node.js 24.22.3 或以上的 24.x，或 26.13.1 或以上的 26.x。仓库内安装测试宿主时使用 pnpm 的 `--ignore-workspace`：
 
 ```powershell
 New-Item -ItemType Directory -Force .scratch/local-providers/host | Out-Null
@@ -180,7 +191,7 @@ if (-not (Test-Path .scratch/local-providers/host/package.json)) {
   '{"name":"dsh-system1-host-probe","private":true,"version":"0.0.0"}' |
     Set-Content -Encoding utf8 .scratch/local-providers/host/package.json
 }
-pnpm --dir .scratch/local-providers/host add --ignore-workspace --save-exact @deepseek-ai/dsh@0.3.0-rc.1
+pnpm --dir .scratch/local-providers/host add --ignore-workspace --save-exact @deepseek-ai/dsh@0.3.0-rc.4
 ```
 
 要测试安装后的 System One 包，在探针命令后追加 `--bundle=<已安装的 dsh-system1/package.json 路径>`。宿主和插件应使用同一套 Cordis、credentials 和 Typert 版本。

@@ -12,7 +12,7 @@ In **System One** plugin settings, select **Locate** under **Operations**. Turn 
 | --- | --- |
 | Nace `drex-max-locate` | Text |
 | Nace `drex-max-box` | Image |
-| Liquid AI `d1.2`, `d1.2-ultra` | Text and image |
+| Liquid AI `d1.2`, `d1.2-ultra`, `d1.3`, `d1.3-ultra` | Text and image |
 
 For example, make Nace `drex-max-locate` the primary model and Liquid `d1.2` the fallback. Text tries Nace first; images go straight to Liquid. Set up the [provider connections](providers.en.md) before calling them. A fallback can send the same source to another provider; only configure providers allowed to receive it.
 
