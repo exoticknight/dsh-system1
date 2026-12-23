@@ -9,13 +9,13 @@ import { choiceAnswer, invalidAnswer, noulAnswer, scoreAnswer } from '../answers
 import { decisionImplementation } from '../decision-implementation.js'
 import { createJsonPost, invalidProviderResponse } from '../http.js'
 import { normalizeRoundedDistribution, normalizeRoundedDistributionRecord } from '../probabilities.js'
-import { GEMINI_CAPABILITIES, GEMINI_MODEL, GEMINI_MODELS } from './models.js'
+import { GEMINI_CAPABILITIES, GEMINI_MODELS } from './models.js'
 
 const providerName = 'Gemini'
 const probability = z.number().min(0).max(1)
 const probabilities = z.record(z.string(), probability)
 const wireAnswer = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('noul'), noul: z.number().min(0.01).max(0.99) }),
+  z.object({ type: z.literal('noul'), noul: probability }),
   z.object({ type: z.literal('choice'), choice: z.string(), probabilities, confidence: probability }),
   z.object({
     type: z.literal('score'),
@@ -73,7 +73,7 @@ export function createGeminiProvider(options: GeminiOptions = {}) {
 }
 
 function requireModel(model: string) {
-  if (model !== GEMINI_MODEL)
+  if (!GEMINI_MODELS.some(({ id }) => id === model))
     throw unsupportedInput('Gemini model is not supported.')
 }
 
@@ -81,7 +81,7 @@ function unsupportedInput(message: string) {
   return new System1ProviderError({ code: 'unsupported', message }, 'stop', false)
 }
 
-function serializeRequest({ state, questions, images, audio, videos, documents }: ProviderRequest) {
+function serializeRequest({ model, state, questions, images, audio, videos, documents }: ProviderRequest) {
   if ((documents ?? []).reduce((total, item) => total + decodedBase64Length(item.data), 0) > 50_000_000)
     throw new System1ProviderError({
       code: 'limit_exceeded',
@@ -97,7 +97,7 @@ function serializeRequest({ state, questions, images, audio, videos, documents }
   if (!text.length && !media.length)
     throw unsupportedInput('Gemini requires non-empty text or an attachment.')
   return {
-    model: GEMINI_MODEL,
+    model,
     input: media.length ? [...(text.length ? [{ type: 'text', text }] : []), ...media] : text,
     questions: Object.fromEntries(Object.entries(questions).map(([key, question]) => {
       if (!/^[A-Za-z0-9_-]{1,64}$/u.test(key))
@@ -164,10 +164,10 @@ function parseResponse(request: ProviderRequest, raw: unknown): ProviderResponse
     })
   }
   return {
-    model: GEMINI_MODEL,
+    model: request.model,
     answers: Object.fromEntries(Object.entries(answers).map(([id, value]) => {
       const question = Object.hasOwn(request.questions, id) ? request.questions[id] : undefined
-      return [id, question ? validateAnswer(question, parseAnswer(question, value)) : invalidAnswer()]
+      return [id, question ? validateAnswer(question, parseAnswer(request.model, question, value)) : invalidAnswer()]
     })),
     ...(usage ? {
       usage: {
@@ -178,11 +178,15 @@ function parseResponse(request: ProviderRequest, raw: unknown): ProviderResponse
   }
 }
 
-function parseAnswer(question: Question, raw: unknown) {
+function parseAnswer(model: string, question: Question, raw: unknown) {
   const parsed = wireAnswer.safeParse(raw)
   if (!parsed.success || question.type !== parsed.data.type) return invalidAnswer()
   const answer = parsed.data
-  if (answer.type === 'noul') return noulAnswer(answer.noul)
+  if (answer.type === 'noul') {
+    if (model === 'gemini-decision-1' && (answer.noul < 0.01 || answer.noul > 0.99))
+      return invalidAnswer()
+    return noulAnswer(answer.noul)
+  }
   if (answer.type === 'choice') {
     if (!Object.hasOwn(answer.probabilities, answer.choice) ||
       answer.probabilities[answer.choice]! < Math.max(...Object.values(answer.probabilities))) return invalidAnswer()

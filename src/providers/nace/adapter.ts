@@ -85,7 +85,7 @@ const MODEL_CAPABILITIES: Readonly<Record<NaceModel['id'], ModelCapabilities>> =
     },
   },
   'drex-max-v1.1': MAX_CAPABILITIES,
-  'drex-max-v1.2': MAX_CAPABILITIES,
+  'drex-max-v2': MAX_CAPABILITIES,
   'drex-max-finance': MAX_CAPABILITIES,
 }
 

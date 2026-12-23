@@ -1,8 +1,10 @@
 import type { ModelCapabilities, ProviderModel } from '../../contracts/provider.js'
 import { MAX_ATTACHMENT_BYTES, MAX_ATTACHMENT_COUNT_PER_TYPE, MAX_TOTAL_ATTACHMENT_BYTES } from '../../core/validation.js'
 
-export const GEMINI_MODEL = 'gemini-decision-1'
-export const GEMINI_MODELS = [{ id: GEMINI_MODEL }] as const satisfies readonly ProviderModel[]
+export const GEMINI_MODELS = [
+  { id: 'gemini-decision-2' },
+  { id: 'gemini-decision-1' },
+] as const satisfies readonly ProviderModel[]
 
 export const GEMINI_CAPABILITIES = {
   primitives: ['noul', 'choice', 'score'],

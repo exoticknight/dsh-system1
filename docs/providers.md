@@ -10,15 +10,15 @@
 
 | Provider | 模型 | 默认超时 | 默认服务地址 | 凭据引用 |
 | --- | --- | ---: | --- | --- |
-| `typesafe` | `jev-latest`、`jev-preview`、`jev-1.14.0`、`jev-1.13.0` | 800 ms | `https://api.typesafe.ai` | `TYPESAFE_API_KEY` |
+| `typesafe` | `jev-latest`、`jev-preview`、`jev-1.16.0`、`jev-1.14.0`、`jev-1.13.0` | 800 ms | `https://api.typesafe.ai` | `TYPESAFE_API_KEY` |
 | `laya` | `auto`、`english`、`multilingual`、`typed-decisions` | 800 ms | `http://127.0.0.1:8000` | `LAYA_API_KEY`，可选 |
 | `chinese-decision` | `chinese-decision`（桌面，可选启用） | 10,000 ms | `http://127.0.0.1:8787` | 无 |
 | `meragpt` | `decider-1`、`decider-1.1` | 10,000 ms | `https://meragpt.com` | `MERAGPT_API_KEY` |
-| `liquid` | `d1.2`、`d1.2-ultra`、`d1.3-ultra` | 10,000 ms | `https://api.liquid.ai/decisions` | `LIQUID_API_KEY` |
-| `nace` | `drex-max-v1.2`、`drex-max-finance`（托管） | 60,000 ms | `https://console.nace.ai` | `NACE_API_KEY` |
+| `liquid` | `d1.2`、`d1.2-ultra`、`d1.3`、`d1.3-ultra` | 10,000 ms | `https://api.liquid.ai/decisions` | `LIQUID_API_KEY` |
+| `nace` | `drex-max-v2`（托管） | 60,000 ms | `https://console.nace.ai` | `NACE_API_KEY` |
 | `cloudflare` | `clef`、`clef-flash`、`clef-omni` | 800 ms | `https://api.cloudflare.com/client/v4` | `CLOUDFLARE_API_TOKEN` |
 
-`jev-1.14.0` 和 `jev-1.13.0` 是固定版本。`jev-latest` 指向最新稳定版，`jev-preview` 指向最新发布版；别名映射会随 TypeSafe 更新。需要固定行为时选择版本 ID。详见 TypeSafe 的[模型目录](https://docs.typesafe.ai/models)。
+`jev-1.16.0`、`jev-1.14.0` 和 `jev-1.13.0` 是固定版本。`jev-latest` 指向最新稳定版，`jev-preview` 指向最新发布版；别名映射会随 TypeSafe 更新。需要固定行为时选择版本 ID。详见 TypeSafe 的[模型目录](https://docs.typesafe.ai/models)。
 
 provider 模型目录与能力由本项目显式维护，不会在运行时自动覆盖。跟进上游更新时，先核对官方 changelog、模型页或 schema 的模型 ID、输入格式与限制，再更新对应 provider 的模型目录、能力声明、传输 fixture 和中英文文档；动态别名只跟随模型名称，不代表新能力已同步。价格等上游可变信息不纳入产品契约。
 
@@ -42,24 +42,23 @@ TypeSafe 的[公开部署说明](https://docs.typesafe.ai/introduction/quickstar
 
 ### Jev 图片、Box 与长上下文
 
-公共请求结构设有资源安全上限：每种附件最多 16 项，单项最多 16 MiB，所有附件解码后合计最多 64 MiB；模型能力可以更严格。Jev 最多支持 4 张 PNG/JPEG 图片，每张最多 16 MiB、总计最多 16 MiB；图片会被编码为 TypeSafe `assets` 并自动发送 `TypeSafe-Danger-Zone-Images` 请求头。TypeSafe 将图片和 Box 标为实验能力，格式、限制和准确性可能随版本变化。Jev 1.14（或当前映射到 1.14 的 `jev-preview`）支持 `box`，结果中的四条边是 0–1 之间的归一化坐标。通过 `longContext: true` 可显式请求 262k tokens；默认仍按每请求 64k、每题 32k 的常规上限执行。详见[TypeSafe 图片说明](https://docs.typesafe.ai/images)、[Box 说明](https://docs.typesafe.ai/primitives/box)和[上下文限制](https://docs.typesafe.ai/models#long-context)。
+公共请求结构设有资源安全上限：每种附件最多 16 项，单项最多 16 MiB，所有附件解码后合计最多 64 MiB；模型能力可以更严格。Jev 最多支持 4 张 PNG/JPEG 图片，每张最多 16 MiB、总计最多 16 MiB。宽和高均须在 280–1568 像素之间；过小的图片请先放大或补边。图片会被编码为 TypeSafe `assets` 并自动发送 `TypeSafe-Danger-Zone-Images` 请求头。TypeSafe 将图片和 Box 标为实验能力，格式、限制和准确性可能随版本变化。插件在 Jev 1.16、1.14 和 `jev-preview` 上提供 `box`，结果中的四条边是 0–1 之间的归一化坐标。通过 `longContext: true` 可显式请求 262k tokens；默认仍按每请求 64k、每题 32k 的常规上限执行。详见[TypeSafe 图片说明](https://docs.typesafe.ai/images)、[Box 说明](https://docs.typesafe.ai/primitives/box)和[上下文限制](https://docs.typesafe.ai/models#long-context)。
 
 ## Nace.AI Drex
 
-在 DSH 的 `nace` provider 设置页保存 API Key，凭据引用为 `NACE_API_KEY`。没有 DSH credentials 服务时，插件读取同名进程环境变量。使用官方 API 根地址 `https://console.nace.ai` 时，新选 Nace 首选 `drex-max-v1.2`；服务全局默认仍是 TypeSafe 的 `jev-latest`。创建或轮换 key 见 Nace 的[身份验证说明](https://console.nace.ai/docs/drex/guides/authentication)。
+在 DSH 的 `nace` provider 设置页保存 API Key，凭据引用为 `NACE_API_KEY`。没有 DSH credentials 服务时，插件读取同名进程环境变量。使用官方 API 根地址 `https://console.nace.ai` 时，新选 Nace 首选 `drex-max-v2`；服务全局默认仍是 TypeSafe 的 `jev-latest`。创建或轮换 key 见 Nace 的[身份验证说明](https://console.nace.ai/docs/drex/guides/authentication)。
 
 | 托管模型 | 每次请求题数 | Token 限制 | 图片 |
 | --- | ---: | --- | --- |
-| `drex-max-v1.2` | 512 | 整份请求最多 262,144 tokens，包含 state、所有问题、图片和格式标记 | 最多 8 张 |
-| `drex-max-finance` | 512 | 同为整份请求 262,144 tokens；金融模型使用独立服务容量 | 最多 8 张 |
+| `drex-max-v2` | 512 | 整份请求最多 262,144 tokens，包含 state、所有问题、图片和格式标记 | 最多 8 张 |
 
-在官方端点上，已有默认、备用路由和显式调用中的 `drex-v2.0`、`drex-max-v1.1` 继续有效。插件用 `drex-max-v1.2` 发起请求，已保存的 ID 保持原样。**原先首选 `drex-v2.0` 的图片请求现在可能发给 Nace，而不再跳到原图片备用模型。** 如果图片应交给别的 provider，请在升级后检查有效路由并调整顺序。若托管调用仍使用 `drex-v1.5` 或 `drex-max`，请改选 `drex-max-v1.2`。
+在官方端点，已保存的 `drex-max-v1.2`、`drex-max-v1.1`、`drex-max-finance`、`drex-v2.0` 及其他[退役 ID](https://console.nace.ai/docs/drex/reference/models#retired-models) 仍可使用。插件保留原设置，向 Nace 请求固定的后继版本 `drex-max-v2`，并以响应中的模型 ID 记录实际执行模型。这些 ID 属于同一条有效路由，不能互为备用，Finance 也不再有独立容量。升级后检查图片的实际路由，必要时用 Max v2 重新校准判断阈值。
 
 如果通过 `baseURL` 接入兼容服务，按该部署选择模型：插件保留原来的 `drex-v2.0`（仅文本）、`drex-max-v1.1` 和 `drex-max-finance` 目录，按所选原 ID 发送请求。
 
 Drex 可能把 `choice` 或 `score` 分布中的每项概率舍入到四位小数，因此总和可能略高于或低于 1。DSH 仅在偏差不超过逐项舍入的最大误差时重新归一化；更大的偏差仍按常规答案校验规则处理。
 
-`drex-max-v1.2` 和 `drex-max-finance` 均支持 PNG、JPEG、WebP（最多 8 张、每张 16 MiB、总计 32 MiB、单图最高 4,000 万像素），每题最多 255 个 `choice` 选项或 `score` 等级。Nace 执行表中的 token 上限。
+`drex-max-v2` 支持 PNG、JPEG、WebP（最多 8 张、每张 16 MiB、总计 32 MiB、单图最高 4,000 万像素），每题最多 255 个 `choice` 选项或 `score` 等级。Nace 执行表中的 token 上限。
 
 Nace 将序列化后的 UTF-8 JSON 请求体限制为 4 MiB，计入 `state`、`questions` 和非空 `images`，但不计顶层 `model`。小图以内联方式发送；内联图像会超出请求体上限时，adapter 只上传足够数量的图片并传递账号级文件引用，不使用 workspace。推理结束后 adapter 会尝试删除上传文件；清理失败时，Nace 默认在 24 小时后清除账号级上传，已删除文件的备份最多还需 35 天清除。对不允许临时上传到第三方服务的图片，不要使用该路径。详见 Nace 的[模型目录](https://console.nace.ai/docs/drex/reference/models)、[请求限制](https://console.nace.ai/docs/drex/reference/limits)、[Drex Max 图片说明](https://console.nace.ai/docs/drex/guides/drex-max)和[数据留存政策](https://console.nace.ai/docs/perception/data-retention)。
 
@@ -67,7 +66,7 @@ Nace 将序列化后的 UTF-8 JSON 请求体限制为 4 MiB，计入 `state`、`
 
 ```ts
 const result = await ctx.system1.decide({
-  model: { provider: 'nace', model: 'drex-max-v1.2' },
+  model: { provider: 'nace', model: 'drex-max-v2' },
   state: '客户称退款已等待两周，并请求帮助。',
   questions: {
     refund: { type: 'noul', instructions: '客户是否在询问退款？' },
@@ -75,11 +74,11 @@ const result = await ctx.system1.decide({
 })
 ```
 
-托管图片输入请选择 `drex-max-v1.2` 或 `drex-max-finance`，并使用请求共享的 `images` 字段：
+托管图片输入请选择 `drex-max-v2`，并使用请求共享的 `images` 字段：
 
 ```ts
 const result = await ctx.system1.decide({
-  model: { provider: 'nace', model: 'drex-max-v1.2' },
+  model: { provider: 'nace', model: 'drex-max-v2' },
   state: '请检查图片 1。',
   images: [{ mediaType: 'image/jpeg', data: photoBase64 }],
   questions: {
@@ -104,15 +103,15 @@ API 使用预付费额度。发起探针或推理前请确认账户余额；额�
 
 ## Liquid AI
 
-在 `liquid` 设置页保存 API Key，凭据引用为 `LIQUID_API_KEY`。默认 `baseURL` 是 `https://api.liquid.ai/decisions`；自定义地址须包含兼容的路径前缀，插件会追加 `/v1/systemone`。决策可选 `d1.2`、`d1.2-ultra` 或 `d1.3-ultra`，默认超时 10,000 ms。新款已通过[官方直连实测](testing.md#liquid-ai-真实探针)：文本、PNG/JPEG/WebP、WAV/MP3。
+在 `liquid` 设置页保存 API Key，凭据引用为 `LIQUID_API_KEY`。默认 `baseURL` 是 `https://api.liquid.ai/decisions`；自定义地址须包含兼容的路径前缀，插件会追加 `/v1/systemone`。决策可选 `d1.3`、`d1.3-ultra`、`d1.2` 或 `d1.2-ultra`，默认超时 10,000 ms。
 
 这些决策模型均支持 `noul`、`choice` 和 `score`。单次最多 128 道题；共享 state、媒体和任一单题合计最多 65,536 tokens。可以在同一请求中附带最多 8 张 PNG/JPEG/WebP 图片与最多 8 段 WAV/MP3 音频，音频总长最多 300 秒。完整 JSON 请求体（含编码后的附件）须小于 4.5 MB（4,500,000 字节）；大附件宜先压缩。格式和后端限制见 [Liquid 接口文档](https://docs.liquid.ai/lfm/models/d1)。
 
-模型均已通过真实接口的文本、图片和音频实测。见[运行探针与实测样例](testing.md#liquid-ai-真实探针)。
+各模型的验证结果见[运行探针与实测样例](testing.md#liquid-ai-真实探针)。
 
 ### 文本与图片定位
 
-`d1.2` 和 `d1.2-ultra` 均支持[定位](locate.md)的文本与图片输入。每次定位最多返回 16 个匹配；达到上限时会提示可能还有结果。文本部分最多 250,000 个 UTF-8 字节，编码后的整份 JSON 仍须小于 4.5 MB。图片定位只接收一张图片，Liquid 还校验每张图的长宽比（最长边不超过最短边的 100 倍）以及 32 × 32 像素图块数（最多 10,000）。复用原有 Liquid 凭据、端点和超时。详见 [Liquid 定位协议](https://docs.liquid.ai/lfm/models/d1#typed-answers)。
+上述四个 Liquid 模型都支持[定位](locate.md)的文本与图片输入。每次定位最多返回 16 个匹配；达到上限时会提示可能还有结果。文本部分最多 250,000 个 UTF-8 字节，编码后的整份 JSON 仍须小于 4.5 MB。图片定位只接收一张图片，Liquid 还校验每张图的长宽比（最长边不超过最短边的 100 倍）以及 32 × 32 像素图块数（最多 10,000）。复用原有 Liquid 凭据、端点和超时。详见 [Liquid 定位协议](https://docs.liquid.ai/lfm/models/d1#typed-answers)。
 
 ## Cloudflare Clef
 
@@ -160,9 +159,9 @@ ctx.effect(() => ctx.system1.registerImplementation(decideOperation, 'cloudflare
 
 ### Google Gemini
 
-在 **组件** 中启用 **Gemini**，到 **连接设置** 保存 AI Studio API Key，再在 **操作 → 决策** 选择 `gemini-decision-1`。独立宿主可使用 `GEMINI_API_KEY`。该模型通过 Google 的[决策 API](https://aistudio.google.com/docs/decisions-api)提供 `noul`、`choice`、`score`。
+在 **组件** 中启用 **Gemini**，到 **连接设置** 保存 AI Studio API Key，再在 **操作 → 决策** 选择 `gemini-decision-2`。若要沿用已校准的阈值，可保留 `gemini-decision-1`。独立宿主可使用 `GEMINI_API_KEY`。Google 的[决策 API](https://aistudio.google.com/docs/decisions-api)提供 `noul`、`choice`、`score`。Decision 2 的 `noul` 覆盖整个 0–1 区间，`score` 的置信度会考虑概率分布的离散程度；切换前请[重新校准阈值](https://aistudio.google.com/docs/decisions-api#calibration-migration)。
 
-已真实验证的输入：文本、PNG/JPEG/WebP、WAV/MP3、MP4/WebM 和 PDF。PDF 使用 `documents: [{ mediaType: 'application/pdf', data }]`，其中 `data` 为 Base64。见[验收记录](testing.md#gemini-真实探针)。
+此前 Decision 1 的真实探针覆盖文本、PNG/JPEG/WebP、WAV/MP3、MP4/WebM 和 PDF。PDF 使用 `documents: [{ mediaType: 'application/pdf', data }]`，其中 `data` 为 Base64。见[验收记录](testing.md#gemini-真实探针)。
 
 请求会发送给 Google。免费层只提交合成素材或明确允许外发的内容。Gemini 因内容政策拦截整份输入时，DSH 不会把它转发给备用服务。
 

@@ -43,7 +43,7 @@ const samples = selected.map((type) => {
 const ctx = new Context()
 const service = await ctx.plugin(System1Service)
 const provider = await ctx.plugin(gemini, {})
-const model = { provider: 'gemini', model: 'gemini-decision-1' }
+const model = { provider: 'gemini', model: process.env.GEMINI_MODEL || gemini.GEMINI_MODELS[0].id }
 try {
   for (const { mediaType, bytes, specimen } of samples) {
     const [field, proposition, query, expected, distractor] = specimen

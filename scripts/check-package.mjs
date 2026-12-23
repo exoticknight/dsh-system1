@@ -85,7 +85,7 @@ for (const id of ['volcengine','microsoft','openai','baseten','heygen']) {
   )
 }
 const newProviders: Record<string, string> = {
-  gemini: 'gemini-decision-1',
+  gemini: 'gemini-decision-2',
   openrouter: 'antdigital/lingdt-decision-fast-1.0:free',
   ollama: 'tev1:0.8b', 'llama-cpp': 'd1-2b-gguf', omai: 'vlx-decide-1.0-2b',
   hindsight: 'hs-decide-1-flash', 'local-systemone': 'compatible',
@@ -134,8 +134,8 @@ for(const provider of ['liquid','chinese-decision/desktop']) {
   }
 }
 if(!MERAGPT_MODELS.some(({id})=>id==='decider-1')||typeof meragpt.apply!=='function'||typeof meragpt.createMeraGptProvider!=='function')throw new Error('Missing meraGPT provider entry')
-if(NACE_MODELS.map(({id})=>id).join(',')!=='drex-max-v1.2,drex-max-finance')throw new Error('Missing pinned Nace model catalog')
-if(findProviderModel(NACE_MODELS,'drex-v2.0')?.id!=='drex-max-v1.2')throw new Error('Missing Nace hosted model alias')
+if(NACE_MODELS.map(({id})=>id).join(',')!=='drex-max-v2')throw new Error('Missing pinned Nace model catalog')
+if(findProviderModel(NACE_MODELS,'drex-v2.0')?.id!=='drex-max-v2')throw new Error('Missing Nace hosted model alias')
 if(findProviderModel(CLOUDFLARE_MODELS,'@cf/cloudflare/clef')?.id!=='clef')throw new Error('Provider model alias did not resolve')
 if(typeof tool.apply!=='function'||tool.TOOL_NAME!=='system1_decide')throw new Error('Invalid agent tool public entry')
 await service.dispose()
@@ -157,9 +157,9 @@ for(const id of ['meragpt','nace']){
   }
 }
 const cases=[
-  {id:'typesafe', component:typesafe, model:'jev-preview', executed:'jev-preview', key:'TYPESAFE_API_KEY'},
+  {id:'typesafe', component:typesafe, model:'jev-1.16.0', executed:'jev-1.16.0', key:'TYPESAFE_API_KEY'},
   {id:'laya', component:laya, model:'auto', executed:'laya-fixture', key:'LAYA_API_KEY'},
-  {id:'liquid', component:liquid, model:'d1.2', executed:'d1.2', key:'LIQUID_API_KEY'},
+  {id:'liquid', component:liquid, model:'d1.3', executed:'d1.3', key:'LIQUID_API_KEY'},
   {id:'meragpt', component:meragpt, model:'sd-1', executed:'decider-1', key:'MERAGPT_API_KEY'},
   {id:'nace', component:nace, model:'drex-v2.0', executed:'drex-v2.0', key:'NACE_API_KEY'},
   {id:'cloudflare', component:cloudflare, model:'@cf/cloudflare/clef-omni', executed:'clef-omni', key:'CLOUDFLARE_API_TOKEN'},

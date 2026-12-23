@@ -120,10 +120,7 @@ function createUploadFixture(options: {
 }
 
 test('Nace catalog separates hosted aliases from a compatible deployment', async () => {
-  assert.deepEqual(NACE_MODELS.map(({ id }) => id), [
-    'drex-max-v1.2',
-    'drex-max-finance',
-  ])
+  assert.deepEqual(NACE_MODELS.map(({ id }) => id), ['drex-max-v2'])
   const provider = createNaceProvider({ apiKey: '' })
   const compatible = createNaceProvider({ apiKey: '', baseURL: 'https://nace.fixture.test' })
   const signal = new AbortController().signal
@@ -139,7 +136,7 @@ test('Nace catalog separates hosted aliases from a compatible deployment', async
       maxStatePlusQuestionTokens: 262_144,
     },
   })
-  const max = await provider.describe('drex-max-v1.2', signal)
+  const max = await provider.describe('drex-max-v2', signal)
   assert.deepEqual(max, {
     primitives: ['noul', 'choice', 'score'],
     maxQuestions: 512,
@@ -153,9 +150,8 @@ test('Nace catalog separates hosted aliases from a compatible deployment', async
     },
     context: { maxTokens: 262_144, includesQuestions: true },
   })
-  assert.deepEqual(await provider.describe('drex-v2.0', signal), max)
-  assert.deepEqual(await provider.describe('drex-max-v1.1', signal), max)
-  assert.deepEqual(await provider.describe('drex-max-finance', signal), max)
+  for (const alias of NACE_MODELS[0].aliases)
+    assert.deepEqual(await provider.describe(alias, signal), max)
   assert.deepEqual(await compatible.describe('drex-max-v1.1', signal), max)
   await assert.rejects(
     provider.describe('drex-latest', signal),
@@ -257,15 +253,15 @@ test('Nace serializes structured descriptions, retains null criteria, and normal
   assert.deepEqual(result.usage, { inputTokens: 12, outputTokens: 4 })
 })
 
-test('hosted Nace uses the Max v1.2 image path for a saved Drex v2.0 primary', async () => {
+test('hosted Nace uses the Max v2 image path for a saved Drex v2.0 primary', async () => {
   const fixture = createUploadFixture({
     onSystemOne(body) {
-      assert.equal(body.model, 'drex-max-v1.2')
+      assert.equal(body.model, 'drex-max-v2')
       assert.deepEqual(body.images, [
         `data:image/png;base64,${uploadedRequest().images![0]!.data}`,
       ])
       return Response.json({
-        model: 'drex-max-v1.2',
+        model: 'drex-max-v2',
         answers: { q: { type: 'noul', noul: 0.8 } },
       })
     },
@@ -279,7 +275,7 @@ test('hosted Nace uses the Max v1.2 image path for a saved Drex v2.0 primary', a
   const result = await engine.run(decideOperation, { state, questions, images })
   assert.equal(result.status, 'ok')
   assert.deepEqual(result.meta.requested, primary)
-  assert.deepEqual(result.meta.executed, { provider: 'nace', model: 'drex-max-v1.2' })
+  assert.deepEqual(result.meta.executed, { provider: 'nace', model: 'drex-max-v2' })
   assert.deepEqual(result.meta.attempts, [{ ...primary, kind: 'executed' }])
   assert.equal(fixture.calls.length, 1)
   assert.deepEqual(result.status === 'ok' && result.value.answers.q, {
@@ -302,29 +298,25 @@ test('a failed hosted Max request does not send the same input again through its
     fetch: async (_input, init) => {
       const { model } = JSON.parse(String(init?.body))
       ids.push(model)
-      return model === 'drex-max-finance'
-        ? Response.json({ model, answers: { q: { type: 'noul', noul: 0.8 } } })
-        : Response.json({ error: { message: 'offline overload' } }, { status: 529 })
+      return Response.json({ error: { message: 'offline overload' } }, { status: 529 })
     },
   })
-  const candidates = ['drex-v2.0', 'drex-max-v1.1', 'drex-max-v1.2', 'drex-max-finance']
+  const candidates = ['drex-v2.0', 'drex-max-v1.1', 'drex-max-v1.2', 'drex-max-finance', 'drex-max-v2']
     .map((model) => ({ provider: 'nace', model }))
   const engine = new System1Engine({ defaultModel: candidates[0], fallbackModels: candidates.slice(1) })
   engine.registerImplementation(decideOperation, 'nace', provider)
   const result = await engine.run(decideOperation, { state: request.state, questions: request.questions })
-  assert.equal(result.status, 'ok')
-  assert.deepEqual(ids, ['drex-max-v1.2', 'drex-max-finance'])
+  assert.equal(result.status, 'error')
+  assert.deepEqual(ids, ['drex-max-v2'])
   assert.deepEqual(result.meta.requested, candidates[0])
-  assert.deepEqual(result.meta.executed, candidates[3])
 
   ids.length = 0
   missFirstCredential = true
   const recovered = await engine.run(decideOperation, { state: request.state, questions: request.questions })
-  assert.deepEqual(ids, ['drex-max-v1.2', 'drex-max-finance'])
+  assert.deepEqual(ids, ['drex-max-v2'])
   assert.deepEqual(recovered.meta.attempts.map(({ model, kind }) => [model, kind]), [
     ['drex-v2.0', 'skipped'],
     ['drex-max-v1.1', 'executed'],
-    ['drex-max-finance', 'executed'],
   ])
   engine.dispose()
 })
@@ -355,17 +347,17 @@ test('changing the Nace base URL updates saved routes without moving an in-fligh
   const hosted = entry()
   const hostedModels = hosted.providers[0]!.models
   assert.deepEqual(hostedModels.kind === 'fixed' && hostedModels.models.map(({ id }) => id),
-    ['drex-max-v1.2', 'drex-max-finance'])
+    ['drex-max-v2'])
   assert.deepEqual(describeCandidate(hosted, primary)?.inputs, ['text', 'image'])
   assert.deepEqual(previewRoute(hosted, [primary, fallback]).find(({ input }) => input.id === 'image')?.candidates.map(({ model }) => model),
-    ['drex-max-v1.2'])
+    ['drex-max-v2'])
 
   const { state, questions, images } = uploadedRequest()
   const pending = engine.run(decideOperation, { state, questions, images })
   await keyStarted
   baseURL = 'https://nace.fixture.test'
   finishLookup('fixture-only')
-  assert.deepEqual((await pending).meta.executed, { provider: 'nace', model: 'drex-max-v1.2' })
+  assert.deepEqual((await pending).meta.executed, { provider: 'nace', model: 'drex-max-v2' })
 
   const compatible = entry()
   const compatibleModels = compatible.providers[0]!.models
@@ -376,26 +368,27 @@ test('changing the Nace base URL updates saved routes without moving an in-fligh
   assert.deepEqual(describeCandidate(compatible, primary)?.inputs, ['text'])
   assert.deepEqual((await engine.run(decideOperation, { state, questions, images })).meta.executed, fallback)
   assert.deepEqual((await engine.run(decideOperation, { state, questions })).meta.executed, primary)
-  const unsupported = await engine.run(decideOperation, { state, questions }, { model: { ...primary, model: 'drex-max-v1.2' } })
+  const unsupported = await engine.run(decideOperation, { state, questions }, { model: { ...primary, model: 'drex-max-v2' } })
   assert.equal(unsupported.status === 'error' && unsupported.error.code, 'unsupported')
 
-  // A change between the catalog read and execute must not send a model shared
-  // by both directories (Finance) to the second deployment.
+  // A saved Finance route must be resolved and executed against one snapshot.
   let reads = 0
   readBaseURL = () => ++reads === 1 ? 'https://console.nace.ai' : 'https://nace.fixture.test'
   const finance = { ...primary, model: 'drex-max-finance' }
-  assert.deepEqual((await engine.run(decideOperation, { state, questions, images }, { model: finance })).meta.executed, finance)
+  const migrated = await engine.run(decideOperation, { state, questions, images }, { model: finance })
+  assert.deepEqual(migrated.meta.requested, finance)
+  assert.deepEqual(migrated.meta.executed, { provider: 'nace', model: 'drex-max-v2' })
   assert.equal(reads, 1)
   assert.deepEqual(traffic, [
-    ['https://console.nace.ai/v1/systemone', 'drex-max-v1.2', true],
+    ['https://console.nace.ai/v1/systemone', 'drex-max-v2', true],
     ['https://nace.fixture.test/v1/systemone', 'drex-max-v1.1', true],
     ['https://nace.fixture.test/v1/systemone', 'drex-v2.0', false],
-    ['https://console.nace.ai/v1/systemone', 'drex-max-finance', true],
+    ['https://console.nace.ai/v1/systemone', 'drex-max-v2', true],
   ])
   engine.dispose()
 })
 
-test('Drex Max Finance sends images through the Max request path', async () => {
+test('a compatible Drex Max Finance deployment still gets the original ID', async () => {
   const fixture = createUploadFixture({
     onSystemOne(body) {
       assert.equal(body.model, 'drex-max-finance')
@@ -408,7 +401,7 @@ test('Drex Max Finance sends images through the Max request path', async () => {
       })
     },
   })
-  const provider = createNaceProvider({ apiKey: 'fixture-only', fetch: fixture.fetch })
+  const provider = createNaceProvider({ apiKey: 'fixture-only', baseURL: 'https://nace.fixture.test', fetch: fixture.fetch })
   const result = await provider.evaluate(
     uploadedRequest(32, 'drex-max-finance'),
     new AbortController().signal,
@@ -908,7 +901,7 @@ test('temporary-file deletion failure is sanitized and does not discard a valid 
   assert.ok(!warnings[0]!.includes('private delete response'))
 })
 
-test('retired Nace model IDs are rejected before credentials or network I/O', async () => {
+test('unsupported Nace model IDs are rejected before credentials or network I/O', async () => {
   let credentialReads = 0
   let calls = 0
   const provider = createNaceProvider({
@@ -925,7 +918,7 @@ test('retired Nace model IDs are rejected before credentials or network I/O', as
   const signal = new AbortController().signal
   const unsupported = (error: unknown) =>
     error instanceof System1ProviderError && error.detail.code === 'unsupported'
-  for (const model of ['drex-v1.5', 'drex-max']) {
+  for (const model of ['drex-unknown', 'drex-max-box']) {
     await assert.rejects(provider.describe(model, signal), unsupported)
     await assert.rejects(provider.evaluate({ ...request, model }, signal), unsupported)
   }

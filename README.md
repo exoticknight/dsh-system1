@@ -19,14 +19,14 @@ Choose a provider component to route the request, then a model to answer it. For
 
 | DSH provider component | Model options | Deployment and notable support |
 | --- | --- | --- |
-| TypeSafe (`typesafe`) | `jev-latest`, `jev-preview`, `jev-1.14.0`, `jev-1.13.0` | Hosted Jev; PNG/JPEG; `box` requires `jev-1.14.0` or `jev-preview`; optional 262k context. |
+| TypeSafe (`typesafe`) | `jev-latest`, `jev-preview`, `jev-1.16.0`, `jev-1.14.0`, `jev-1.13.0` | Hosted Jev; PNG/JPEG; `box` requires `jev-1.16.0`, `jev-1.14.0` or `jev-preview`; optional 262k context. |
 | Cloudflare (`cloudflare`) | `clef`, `clef-flash`, `clef-omni` | Workers AI or a compatible local Clef service; PNG/JPEG/WebP; `clef-omni` also accepts audio and video. |
-| Nace.AI (`nace`) | `drex-max-v1.2`, `drex-max-finance` | Hosted Drex; both models accept images and up to 262,144 tokens per request. |
+| Nace.AI (`nace`) | `drex-max-v2` | Hosted Drex; accepts images and up to 262,144 tokens per request. |
 | meraGPT (`meragpt`) | `decider-1`, `decider-1.1` | Hosted Decider 1.1; accepts PNG/JPEG/WebP and up to 32,768 tokens for state plus any one question. |
-| Liquid AI (`liquid`) | `d1.2`, `d1.2-ultra`, `d1.3-ultra` | Direct hosted decisions on text, images, and WAV/MP3 audio. |
+| Liquid AI (`liquid`) | `d1.2`, `d1.2-ultra`, `d1.3`, `d1.3-ultra` | Direct hosted decisions on text, images, and WAV/MP3 audio. |
 | Laya (`laya`) | `auto`, `english`, `multilingual`, `typed-decisions` | Self-hosted [Laya server](https://github.com/NandhaKishorM/laya); text only; API key optional. |
 | [Chinese Decision](docs/providers.en.md#chinese-decision) (`chinese-decision`) | `chinese-decision` | Opt-in desktop component; uses your server’s checkpoint for text decisions; no API key. |
-| [Gemini](docs/providers.en.md#google-gemini) (`gemini`) | `gemini-decision-1` | Opt-in hosted API; live-tested with text, images, audio, video, and PDF. |
+| [Gemini](docs/providers.en.md#google-gemini) (`gemini`) | `gemini-decision-2`, `gemini-decision-1` | Opt-in hosted API for text, images, audio, video, and PDF. |
 | [OpenRouter](docs/providers.en.md#choose-openrouter-for-one-call) (`openrouter`) | Perplexity Decider v1.3, Ant Digital LingDT Decision Fast 1.0 | Opt-in hosted API; pinned free text decision routes. |
 | Ollama (`ollama`) | `tev1:0.8b`, `laya:322m-multilingual-bf16`, `nimble:9b-q4_K_M`, `d3:2b-q8_0`, `clef-flash-local:9b-q8_0` | All five take text. d3 and Clef Flash also take PNG/JPEG/WebP. Clef Flash uses the tested low-memory settings. |
 | llama.cpp (`llama-cpp`) | `d1-2b-gguf`, `d1-omni-2b-gguf`, `clef-omni-gguf` | Local runtime; all three take images and MP4. Both Omni models also take WAV. |
@@ -68,7 +68,7 @@ The bundled patch mounts the service and built-in providers. In **System One** s
 
 Decision defaults to TypeSafe `jev-latest`; unconfigured Locate starts off. Each attempt uses the request's `timeoutMs` when supplied, then the provider's configured timeout or its own default: 800 ms for TypeSafe, Laya, and Cloudflare; 10,000 ms for meraGPT, Liquid AI, and Chinese Decision; 60,000 ms for Nace. Each fallback gets the full budget, so total request time can grow with the chain length. For connection and credential details, see [provider setup](docs/providers.en.md).
 
-The Web settings page and agent tools have been verified on DSH `0.2.2-rc.5`, `0.2.3-alpha.4`, and `0.3.0-rc.1`. To run a DSH 0.3 prerelease from npm, use Node.js 24.22.3 or later in the 24.x series, or 26.13.1 or later in the 26.x series. See [DSH runtime requirements](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/guide.md).
+The Web settings page and agent tools have been verified on DSH `0.2.2-rc.5`, `0.2.3-alpha.4`, and `0.3.0-rc.1`. The Loader, settings service, and tool registry also passed on `0.3.0-rc.4`. To run a DSH 0.3 prerelease from npm, use Node.js 24.22.3 or later in the 24.x series, or 26.13.1 or later in the 26.x series. See [DSH runtime requirements](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/guide.md).
 
 ## Update notices
 
@@ -122,7 +122,7 @@ export async function apply(ctx: Context) {
 
 `noul` returns `probabilityTrue`; `choice` returns a candidate key and its full distribution; `score` returns an expected level and probabilities ordered by `criteria`; `box` returns normalized image edges. These are model outputs, so consumer plugins choose their own decision thresholds and actions. Runtime failures are reported per question with `status: 'error'`; malformed call structures throw `System1InputError`.
 
-See [API and provider development](docs/api.en.md) for the full contract and [the consumer example](examples/consumer.ts). TypeSafe supports `jev-latest`, `jev-preview`, `jev-1.14.0`, and `jev-1.13.0`; see [provider setup](docs/providers.en.md) for other services and their limits.
+See [API and provider development](docs/api.en.md) for the full contract and [the consumer example](examples/consumer.ts). TypeSafe supports `jev-latest`, `jev-preview`, `jev-1.16.0`, `jev-1.14.0`, and `jev-1.13.0`; see [provider setup](docs/providers.en.md) for other services and their limits.
 
 ## Development
 

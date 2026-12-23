@@ -18,12 +18,12 @@ Probes load the built `lib/`, so run `pnpm build` first, then `pnpm probe <targe
 
 | Target | Kind | Requires | Optional environment |
 | --- | --- | --- | --- |
-| `typesafe` | Hosted API | `TYPESAFE_API_KEY` | `TYPESAFE_MODEL`, default `jev-1.13.0` |
-| `nace` | Hosted API | `NACE_API_KEY` | `NACE_MODEL`, defaults to `drex-max-v1.2` at the official endpoint; `NACE_BASE_URL` |
+| `typesafe` | Hosted API | `TYPESAFE_API_KEY` | `TYPESAFE_MODEL`, default `jev-1.16.0` |
+| `nace` | Hosted API | `NACE_API_KEY` | `NACE_MODEL`, defaults to `drex-max-v2` at the official endpoint; `NACE_BASE_URL` |
 | `meragpt` | Hosted API | `MERAGPT_API_KEY` | `MERAGPT_MODEL`, default `decider-1`; `MERAGPT_BASE_URL` |
 | `liquid` | Hosted API | `LIQUID_API_KEY` | `LIQUID_MODEL`, default `d1.2`; `LIQUID_BASE_URL` |
 | `cloudflare` | Hosted API | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | `CLOUDFLARE_MODEL`, default `clef-flash` |
-| `gemini` | Hosted API | `GEMINI_API_KEY` | — |
+| `gemini` | Hosted API | `GEMINI_API_KEY` | `GEMINI_MODEL`, default `gemini-decision-2` |
 | `openrouter-ant` | Hosted API | `OPENROUTER_FREE_PROBE_API_KEY` | — |
 | `laya` | Local service | Python; prepared automatically on first run | `LAYA_BASE_URL`, `LAYA_MODEL` (default `auto`), `LAYA_TIMEOUT_MS`, `LAYA_API_KEY` |
 | `clef-local` | Local service | Python and Git LFS; prepared automatically on first run | `CLEF_LOCAL_PORT` (default `8765`), `CLEF_DEVICE` |
@@ -41,6 +41,15 @@ Exit codes: `0` verified, `1` the result failed the contract or the call failed,
 ## Release criteria for new hosted models
 
 List a model as supported only after testing its real endpoint with valid credentials, all three decision primitives, and every advertised input type. Fixture responses, successful settings saves, and an HTTP 200 are not substitutes. Record the executed model, input types, and test date.
+
+On 2026-12-23 the following models passed yes/no, single-choice and score checks for each listed input on their official endpoints. Media fixtures used solid colors, synthetic speech, color transitions and a refund policy PDF.
+
+| Executed model | Verified inputs | Additional observations |
+| --- | --- | --- |
+| `jev-1.16.0` | Text, 400×400 PNG/JPEG | Across two positions of a red rectangle, the maximum Box edge error was 2% of the image side. The endpoint rejected 160×160 images with HTTP 400; see [image limits](providers.en.md). |
+| `drex-max-v2` | Text, PNG/JPEG/WebP | Identified red in all three formats. |
+| `gemini-decision-2` | Text, PNG/JPEG/WebP, WAV/MP3, MP4/WebM, PDF | Identified the color transition and the 21-day refund window. |
+| `d1.3` | Text, PNG/JPEG/WebP, WAV/MP3 | Identified the image color and the animal named in synthetic speech. |
 
 Volcengine Ark, Microsoft Foundry, OpenAI Decisions, Baseten, HeyGen, and Liquid d1.3-ultra **through OpenRouter** remain candidates.
 
@@ -129,7 +138,7 @@ After `pnpm build`, run `node scripts/probe/local-decision.mjs LemonDecider-4B-v
 
 ## Nace credentials and live probe
 
-The DSH provider stores its API key in DSH credentials under `NACE_API_KEY`; the live probe instead reads `NACE_API_KEY` from the repository-root `.env.local`. Add the key there without committing the file. The probe defaults to `drex-max-v1.2` at the official endpoint, or to `drex-v2.0` when `NACE_BASE_URL` points to a compatible deployment. Set `NACE_MODEL` to select a different model supported by that deployment.
+The DSH provider stores its API key in DSH credentials under `NACE_API_KEY`; the live probe instead reads `NACE_API_KEY` from the repository-root `.env.local`. Add the key there without committing the file. The probe defaults to `drex-max-v2` at the official endpoint, or to `drex-v2.0` when `NACE_BASE_URL` points to a compatible deployment. Set `NACE_MODEL` to select a different model supported by that deployment.
 
 Check a key and the models enabled for it before spending credit on inference. Nace's read-only `GET /v1/models` works even when the account has no credit and does not count toward its rate limit ([authentication](https://console.nace.ai/docs/drex/guides/authentication), [limits](https://console.nace.ai/docs/drex/reference/limits)):
 
@@ -140,7 +149,7 @@ curl --fail-with-body https://console.nace.ai/v1/models \
 
 After `pnpm build`, `pnpm probe nace` sends one real `POST /v1/systemone` with three questions and may spend account credit. Run it when that usage is acceptable. Probe output never includes the key. A successful response confirms the integration path for that key and model, not decision quality or latency.
 
-Set `NACE_MODEL` to `drex-max-finance` to probe Finance text inference. This probe covers text only; validate images separately through the `decide()` request’s `images` field.
+Set `NACE_MODEL` to `drex-max-finance` to test the legacy Finance ID; on hosted Nace the executed model should be Max v2. This probe covers text only; validate images separately through the `decide()` request’s `images` field.
 
 ## meraGPT credentials and live probe
 
@@ -148,9 +157,11 @@ Set `MERAGPT_API_KEY` in the repository-root `.env.local`; `MERAGPT_MODEL` selec
 
 ## Liquid AI live probe
 
-Set `LIQUID_API_KEY` in the repository-root `.env.local`. Run `pnpm build`, then `pnpm probe liquid` for the default `d1.2`, or set `LIQUID_MODEL` to `d1.2-ultra` or `d1.3-ultra`. The probe sends one synthetic text request with all three decision primitives and may use account credit.
+Set `LIQUID_API_KEY` in the repository-root `.env.local`. Run `pnpm build`, then `pnpm probe liquid` for the default `d1.2`, or set `LIQUID_MODEL` to `d1.3`, `d1.3-ultra`, or `d1.2-ultra`. The probe sends one synthetic text request with all three decision primitives and may use account credit.
 
-On 2026-12-10, three requests to Liquid's direct endpoint returned `d1.3-ultra` and all 10 expected answers. The inputs were text only, PNG + WAV, and JPEG + WebP + MP3. Distinct colors verified that JPEG and WebP were both read. Liquid reported 536 input tokens and zero output tokens. This validation covers Decision; the Locate catalog retains the two earlier models.
+On 2026-12-10, three requests to Liquid's direct endpoint returned `d1.3-ultra` and all 10 expected answers. The inputs were text only, PNG + WAV, and JPEG + WebP + MP3. Distinct colors verified that JPEG and WebP were both read. Liquid reported 536 input tokens and zero output tokens. Those requests covered Decision. The separate Locate catalog lists `d1.2`, `d1.2-ultra`, `d1.3` and `d1.3-ultra`; use the Locate probe below to exercise that path.
+
+On 2026-12-23, `d1.3` and `d1.3-ultra` also passed live Locate checks: both found the invoice number after an emoji prefix with exact source offsets and located the red rectangle in a PNG.
 
 In a live multimodal check, each model received one synthetic ticket marked high priority, a solid red PNG, and a 2.8-second synthesized WAV saying “The animal I saw was a zebra.” Separate questions checked text scoring, image classification, and a yes/no judgment on the recording.
 
@@ -172,7 +183,7 @@ pnpm probe:host <absolute-path-to-test-host/node_modules/@deepseek-ai/dsh/packag
 
 The probe loads `cordis.patch.yml` through the real Loader and checks built-in provider registration, English and Chinese component titles and descriptions, settings changes, pre-cancellation, and unload. In the host's tool registry it checks `system1_decide` activation and fallback results, toggles `system1_locate` independently through settings, and confirms that an image-only route skips text requests. By default it calls no external models.
 
-For DSH `0.2.3-alpha.4`, `0.3.0-alpha.1`, or `0.3.0-rc.1`, use Node.js 24.22.3 or later in the 24.x series, or 26.13.1 or later in the 26.x series. When installing the test host inside the repository, use pnpm's `--ignore-workspace`:
+For DSH `0.2.3-alpha.4`, `0.3.0-alpha.1`, `0.3.0-rc.1`, or `0.3.0-rc.4`, use Node.js 24.22.3 or later in the 24.x series, or 26.13.1 or later in the 26.x series. When installing the test host inside the repository, use pnpm's `--ignore-workspace`:
 
 ```powershell
 New-Item -ItemType Directory -Force .scratch/local-providers/host | Out-Null
@@ -180,7 +191,7 @@ if (-not (Test-Path .scratch/local-providers/host/package.json)) {
   '{"name":"dsh-system1-host-probe","private":true,"version":"0.0.0"}' |
     Set-Content -Encoding utf8 .scratch/local-providers/host/package.json
 }
-pnpm --dir .scratch/local-providers/host add --ignore-workspace --save-exact @deepseek-ai/dsh@0.3.0-rc.1
+pnpm --dir .scratch/local-providers/host add --ignore-workspace --save-exact @deepseek-ai/dsh@0.3.0-rc.4
 ```
 
 To test an installed System One package, append `--bundle=<path to installed dsh-system1/package.json>` to the probe command. Use matching Cordis, credentials, and Typert versions in the host and plugin.
