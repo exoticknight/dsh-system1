@@ -1,6 +1,7 @@
 /** Loader row IDs are stable even when a user renames a runtime instance. */
 export const bundledProviderModules = {
   typesafe: 'dsh-system1/providers/typesafe',
+  sensenova: 'dsh-system1/providers/sensenova',
   laya: 'dsh-system1/providers/laya',
   'chinese-decision': 'dsh-system1/providers/chinese-decision/desktop',
   meragpt: 'dsh-system1/providers/meragpt',
@@ -29,5 +30,6 @@ export function isLocalProvider(id: string): boolean {
 }
 
 const localProviderIds: ReadonlySet<string> = new Set([
+  'sensenova',
   'laya', 'chinese-decision', 'ollama', 'llama-cpp', 'omai', 'hindsight', 'local-systemone',
 ] satisfies readonly BundledProviderId[])

@@ -17,7 +17,7 @@ import { System1InputError, System1ProviderError } from '../contracts/error.js'
 import { currentDeployment, findFixedModel } from './registry.js'
 import { modelChain, OperationRuntime } from './operations.js'
 import { execute } from './execution.js'
-import { decisionObservation, recordDecisionObservation } from './decision-observation.js'
+import { decisionObservation, markProbeAttempt, recordDecisionObservation } from './decision-observation.js'
 import type { ConnectionResult, CredentialStatus } from '../connection-wire.js'
 import { initialProbeQuestions, probeImage, probeQuestions, probeState } from './connection-fixture.js'
 import {
@@ -26,7 +26,7 @@ import {
   timeoutSchema,
   capabilitiesSchema,
   responseSchema,
-  errorSchema,
+  readProviderError,
   validateAnswer,
 } from './validation.js'
 
@@ -245,12 +245,14 @@ export class System1Engine {
     const request: DecideRequest = { ...probeInput(capabilities.data, questions), model, signal }
     if (Object.keys(request.questions).length === 0) return result('model_unavailable')
     const start = performance.now()
-    const outcome = await this.attempt(request, model, randomUUID(), new Set())
+    const omitted = new Set<string>()
+    const outcome = await this.attempt(request, model, randomUUID(), new Set(), omitted)
     const durationMs = Math.round(performance.now() - start)
+    const tested = new Set(Object.keys(request.questions).filter((id) => !omitted.has(id)))
     if (!outcome || 'error' in outcome) {
       const error = outcome?.error
       if (outcome?.sent) for (const question of questions)
-        if (Object.hasOwn(request.questions, question.primitive)) question.status = 'error'
+        if (tested.has(question.primitive)) question.status = 'error'
       const status = error?.httpStatus === 401 || error?.httpStatus === 403 ? 'authentication_rejected'
         : error?.code === 'timeout' || error?.code === 'cancelled' ||
           error?.code === 'unavailable' || error?.code === 'invalid_response' ? error.code
@@ -260,6 +262,7 @@ export class System1Engine {
     }
     let passed = 0
     for (const question of questions) {
+      if (!tested.has(question.primitive)) continue
       const definition = request.questions[question.primitive]
       if (!definition) continue
       const answer = validateAnswer(definition, Object.hasOwn(outcome.result.answers, question.primitive)
@@ -274,7 +277,7 @@ export class System1Engine {
     const reportedModel = observation?.modelReported && /^[\p{L}\p{N}_.:+/-]{1,120}$/u.test(executed) &&
       !executed.includes('//') && !executed.startsWith('/') ? executed : undefined
     return {
-      ...result(passed === Object.keys(request.questions).length ? 'ok' : passed ? 'partial' : 'invalid_response'),
+      ...result(passed === tested.size ? 'ok' : passed ? 'partial' : 'invalid_response'),
       model: selected.id, durationMs, ...(reportedModel ? { reportedModel } : {}),
       ...(observation?.costUsd !== undefined ? { costUsd: observation.costUsd } : {}),
     }
@@ -285,6 +288,7 @@ export class System1Engine {
     model: ModelRef,
     requestId: string,
     seen: Set<OperationModel<ModelCapabilities>>,
+    omittedProbeQuestions?: Set<string>,
   ): Promise<AttemptOutcome | undefined> {
     const entry = this.operations.registry.get(decideOperation)?.implementations.get(model.provider)
     if (!entry)
@@ -346,6 +350,7 @@ export class System1Engine {
           const limitation = decideOperation.checkCapabilities(req, described.data)
           if (limitation) throw new System1ProviderError(limitation)
           signal.throwIfAborted()
+          if (omittedProbeQuestions) markProbeAttempt(signal, omittedProbeQuestions)
           sent = true
           const raw = await deployment.execute(
             structuredClone({
@@ -377,18 +382,17 @@ export class System1Engine {
       )
       return result ? { result } : undefined
     } catch (error) {
-      if (error instanceof System1ProviderError && error.requestSent === false) sent = false
+      const failure = readProviderError(error)
+      if (failure?.requestSent === false) sent = false
       if (sent && aliasTarget) seen.add(aliasTarget)
-      if (error instanceof System1ProviderError) {
-        const detail = errorSchema.safeParse(error.detail)
-        if (detail.success) return { error: detail.data, sent, doNotForward: error.disposition === 'do-not-forward' }
-      }
       return {
-        error: {
+        error: failure?.detail ?? {
           code: 'provider_error',
           message: 'Provider evaluation failed.',
         },
         sent,
+        // Honor the privacy boundary even if the operational detail is malformed.
+        doNotForward: failure?.disposition === 'do-not-forward',
       }
     }
   }

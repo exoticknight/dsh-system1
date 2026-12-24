@@ -2,7 +2,7 @@
 
 # dsh-system1
 
-**为 DSH Agent 和插件提供结构化决策与证据定位。** 插件可调用 `ctx.system1.decide()`，Agent 可用 `system1_decide` 做分类、筛选或评分。[定位](docs/locate.md)能高亮原文或框出单张图片里的匹配对象，可通过 `ctx.system1.locate()` 调用，也可单独启用 `system1_locate` 工具。
+**为 DeepSeek Harness 打造的全能 System1 插件。** 用 `ctx.system1.decide()` 分类、筛选或评分，用[定位](docs/locate.md)找原文片段、图片区域或视频时间段，用[提取](docs/extract.md)读取原文中的具名字段。每项操作都有对应的 Agent 工具。
 
 [![CI](https://github.com/exoticknight/dsh-system1/actions/workflows/check.yml/badge.svg)](https://github.com/exoticknight/dsh-system1/actions/workflows/check.yml) [![npm 版本](https://img.shields.io/npm/v/dsh-system1)](https://www.npmjs.com/package/dsh-system1) [![License](https://img.shields.io/github/license/exoticknight/dsh-system1)](LICENSE) [![Maintained with RED](https://img.shields.io/badge/maintained_with-RED-C1121F)](https://github.com/exoticknight/red)
 
@@ -23,8 +23,9 @@
 | Cloudflare（`cloudflare`） | `clef`、`clef-flash`、`clef-omni` | Workers AI 或兼容的本地 Clef 服务；支持 PNG/JPEG/WebP；`clef-omni` 还支持音频和视频。 |
 | Nace.AI（`nace`） | `drex-max-v2` | 托管 Drex；支持图片，整份请求最多 262,144 tokens。 |
 | meraGPT（`meragpt`） | `decider-1`、`decider-1.1` | 托管 Decider 1.1；支持 PNG/JPEG/WebP，state 加任一单题最多 32,768 tokens。 |
-| Liquid AI（`liquid`） | `d1.2`、`d1.2-ultra`、`d1.3`、`d1.3-ultra` | 官方直连决策；支持文本、图片与 WAV/MP3 音频。 |
+| Liquid AI（`liquid`） | `d1.2`、`d1.2-ultra`、`d1.3`、`d1.3-ultra` | 支持文本、图片和 WAV/MP3 音频的托管决策（含多选），以及文本字段提取。 |
 | Laya（`laya`） | `auto`、`english`、`multilingual`、`typed-decisions` | 自建 [Laya 服务](https://github.com/NandhaKishorM/laya)；仅支持文本；API Key 可选。 |
+| [SenseNova](docs/providers.md#sensenova-decision-4b)（`sensenova`） | `SenseNova-Decision` | 按需启用的本机组件；支持文本、JPEG/PNG、MP4 决策，以及图片框选和视频时间定位。 |
 | [Chinese Decision](docs/providers.md#chinese-decision)（`chinese-decision`） | `chinese-decision` | 桌面按需启用；使用服务端部署的模型做文本判断，无需 API Key。 |
 | [Gemini](docs/providers.md#google-gemini)（`gemini`） | `gemini-decision-2`、`gemini-decision-1` | 按需启用的托管 API；支持文本、图片、音频、视频和 PDF。 |
 | [OpenRouter](docs/providers.md#按调用使用-openrouter)（`openrouter`） | Perplexity Decider v1.3、蚂蚁 LingDT Decision Fast 1.0、Perplexity Decider Flash v1.3 | 按需启用的固定免费线路；发单张 PNG、JPEG 或 WebP 时，选 Flash 或标准版图文预设。 |
@@ -35,7 +36,7 @@
 | 自托管 System One（`local-systemone`） | `LemonDecider-4B-v3.2`（inclusionAI）；自定义连接填写服务端模型 ID | LemonDecider 支持文本/JSON 和单张图片；`compatible` 是通用文本连接预设。 |
 | 自定义 | — | 实现公开的 provider 契约即可接入。 |
 
-凭据、端点和完整能力限制见[模型服务配置](docs/providers.md)。Liquid 的决策模型均已通过[文本、图片和音频实测](docs/testing.md#liquid-ai-真实探针)。
+凭据、端点和完整能力限制见[模型服务配置](docs/providers.md)。Liquid 的各版本验证结果见[文本、图片和音频实测](docs/testing.md#liquid-ai-真实探针)。
 
 [System One 模型](https://systemonemodels.org/guides/what-is-a-system-one-model/)是一类决策模型，返回带类型的答案和概率，而不是生成文本。名字借用了 Kahneman 的“快思考”：它们负责门控、路由、评分这类范围明确的判断，写作和推理交给主模型。
 
@@ -43,6 +44,7 @@
 | -------- | --------------------------------------------- |
 | `noul`   | 是非判断：命题为真的概率（`probabilityTrue`） |
 | `choice` | 候选键和完整概率分布                          |
+| `multi_choice` | 零个或多个候选键及每项的独立概率 |
 | `score`  | 从 0 开始的期望等级和概率分布                 |
 | `box`    | 对象在图片中的归一化边界坐标（取决于模型）    |
 
@@ -64,11 +66,11 @@ dsh plugin --profile <profile> add dsh-system1
 
 `dsh plugin` 命令必须指定 profile；安装到一个 profile 不会在其他 profile 中启用该插件。如需从 GitHub 仓库安装，在上述命令中把 `dsh-system1` 替换为 `github:exoticknight/dsh-system1`。
 
-随包提供的 patch 会挂载服务及内置 provider。在 **System One** 设置里，打开**决策**或**定位**标签页，分别启用操作、选择主模型并排列备用模型。从 DSH 的**组件**列表打开对应服务商子插件，可查看实例的模型，配置端点、密钥和超时。关闭操作并保存会保留配置，重新启用后可直接复用。
+随包提供的 patch 会挂载服务及内置 provider。在 **System One** 设置里打开**决策**、**定位**或**提取**，分别启用操作、选择主模型并排列备用模型。从 DSH 的**组件**列表打开对应服务商子插件，可查看实例的模型，配置端点、密钥和超时。关闭操作并保存会保留配置，重新启用后可直接复用。
 
-决策默认使用 TypeSafe `jev-latest`；未配置的定位默认关闭。每次尝试优先使用调用指定的 `timeoutMs`，否则使用 provider 的配置值或默认值：TypeSafe、Laya、Cloudflare 为 800 ms，meraGPT、Liquid AI 和 Chinese Decision 为 10,000 ms，Nace 为 60,000 ms。每个备用模型都获得完整超时预算，因此总耗时会随链长增加。连接和密钥见[模型服务配置](docs/providers.md)。
+决策默认使用 TypeSafe `jev-latest`；未配置的定位和提取默认关闭。每次尝试优先使用调用指定的 `timeoutMs`，否则使用 provider 的配置值或默认值：TypeSafe、Laya、Cloudflare 为 800 ms，meraGPT、Liquid AI 和 Chinese Decision 为 10,000 ms，Nace 为 60,000 ms，SenseNova 为 120,000 ms。每个备用模型都获得完整超时预算，因此总耗时会随链长增加。连接和密钥见[模型服务配置](docs/providers.md)。
 
-已在 DSH `0.2.2-rc.5`、`0.2.3-alpha.4` 和 `0.3.0-rc.1` 验证 Web 设置页与 Agent 工具。`0.3.0-rc.4` 也通过了 Loader、设置服务和工具注册验证。从 npm 启动 DSH 0.3 预发布版时，请使用 Node.js 24.22.3 或更高的 24.x，或 26.13.1 或更高的 26.x。参见 [DSH 运行时要求](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/guide.zh.md)。
+已在 DSH `0.2.2-rc.5`、`0.2.3-alpha.4` 和 `0.3.0-rc.1` 验证 Web 设置页与 Agent 工具。`0.3.0-rc.4` 也通过了 Loader、设置服务和工具注册验证。在该版本的 Web 设置页保存提取模型 Liquid AI / d1.3 并启用提取工具后，刷新页面仍能保留这两项设置。从 npm 启动 DSH 0.3 预发布版时，请使用 Node.js 24.22.3 或更高的 24.x，或 26.13.1 或更高的 26.x。参见 [DSH 运行时要求](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/guide.zh.md)。
 
 在「操作 → 决策」中组合筛选条件，例如「免费线路」和「图片」，再选主模型或备用模型。保存提供商设置后，工作区所有者可以选定一个模型，确认发送合成样例来测试连接。托管服务可能收费。
 
@@ -82,7 +84,7 @@ dsh plugin --profile <profile> add dsh-system1
 
 安装后 agent 可以直接使用 `system1_decide` 工具，无需编写消费插件。主模型可以把是否判断、分类和打分交给 System One，再根据返回的概率决定下一步。该工具使用上面配置的默认服务和模型。
 
-随包提供的 `system1-tool` 组件默认开启，启用决策时会提供 `system1_decide`。要提供 `system1_locate`，先启用定位，再配置它的主模型并打开**Agent 工具**开关；仅关闭该开关时，插件仍可调用定位。在插件页关闭共用组件，或在无界面 profile 的对应条目设置 `disabled: true`，即可移除 Agent 工具而保留操作本身。参见[决策工具 API](docs/api.md#agent-工具)和[定位配置](docs/locate.md)。
+随包提供的 `system1-tool` 组件默认启用，并在决策启用时提供 `system1_decide`。要加入 `system1_locate` 或 `system1_extract`，先启用[定位](docs/locate.md)或[提取](docs/extract.md)、选择主模型，再打开对应的 **Agent 工具**开关。在插件页停用共用组件，或在无界面 profile 将其配置为 `disabled: true`，可移除 Agent 工具而不影响插件调用。参见[决策工具 API](docs/api.md#agent-工具)。
 
 ## 消费插件调用
 
@@ -132,7 +134,7 @@ pnpm install --frozen-lockfile
 pnpm verify
 ```
 
-`pnpm test` 使用本地 fixture 运行插件和 provider 测试，与 CI 相同；`pnpm test <plugin|providers|provider 名>` 只运行其中一部分。真实模型探针 `pnpm probe <typesafe|nace|meragpt|liquid|cloudflare|laya|clef-local>` 读取 `.env.local` 中的凭据；托管 provider 探针会发送真实请求并使用账户额度或预付费余额，本地 target 首次运行时自动准备服务。详见[测试与真实模型验证](docs/testing.md)。
+`pnpm test` 使用本地 fixture 运行插件和 provider 测试，与 CI 相同；`pnpm test <plugin|providers|provider 名>` 只运行其中一部分。托管探针从 `.env.local` 读取凭据，可能消耗账户额度或预付费余额。`pnpm probe laya` 和 `pnpm probe clef-local` 首次运行时自动准备服务；[`pnpm probe sensenova`](docs/testing.md#sensenova-本地探针)连接已单独启动的服务。完整命令见[测试与真实模型验证](docs/testing.md)。
 
 更多内容见[贡献指南](CONTRIBUTING.zh-CN.md)和[发布流程](docs/releasing.md)。
 

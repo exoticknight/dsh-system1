@@ -48,6 +48,7 @@ export declare const connectionResult: z.ZodMiniObject<{
         primitive: z.ZodMiniEnum<{
             box: "box";
             choice: "choice";
+            multi_choice: "multi_choice";
             noul: "noul";
             score: "score";
         }>;

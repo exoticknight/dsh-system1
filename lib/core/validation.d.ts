@@ -13,6 +13,14 @@ export declare const imageInputSchema: z.ZodObject<{
     }>;
     data: z.ZodString;
 }, z.core.$strict>;
+export declare const videoInputSchema: z.ZodObject<{
+    mediaType: z.ZodEnum<{
+        "video/mp4": "video/mp4";
+        "video/webm": "video/webm";
+    }>;
+    data: z.ZodString;
+}, z.core.$strict>;
+export declare const safeIdSchema: z.ZodString;
 export declare const modelSchema: z.ZodObject<{
     provider: z.ZodString;
     model: z.ZodString;
@@ -29,6 +37,10 @@ export declare function parseRequest(input: unknown): {
         } | undefined;
     } | {
         type: "choice";
+        instructions: string | z.JSONType[] | Record<string, z.JSONType>;
+        criteria: Record<string, string | z.JSONType[] | Record<string, z.JSONType> | null>;
+    } | {
+        type: "multi_choice";
         instructions: string | z.JSONType[] | Record<string, z.JSONType>;
         criteria: Record<string, string | z.JSONType[] | Record<string, z.JSONType> | null>;
     } | {
@@ -78,6 +90,16 @@ export declare const errorSchema: z.ZodObject<{
     retryable: z.ZodOptional<z.ZodBoolean>;
     httpStatus: z.ZodOptional<z.ZodNumber>;
 }, z.core.$strict>;
+export declare function readProviderError(error: unknown): {
+    detail: {
+        code: "cancelled" | "invalid_response" | "limit_exceeded" | "provider_error" | "timeout" | "unavailable" | "unsupported";
+        message: string;
+        retryable?: boolean | undefined;
+        httpStatus?: number | undefined;
+    } | undefined;
+    disposition: unknown;
+    requestSent: unknown;
+} | undefined;
 export declare const responseSchema: z.ZodObject<{
     model: z.ZodString;
     revision: z.ZodOptional<z.ZodString>;
@@ -93,6 +115,7 @@ export declare const capabilitiesSchema: z.ZodObject<{
     primitives: z.ZodArray<z.ZodEnum<{
         box: "box";
         choice: "choice";
+        multi_choice: "multi_choice";
         noul: "noul";
         score: "score";
     }>>;

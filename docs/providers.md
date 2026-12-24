@@ -12,6 +12,7 @@
 | --- | --- | ---: | --- | --- |
 | `typesafe` | `jev-latest`、`jev-preview`、`jev-1.16.0`、`jev-1.14.0`、`jev-1.13.0` | 800 ms | `https://api.typesafe.ai` | `TYPESAFE_API_KEY` |
 | `laya` | `auto`、`english`、`multilingual`、`typed-decisions` | 800 ms | `http://127.0.0.1:8000` | `LAYA_API_KEY`，可选 |
+| `sensenova` | `SenseNova-Decision`（本机，可选启用） | 120,000 ms | `http://127.0.0.1:18777` | 无 |
 | `chinese-decision` | `chinese-decision`（桌面，可选启用） | 10,000 ms | `http://127.0.0.1:8787` | 无 |
 | `meragpt` | `decider-1`、`decider-1.1` | 10,000 ms | `https://meragpt.com` | `MERAGPT_API_KEY` |
 | `liquid` | `d1.2`、`d1.2-ultra`、`d1.3`、`d1.3-ultra` | 10,000 ms | `https://api.liquid.ai/decisions` | `LIQUID_API_KEY` |
@@ -28,7 +29,7 @@ provider 模型目录与能力由本项目显式维护，不会在运行时自�
 
 在「操作 → 决策」中组合筛选条件，例如「免费线路」和「图片」，再选主模型或备用模型。保存提供商设置后，工作区所有者可以选定一个模型，确认发送合成样例来测试连接。托管服务可能收费。
 
-筛选只改变候选列表，保留当前配置。所有条件必须同时满足。「免费线路」指 OpenRouter 的固定零价线路；「本地部署」表示支持本地运行，实际请求地址取决于配置。「兼容定位」要求同一提供商实例的同一模型也支持定位；同时选择「图片」时，两项操作都必须支持图片。
+筛选只改变候选列表，保留当前配置。所有条件必须同时满足。「多选」只列出声明支持多选的模型。使用自定义 Liquid 兼容端点时，请确认服务支持多选；连接测试只发送原有的三类题。「免费线路」指 OpenRouter 的固定零价线路；「本地部署」表示支持本地运行，实际请求地址取决于配置。「兼容定位」要求同一提供商实例的同一模型也支持定位；同时选择「视频」等输入条件时，两项操作都必须支持该输入。
 
 连接测试只检查所选决策模型，不走备用线路。结果分项显示决策能力和耗时。上游没有报告实际模型或费用时，这两项保持未知。凭据已配置不代表服务已接受该凭据。宿主必须支持验证所有者身份。
 
@@ -39,6 +40,14 @@ provider 模型目录与能力由本项目显式维护，不会在运行时自�
 Laya 提供[官方本地 HTTP 服务](https://github.com/NandhaKishorM/laya)，可直接接入本插件的 `/v1/systemone` 传输。Laya 0.5.13 已通过 CPU 上的中文多语言探针。Cloudflare 发布了 [Clef-flash 权重和决策推理代码](https://huggingface.co/Cloudflare/clef-flash)；本地运行需要同时加载 backbone 和 joint schema head，普通聊天模型服务不能替代该决策接口。仓库提供的本地包装复刻 Workers AI REST 路径，同一个 `cloudflare` provider 将 `baseURL` 指向本地即可使用；本地 Clef 推理与 Cloudflare Workers AI 云端接口需要分别验证。
 
 TypeSafe 的[公开部署说明](https://docs.typesafe.ai/introduction/quickstart)目前提供托管 API；[模型文档](https://docs.typesafe.ai/models)未提供可据此部署的 Jev 本地发行版。本项目通过真实托管调用验证 TypeSafe，不将本地协议模拟计作 Jev 本地推理。
+
+### SenseNova Decision 4B
+
+1. 在运行 DSH 的机器上，按上游[部署指南](https://github.com/OpenSenseNova/SenseNova-Decision/blob/main/docs/build.md)准备依赖和权重，再从上游仓库目录[启动 HTTP 服务](https://github.com/OpenSenseNova/SenseNova-Decision/blob/main/docs/api.md#启动服务)。使用官方发布的 GGUF 权重时，Linux/macOS 运行 `./run.sh --api`，Windows PowerShell 运行 `.\run.cmd --api`；PyTorch 请用同一指南里的 Safetensors 启动命令。处理 MP4 前按指南配置[视频工具](https://github.com/OpenSenseNova/SenseNova-Decision/blob/main/docs/build.md#视频处理环境)。Q4 量化权重需要额外的运行时适配。
+2. 服务就绪后，在 **System One → 组件**启用 **SenseNova**。随包提供的 `system1-sensenova` 默认关闭；无界面 profile 将该组件行的 `disabled` 改为 `false`。实例 ID 默认为 `sensenova`，`baseURL` 默认为 `http://127.0.0.1:18777`，仅接受不带凭据、路径、查询参数或片段的本机回环 HTTP(S) 根地址。`timeoutMs` 默认 `120000`。DSH 连接已运行的服务，启停服务由你单独管理。
+3. 在 **操作 → 决策**或**操作 → 定位**选择 **SenseNova Decision 4B**（`SenseNova-Decision`）。如果材料只允许在本机处理，备用路由也要选本机服务。参见[视频定位](locate.md#定位单个视频里的事件)和[本地探针](testing.md#sensenova-本地探针)。
+
+决策接收文本或 JSON 状态，可附加 JPEG/PNG 图片或一段 MP4；图片和视频分开请求。`box` 需要且只接收一张图片。适配器将 `multi_choice` 的每个选项转换为独立 `noul`，合并在同一次调用里，将概率不低于 0.5 的选项列入结果，并将决策结果标为近似。展开后每次最多 256 题。定位每次返回一个预测框或时间段。要从原文读取具名字段，请用 [Liquid 提取](extract.md)。
 
 ### Chinese Decision
 
@@ -113,13 +122,15 @@ API 使用预付费额度。发起探针或推理前请确认账户余额；额�
 
 在 `liquid` 设置页保存 API Key，凭据引用为 `LIQUID_API_KEY`。默认 `baseURL` 是 `https://api.liquid.ai/decisions`；自定义地址须包含兼容的路径前缀，插件会追加 `/v1/systemone`。决策可选 `d1.3`、`d1.3-ultra`、`d1.2` 或 `d1.2-ultra`，默认超时 10,000 ms。
 
-这些决策模型均支持 `noul`、`choice` 和 `score`。单次最多 128 道题；共享 state、媒体和任一单题合计最多 65,536 tokens。可以在同一请求中附带最多 8 张 PNG/JPEG/WebP 图片与最多 8 段 WAV/MP3 音频，音频总长最多 300 秒。完整 JSON 请求体（含编码后的附件）须小于 4.5 MB（4,500,000 字节）；大附件宜先压缩。格式和后端限制见 [Liquid 接口文档](https://docs.liquid.ai/lfm/models/d1)。
+这些决策模型均支持 `noul`、`choice`、`multi_choice` 和 `score`。多选使用 Liquid 官方的 [`choice` 与 `multiple: true`](https://docs.liquid.ai/lfm/models/d1#pick-several-options)。单次最多 128 道题；共享 state、媒体和任一单题合计最多 65,536 tokens。可以在同一请求中附带最多 8 张 PNG/JPEG/WebP 图片与最多 8 段 WAV/MP3 音频，音频总长最多 300 秒。完整 JSON 请求体（含编码后的附件）须小于 4.5 MB（4,500,000 字节）；大附件宜先压缩。格式和后端限制见 [Liquid 接口文档](https://docs.liquid.ai/lfm/models/d1)。
 
 各模型的验证结果见[运行探针与实测样例](testing.md#liquid-ai-真实探针)。
 
 ### 文本与图片定位
 
 上述四个 Liquid 模型都支持[定位](locate.md)的文本与图片输入。每次定位最多返回 16 个匹配；达到上限时会提示可能还有结果。文本部分最多 250,000 个 UTF-8 字节，编码后的整份 JSON 仍须小于 4.5 MB。图片定位只接收一张图片，Liquid 还校验每张图的长宽比（最长边不超过最短边的 100 倍）以及 32 × 32 像素图块数（最多 10,000）。复用原有 Liquid 凭据、端点和超时。详见 [Liquid 定位协议](https://docs.liquid.ai/lfm/models/d1#typed-answers)。
+
+要读取命名的文本、数值和日期字段，请另行启用[提取](extract.md)，并给它选择 Liquid 模型。
 
 ## Cloudflare Clef
 

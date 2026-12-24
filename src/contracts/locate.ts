@@ -1,9 +1,9 @@
 import { z } from 'zod'
-import { decodedBase64Length, imageInputSchema, MAX_ATTACHMENT_BYTES } from '../core/validation.js'
+import { decodedBase64Length, imageInputSchema, MAX_ATTACHMENT_BYTES, videoInputSchema } from '../core/validation.js'
 import type { DecisionError } from './error.js'
 import { defineOperation } from './operation.js'
 import type { OperationMeta, OperationResult } from './operation.js'
-import type { ImageInput } from './request.js'
+import type { ImageInput, VideoInput } from './request.js'
 
 export interface TextLocateSource {
   readonly type: 'text'
@@ -15,7 +15,12 @@ export interface ImageLocateSource {
   readonly image: ImageInput
 }
 
-export type LocateSource = TextLocateSource | ImageLocateSource
+export interface VideoLocateSource {
+  readonly type: 'video'
+  readonly video: VideoInput
+}
+
+export type LocateSource = TextLocateSource | ImageLocateSource | VideoLocateSource
 export interface LocateInput<S extends LocateSource = LocateSource> {
   readonly source: S
   readonly instructions: string
@@ -45,11 +50,21 @@ export interface ImageLocateMatch extends MatchQuality {
   readonly locationConfidence?: number | undefined
 }
 
+export interface VideoLocateMatch {
+  /** Time from the beginning of the video, in seconds. */
+  readonly startSeconds: number
+  /** End time in seconds; strictly greater than startSeconds. */
+  readonly endSeconds: number
+  /** Backend confidence in the time range, from 0 to 1. */
+  readonly locationConfidence?: number | undefined
+}
+
 export type LocateMatch<S extends LocateSource = LocateSource> =
-  S extends TextLocateSource ? TextLocateMatch : ImageLocateMatch
+  S extends TextLocateSource ? TextLocateMatch :
+    S extends ImageLocateSource ? ImageLocateMatch : VideoLocateMatch
 
 export interface LocateOutput {
-  readonly matches: readonly TextLocateMatch[] | readonly ImageLocateMatch[]
+  readonly matches: readonly TextLocateMatch[] | readonly ImageLocateMatch[] | readonly VideoLocateMatch[]
   /** When true, the provider indicated there may be additional matches. */
   readonly mayHaveMore?: boolean | undefined
 }
@@ -75,6 +90,10 @@ const inputSchema = z.strictObject({
     z.strictObject({
       type: z.literal('image'),
       image: imageInputSchema.refine(({ data }) => decodedBase64Length(data) <= MAX_ATTACHMENT_BYTES),
+    }),
+    z.strictObject({
+      type: z.literal('video'),
+      video: videoInputSchema.refine(({ data }) => decodedBase64Length(data) <= MAX_ATTACHMENT_BYTES),
     }),
   ]),
 })
@@ -104,8 +123,16 @@ const imageOutput = z.strictObject({
   }).refine((box) => box.left <= box.right && box.top <= box.bottom)),
   mayHaveMore: z.boolean().optional(),
 })
+const videoOutput = z.strictObject({
+  matches: z.array(z.strictObject({
+    startSeconds: z.number().nonnegative(),
+    endSeconds: z.number().positive(),
+    locationConfidence: fraction.optional(),
+  }).refine(({ startSeconds, endSeconds }) => startSeconds < endSeconds)),
+  mayHaveMore: z.boolean().optional(),
+})
 
-function utf16Boundaries(text: string): readonly number[] {
+export function utf16Boundaries(text: string): readonly number[] {
   const result = [0]
   let offset = 0
   for (const point of text) {
@@ -138,16 +165,18 @@ export const locateOperation = defineOperation<LocateInput, LocateOutput, Locate
   id: 'locate',
   version: 1,
   title: 'Locate',
-  description: 'Find matching passages in text or regions in one image.',
-  translations: { 'zh-CN': { title: '定位', description: '找出原文中匹配的片段或单张图片中匹配的区域。' } },
+  description: 'Find matching passages in text, regions in one image, or time ranges in one video.',
+  translations: { 'zh-CN': { title: '定位', description: '定位原文片段、单张图片中的区域或单个视频中的时间段。' } },
   inputKinds: [
     { id: 'text', title: 'Text', translations: { 'zh-CN': '文本' } },
     { id: 'image', title: 'Image', translations: { 'zh-CN': '图片' } },
+    { id: 'video', title: 'Video', translations: { 'zh-CN': '视频' } },
   ],
   getInputKind: ({ source }) => source.type,
   parseInput: (input) => inputSchema.parse(input),
   parseOutput(output, { source }) {
     if (source.type === 'image') return imageOutput.parse(output)
+    if (source.type === 'video') return videoOutput.parse(output)
     const value = textOutput.parse(output)
     const offsets = utf16Boundaries(source.text)
     for (const { text, start, end } of value.matches) {
@@ -161,8 +190,9 @@ export const locateOperation = defineOperation<LocateInput, LocateOutput, Locate
   tool: {
     name: 'system1_locate',
     description:
-      'Find matching passages in exact source text or matching regions in one image using the configured Locate route. ' +
+      'Find matching passages in exact source text, matching regions in one image, or matching time ranges in one video using the configured Locate route. ' +
       'Text ranges use zero-based Unicode code points with the end excluded. Image coordinates are fractions of the image from its top-left corner. ' +
+      'Video matches report startSeconds and endSeconds from the start of the clip, with optional locationConfidence from 0 to 1. ' +
       'A successful empty matches list means no matches were returned. The result is not proof that all matches were found.',
     parameters: {
       type: 'object',
@@ -174,9 +204,9 @@ export const locateOperation = defineOperation<LocateInput, LocateOutput, Locate
           type: 'object',
           additionalProperties: false,
           required: ['type'],
-          description: 'For type text provide only text; for image provide only image.',
+          description: 'Provide only the field matching type: text, image, or video.',
           properties: {
-            type: { type: 'string', enum: ['text', 'image'] },
+            type: { type: 'string', enum: ['text', 'image', 'video'] },
             text: { type: 'string', description: 'The original text, with whitespace unchanged.' },
             image: {
               type: 'object',
@@ -184,6 +214,15 @@ export const locateOperation = defineOperation<LocateInput, LocateOutput, Locate
               required: ['mediaType', 'data'],
               properties: {
                 mediaType: { type: 'string', enum: ['image/png', 'image/jpeg', 'image/webp'] },
+                data: { type: 'string', description: 'Padded Base64 without the data URL prefix.' },
+              },
+            },
+            video: {
+              type: 'object',
+              additionalProperties: false,
+              required: ['mediaType', 'data'],
+              properties: {
+                mediaType: { type: 'string', enum: ['video/mp4', 'video/webm'] },
                 data: { type: 'string', description: 'Padded Base64 without the data URL prefix.' },
               },
             },

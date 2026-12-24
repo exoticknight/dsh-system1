@@ -14,7 +14,7 @@ import type {
 import type { ModelRef, System1Options } from '../contracts/request.js'
 import { execute } from './execution.js'
 import { currentDeployment, findFixedModel, OperationRegistry } from './registry.js'
-import { errorSchema, modelSchema, timeoutSchema } from './validation.js'
+import { capabilitiesSchema, modelSchema, readProviderError, timeoutSchema } from './validation.js'
 
 const missingProvider: DecisionError = {
   code: 'unavailable',
@@ -74,8 +74,10 @@ export class OperationRuntime {
                 ? { kind: 'deployment' as const, inputs: models.inputs }
                 : {
                     kind: 'fixed' as const,
-                    models: models.models.map(({ id, aliases, inputs }) => ({
+                    models: models.models.map(({ id, aliases, inputs, capabilities }) => ({
                       id, ...(aliases ? { aliases } : {}), inputs,
+                      ...(definition.id === 'decide' && capabilitiesSchema.safeParse(capabilities).data?.primitives.includes('multi_choice')
+                        ? { multiChoice: true as const } : {}),
                     })),
                   },
             }]
@@ -246,16 +248,16 @@ export class OperationRuntime {
           },
         }
       } catch (error) {
-        if (error instanceof System1ProviderError && error.requestSent === false) sent = false
-        if (signalAborted() || registered.controller.signal.aborted || (error instanceof System1ProviderError && error.detail.code === 'cancelled')) {
+        const classified = readProviderError(error)
+        if (classified?.requestSent === false) sent = false
+        if (signalAborted() || registered.controller.signal.aborted || classified?.detail?.code === 'cancelled') {
           attempts.push({ ...model, kind: sent ? 'executed' : 'skipped', error: cancelled })
           return failure(cancelled, 'cancelled')
         }
-        const detail = error instanceof System1ProviderError ? errorSchema.safeParse(error.detail) : undefined
-        lastError = detail?.success ? detail.data : { code: 'provider_error', message: 'Operation implementation failed.' }
+        lastError = classified?.detail ?? { code: 'provider_error', message: 'Operation implementation failed.' }
         if (sent) lastExecutedError = lastError
         attempts.push({ ...model, kind: sent ? 'executed' : 'skipped', error: { code: lastError.code, message: lastError.message } })
-        if (!(detail?.success && error instanceof System1ProviderError && error.disposition === 'fallback'))
+        if (!(classified?.detail && classified.disposition === 'fallback'))
           return lastExecutedError
             ? failure(lastError, 'upstream_execution_failed')
             : failure(lastError, 'no_applicable_model')

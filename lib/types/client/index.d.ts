@@ -20,6 +20,7 @@ declare const en: {
     freeRoute: string;
     filterModels: string;
     filterLocal: string;
+    filterMulti: string;
     filterLocate: string;
     clearFilters: string;
     matches: string;
@@ -123,6 +124,11 @@ declare const en: {
     keyUnavailable: string;
     typesafeSummary: string;
     layaSummary: string;
+    providerSenseNova: string;
+    senseNovaSummary: string;
+    senseNovaEndpointHint: string;
+    senseNovaTimeoutHint: string;
+    senseNovaInvalid: string;
     chineseDecisionSummary: string;
     chineseDecisionEndpoint: string;
     chineseDecisionEndpointHint: string;

@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Agent tool",
-    "description": "Gives the agent system1_decide and exposes system1_locate when enabled for the Locate route."
+    "description": "Exposes system1_decide and the individually enabled Locate and Extract tools to the agent."
   }
 }

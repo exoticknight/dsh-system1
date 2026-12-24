@@ -15,6 +15,15 @@ export declare const probeQuestions: {
             readonly blue: 'Blue';
         };
     };
+    readonly multi_choice: {
+        readonly type: 'multi_choice';
+        readonly instructions: 'Select everything shown in the scene.';
+        readonly criteria: {
+            readonly square: 'A square';
+            readonly white_background: 'A white background';
+            readonly blue_circle: 'A blue circle';
+        };
+    };
     readonly score: {
         readonly type: 'score';
         readonly instructions: 'How centered is the square?';
@@ -28,7 +37,7 @@ export declare const probeQuestions: {
 export type ConnectionPrimitive = keyof typeof probeQuestions;
 export declare const probePrimitives: ConnectionPrimitive[];
 export declare const initialProbeQuestions: () => {
-    primitive: "box" | "choice" | "noul" | "score";
+    primitive: "box" | "choice" | "multi_choice" | "noul" | "score";
     status: ConnectionQuestionStatus;
 }[];
 //# sourceMappingURL=connection-fixture.d.ts.map

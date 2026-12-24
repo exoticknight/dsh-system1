@@ -1,0 +1,1 @@
+{"version":3,"file":"localization.d.ts","sourceRoot":"","sources":["../../../src/providers/sensenova/localization.ts"],"names":[],"mappings":"AAAA,OAAO,EAAE,CAAC,EAAE,MAAM,KAAK,CAAA;AAEvB,eAAO,MAAM,WAAW,aAA2B,CAAA;AAyBnD,wBAAgB,OAAO,CAAC,GAAG,EAAE,OAAO;;QAIlB,IAAI;QAAM,GAAG;QAAM,KAAK;QAAM,MAAM;;;cACrD;AAED,wBAAgB,mBAAmB,CAAC,GAAG,EAAE,OAAO;;;;cAM/C"}

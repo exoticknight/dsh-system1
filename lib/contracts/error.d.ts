@@ -29,4 +29,6 @@ export declare class System1ProviderError extends Error {
      */
     constructor(detail: DecisionError, disposition?: 'fallback' | 'stop' | 'do-not-forward', requestSent?: false | undefined);
 }
+/** Check the brand independently of the untrusted operational detail. */
+export declare function hasProviderErrorBrand(error: unknown): error is Readonly<Record<'detail' | 'disposition' | 'requestSent', unknown>>;
 //# sourceMappingURL=error.d.ts.map

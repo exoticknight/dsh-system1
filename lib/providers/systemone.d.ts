@@ -18,7 +18,10 @@ export interface SystemOneHttpProviderOptions extends JsonProviderConnection {
     readonly resolveModel: (model: string) => ProviderModel | undefined;
     readonly requestModel?: (model: string) => string | undefined;
     readonly capabilities?: ModelCapabilities | ((model: string) => ModelCapabilities);
-    readonly serializeRequest?: (request: ProviderRequest) => {
+    readonly serializeRequest?: (request: ProviderRequest, connection: {
+        baseURL: string;
+        signal: AbortSignal;
+    }) => {
         readonly body: Readonly<Record<string, unknown>>;
         readonly headers?: Readonly<Record<string, string>>;
     };

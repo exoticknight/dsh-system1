@@ -3,7 +3,7 @@ import { z } from 'zod'
 import type { Question } from '../contracts/question.js'
 import type { QuestionResult } from '../contracts/answer.js'
 import type { AudioMediaType, VideoMediaType } from '../contracts/request.js'
-import { System1InputError } from '../contracts/error.js'
+import { hasProviderErrorBrand, System1InputError } from '../contracts/error.js'
 
 const json = z.json()
 const description = z.union([
@@ -30,7 +30,7 @@ const audioInput = z.strictObject({
   mediaType: z.enum(['audio/wav', 'audio/mpeg'] satisfies AudioMediaType[]),
   data: base64Data,
 })
-const videoInput = z.strictObject({
+export const videoInputSchema = z.strictObject({
   mediaType: z.enum(['video/mp4', 'video/webm'] satisfies VideoMediaType[]),
   data: base64Data,
 })
@@ -38,7 +38,7 @@ const documentInput = z.strictObject({
   mediaType: z.literal('application/pdf'),
   data: base64Data,
 })
-const id = z
+export const safeIdSchema = z
   .string()
   .min(1)
   .refine(
@@ -60,8 +60,13 @@ const question = z.discriminatedUnion('type', [
     type: z.literal('choice'),
     instructions: description,
     criteria: z
-      .record(id, description.nullable())
+      .record(safeIdSchema, description.nullable())
       .refine((v) => Object.keys(v).length > 0),
+  }),
+  z.strictObject({
+    type: z.literal('multi_choice'),
+    instructions: description,
+    criteria: z.record(safeIdSchema, description.nullable()).refine((v) => Object.keys(v).length > 0),
   }),
   z.strictObject({
     type: z.literal('score'),
@@ -74,16 +79,16 @@ const question = z.discriminatedUnion('type', [
   }),
 ])
 export const modelSchema = z.strictObject({
-  provider: id,
+  provider: safeIdSchema,
   model: z.string().min(1),
 })
 export const timeoutSchema = z.number().int().positive().max(2_147_483_647)
 const requestSchema = z.strictObject({
   state: json,
-  questions: z.record(id, question).refine((v) => Object.keys(v).length > 0),
+  questions: z.record(safeIdSchema, question).refine((v) => Object.keys(v).length > 0),
   images: z.array(imageInputSchema).max(MAX_ATTACHMENT_COUNT_PER_TYPE).optional(),
   audio: z.array(audioInput).max(MAX_ATTACHMENT_COUNT_PER_TYPE).optional(),
-  videos: z.array(videoInput).max(MAX_ATTACHMENT_COUNT_PER_TYPE).optional(),
+  videos: z.array(videoInputSchema).max(MAX_ATTACHMENT_COUNT_PER_TYPE).optional(),
   documents: z.array(documentInput).max(MAX_ATTACHMENT_COUNT_PER_TYPE).optional(),
   longContext: z.boolean().optional(),
   model: modelSchema.optional(),
@@ -150,7 +155,13 @@ const answerSchema = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('choice'),
     value: z.string(),
-    probabilities: z.record(id, probability),
+    probabilities: z.record(safeIdSchema, probability),
+    confidence: probability.optional(),
+  }),
+  z.strictObject({
+    type: z.literal('multi_choice'),
+    values: z.array(safeIdSchema),
+    probabilities: z.record(safeIdSchema, probability),
     confidence: probability.optional(),
   }),
   z.strictObject({
@@ -185,6 +196,17 @@ export const errorSchema = z.strictObject({
   retryable: z.boolean().optional(),
   httpStatus: z.number().int().min(100).max(599).optional(),
 })
+
+export function readProviderError(error: unknown) {
+  if (!hasProviderErrorBrand(error)) return undefined
+  const parsed = errorSchema.safeParse(error.detail)
+  return {
+    detail: parsed.success ? parsed.data : undefined,
+    disposition: error.disposition,
+    requestSent: error.requestSent,
+  }
+}
+
 const resultSchema = z.discriminatedUnion('status', [
   z.strictObject({ status: z.literal('ok'), answer: answerSchema }),
   z.strictObject({ status: z.literal('error'), error: errorSchema }),
@@ -203,7 +225,7 @@ export const responseSchema = z.strictObject({
   degraded: z.boolean().optional(),
 })
 export const capabilitiesSchema = z.strictObject({
-  primitives: z.array(z.enum(['noul', 'choice', 'score', 'box'])).min(1),
+  primitives: z.array(z.enum(['noul', 'choice', 'multi_choice', 'score', 'box'])).min(1),
   maxQuestions: z.number().int().positive().nullable(),
   maxChoiceOptions: z.number().int().positive().nullable(),
   maxScoreLevels: z.number().int().min(2).nullable(),
@@ -263,6 +285,11 @@ export function validateAnswer(q: Question, value: unknown): QuestionResult {
       !distribution.safeParse(Object.values(a.probabilities)).success
     )
       return invalid()
+  }
+  if (a.type === 'multi_choice' && q.type === 'multi_choice') {
+    if (!isDeepStrictEqual(Object.keys(q.criteria).sort(), Object.keys(a.probabilities).sort()) ||
+      new Set(a.values).size !== a.values.length ||
+      a.values.some((option) => !Object.hasOwn(q.criteria, option))) return invalid()
   }
   if (a.type === 'score' && q.type === 'score') {
     if (

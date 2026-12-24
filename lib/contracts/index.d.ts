@@ -7,5 +7,7 @@ export { defineOperation } from './operation.js';
 export { decideOperation } from './decide.js';
 export type * from './locate.js';
 export { locateOperation, toUtf16Range } from './locate.js';
+export type * from './extract.js';
+export { extractOperation } from './extract.js';
 export type { ErrorCode, DecisionError } from './error.js';
 //# sourceMappingURL=index.d.ts.map

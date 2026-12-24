@@ -836,6 +836,37 @@ test('final provider failure retains retry and HTTP status metadata', async (t) 
   ])
 })
 
+test('Decision honors a cross-copy privacy refusal without trusting lookalikes or malformed detail', async (t) => {
+  const { System1ProviderError: ForeignError } = (await import(new URL('../../src/contracts/error.js?provider-copy', import.meta.url).href)) as
+    typeof import('../../src/contracts/error.js')
+  const { ctx } = await setup(t, { fallbackModels: [{ provider: 'backup', model: 'requested' }] })
+  const transport = { ...provider, async describe() {
+    return capabilitiesFor(['noul'], { images: {
+      formats: ['image/png'], maxCount: 1, maxBytesPerImage: 10, maxTotalBytes: 10,
+    } })
+  } }
+  const detail = { code: 'unavailable', message: 'Provider policy refused the image.', httpStatus: 403 } as const
+  let thrown: unknown = new ForeignError(detail, 'do-not-forward')
+  assert.ok(!(thrown instanceof System1ProviderError))
+  let forwarded = 0
+  ctx.system1.registerImplementation(decideOperation, 'test', decisionFixture({ ...transport, async evaluate() { throw thrown } }))
+  ctx.system1.registerImplementation(decideOperation, 'backup', decisionFixture({ ...transport, async evaluate() { forwarded++; return ok } }))
+  const request = { state: null, questions, images: [{ mediaType: 'image/png', data: 'AAAA' }] } as const
+  assert.deepEqual((await ctx.system1.decide(request)).answers.q, { status: 'error', error: detail })
+
+  thrown = new ForeignError({ ...detail, message: 'private detail', httpStatus: 0 }, 'do-not-forward')
+  assert.deepEqual((await ctx.system1.decide(request)).answers.q, {
+    status: 'error', error: { code: 'provider_error', message: 'Provider evaluation failed.' },
+  })
+  assert.equal(forwarded, 0)
+
+  thrown = Object.assign(new Error('private error'), { name: 'System1ProviderError', detail, disposition: 'do-not-forward' })
+  const fallback = await ctx.system1.decide(request)
+  assert.equal(fallback.meta.executed?.provider, 'backup')
+  assert.deepEqual(fallback.meta.attempts?.[0]?.error, { code: 'provider_error', message: 'Provider evaluation failed.' })
+  assert.equal(forwarded, 1)
+})
+
 test('provider-reported cancellation ends the chain without recording an attempt', async (t) => {
   const { ctx } = await setup(t, {
     fallbackModels: [{ provider: 'backup', model: 'backup-model' }],

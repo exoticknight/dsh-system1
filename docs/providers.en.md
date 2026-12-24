@@ -12,6 +12,7 @@ An enabled operation can use a per-call `model: { provider, model }` instead of 
 | --- | --- | ---: | --- | --- |
 | `typesafe` | `jev-latest`, `jev-preview`, `jev-1.16.0`, `jev-1.14.0`, `jev-1.13.0` | 800 ms | `https://api.typesafe.ai` | `TYPESAFE_API_KEY` |
 | `laya` | `auto`, `english`, `multilingual`, `typed-decisions` | 800 ms | `http://127.0.0.1:8000` | Optional `LAYA_API_KEY` |
+| `sensenova` | `SenseNova-Decision` (local, opt-in) | 120,000 ms | `http://127.0.0.1:18777` | None |
 | `chinese-decision` | `chinese-decision` (desktop, opt-in) | 10,000 ms | `http://127.0.0.1:8787` | None |
 | `meragpt` | `decider-1`, `decider-1.1` | 10,000 ms | `https://meragpt.com` | `MERAGPT_API_KEY` |
 | `liquid` | `d1.2`, `d1.2-ultra`, `d1.3`, `d1.3-ultra` | 10,000 ms | `https://api.liquid.ai/decisions` | `LIQUID_API_KEY` |
@@ -28,7 +29,7 @@ Providers resolve keys through DSH credentials when available, otherwise through
 
 Under Operations → Decision, combine filters such as Free route and Image before choosing a default or fallback model. After saving provider settings, the workspace owner can select a model and confirm a connection test using synthetic data. Hosted providers may charge for the request.
 
-Filters narrow the menus without changing saved selections. All selected conditions must match. Free routes are fixed zero-price OpenRouter routes. Local deployment means the provider supports local hosting; the configured endpoint determines where requests go. Locate compatibility requires the same model on the same provider instance. With Image also selected, both operations must accept images.
+Filters narrow the menus without changing saved selections. All selected conditions must match. Multi-select lists models that declare this capability. For custom Liquid endpoints, confirm multi-select support with the operator. Connection tests on those endpoints send only the three original question types. Free routes are fixed zero-price OpenRouter routes. Local deployment means the provider supports local hosting; the configured endpoint determines where requests go. Locate compatibility requires the same model on the same provider instance. With an input filter such as Video also selected, both operations must accept that input.
 
 The test targets the selected decision model without fallback. It shows results by primitive and elapsed time. The executed model and cost remain unknown if the provider omits them. A configured credential does not imply authentication succeeded. The host must support owner verification.
 
@@ -39,6 +40,14 @@ See [local services and live validation](testing.en.md) for setup, probes, and v
 Laya provides an [official local HTTP server](https://github.com/NandhaKishorM/laya) compatible with this plugin's `/v1/systemone` transport. Laya 0.5.13 passed the Chinese multilingual probe on CPU. Cloudflare publishes [Clef-flash weights and decision inference code](https://huggingface.co/Cloudflare/clef-flash). Local inference requires both the backbone and the joint schema head; a generic chat server does not implement that decision interface. The repository's local wrapper mirrors the Workers AI REST route, so the same `cloudflare` provider can use it by pointing `baseURL` at the local service. Local Clef inference and the Cloudflare Workers AI endpoint require separate validation.
 
 TypeSafe's [public setup instructions](https://docs.typesafe.ai/introduction/quickstart) describe a hosted API. Its [model documentation](https://docs.typesafe.ai/models) does not provide a deployable local Jev release. This project validates TypeSafe through real hosted calls and does not count protocol fixtures as local Jev inference.
+
+### SenseNova Decision 4B
+
+1. On the machine running DSH, prepare the dependencies and weights using the [official SenseNova setup guide](https://github.com/OpenSenseNova/SenseNova-Decision/blob/main/docs/en/build.md). From the upstream checkout, [start the HTTP service](https://github.com/OpenSenseNova/SenseNova-Decision/blob/main/docs/en/api.md#start-the-service): for release GGUF weights, run `./run.sh --api` on Linux/macOS or `.\run.cmd --api` in Windows PowerShell; use the Safetensors command in the same guide for PyTorch. For MP4 input, follow the [video tools setup](https://github.com/OpenSenseNova/SenseNova-Decision/blob/main/docs/en/build.md#video-tools). A Q4 checkpoint requires a compatible runtime adaptation.
+2. Once the server is ready, enable **SenseNova** from **System One → Components**. The bundled `system1-sensenova` row is disabled by default; in a headless profile, set `disabled: false` on that row. Keep provider ID `sensenova` and base URL `http://127.0.0.1:18777` unless you need another loopback port. `baseURL` accepts a loopback HTTP(S) origin without credentials, a path, a query, or a fragment. Leave `timeoutMs` at `120000` to start. DSH connects to the already running server; it does not launch or manage it.
+3. In **Operations → Decision** or **Operations → Locate**, select **SenseNova Decision 4B** (`SenseNova-Decision`) for the operation you want to use. Keep the route's fallbacks local too if the source should stay on the machine. See [video Locate](locate.en.md#locate-an-event-in-one-video) and the [local probe](testing.en.md#sensenova-local-probe).
+
+Decision accepts text or JSON state with optional JPEG/PNG images or one MP4. Use separate calls for images and video. `box` takes exactly one image. The adapter batches one independent `noul` per `multi_choice` option, selects those with a probability of at least 0.5, and marks the Decision result as approximate. Expanded questions count toward a 256-question limit. Locate returns a single predicted box or time interval. For named fields grounded in source text, use [Extract with Liquid](extract.en.md).
 
 ### Chinese Decision
 
@@ -113,13 +122,15 @@ The API uses prepaid credit. Check your balance before inference; HTTP 402 indic
 
 Save your API key on the `liquid` settings page under `LIQUID_API_KEY`. The default `baseURL` is `https://api.liquid.ai/decisions`. Include the compatible path prefix in custom base URLs; the plugin appends `/v1/systemone`. Decision supports `d1.3`, `d1.3-ultra`, `d1.2`, and `d1.2-ultra`, with a default timeout of 10,000 ms.
 
-These decision models support `noul`, `choice`, and `score`. Send up to 128 questions; the shared state and media plus any one question can use up to 65,536 tokens. A request can include up to eight PNG/JPEG/WebP images and up to eight WAV/MP3 clips, with up to 300 seconds of audio total. Keep the whole JSON body, including encoded attachments, under 4.5 MB (4,500,000 bytes). For formats and backend limits, see the [Liquid API reference](https://docs.liquid.ai/lfm/models/d1).
+These decision models support `noul`, `choice`, `multi_choice`, and `score`. Multi-select uses Liquid's documented [`choice` with `multiple: true`](https://docs.liquid.ai/lfm/models/d1#pick-several-options). Send up to 128 questions; the shared state and media plus any one question can use up to 65,536 tokens. A request can include up to eight PNG/JPEG/WebP images and up to eight WAV/MP3 clips, with up to 300 seconds of audio total. Keep the whole JSON body, including encoded attachments, under 4.5 MB (4,500,000 bytes). For formats and backend limits, see the [Liquid API reference](https://docs.liquid.ai/lfm/models/d1).
 
 See [the probe and model-specific live results](testing.en.md#liquid-ai-live-probe).
 
 ### Locate text or image regions
 
 All four Liquid models above support text and image [Locate](locate.en.md). A Locate request returns up to 16 matches and reports when there may be more. The text portion is limited to 250,000 UTF-8 bytes and the complete encoded JSON must stay under 4.5 MB. For one image, Liquid also enforces an aspect ratio of at most 100:1 and at most 10,000 patches of 32 × 32 pixels. Locate uses the same Liquid credentials, endpoint, and timeout as Decision. See the [Liquid Locate protocol](https://docs.liquid.ai/lfm/models/d1#typed-answers).
+
+For named text, number, and date values, enable [Extract](extract.en.md) and choose one of the same Liquid models under the Extract route.
 
 ## Cloudflare Clef
 

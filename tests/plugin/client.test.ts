@@ -63,6 +63,12 @@ test('model filters intersect inputs with bound provider kinds and leave the sto
       ...entry.providers,
     ],
   }
+  const custom = { id: 'independent', models: { kind: 'fixed' as const, models: [
+    { id: 'labels', inputs: ['text'], multiChoice: true as const },
+  ] } }
+  const projected = projectCatalog({ operations: [{ ...decision, providers: [...decision.providers, custom] }] })
+  assert.deepEqual(filterModelOptions(projected.operations[0]!, new Map(), ['multi_choice']), [custom])
+  assert.deepEqual(filterModelOptions(projected.operations[0]!, new Map(), ['multi_choice', 'input:image']), [])
   const kinds = new Map([['router', 'openrouter'], ['text', 'llama-cpp']] as const)
   const matches = filterModelOptions(decision, kinds, ['free', 'input:image'])
   assert.deepEqual(matches, [{ id: 'router', models: { kind: 'fixed', models: [

@@ -7,5 +7,5 @@ export interface LiquidOptions {
     resolveBaseURL?: () => string | undefined;
     fetch?: typeof fetch;
 }
-export declare function createLiquidProvider(options?: LiquidOptions): import("../../index.js").DecideImplementation & import("../decision-implementation.js").DecisionTransport;
+export declare function createLiquidProvider(options?: LiquidOptions): import("../../contracts/provider.js").DecideImplementation & import("../decision-implementation.js").DecisionTransport;
 //# sourceMappingURL=adapter.d.ts.map

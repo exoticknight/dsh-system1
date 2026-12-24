@@ -21,7 +21,7 @@ export function createJsonPost(options: JsonProviderConnection) {
   const { providerName } = options
   return async (
     path: string,
-    serialize: () => SerializedRequest,
+    serialize: (baseURL: string) => SerializedRequest,
     signal: AbortSignal,
     onHttpError?: (response: Response) => Promise<System1ProviderError>,
     observeResponse?: (raw: unknown, baseURL: string) => void,
@@ -42,7 +42,7 @@ export function createJsonPost(options: JsonProviderConnection) {
       }, 'fallback', false)
 
     const baseURL = (options.resolveBaseURL?.() ?? options.defaultBaseURL).trim().replace(/\/+$/u, '')
-    const serialized = serialize()
+    const serialized = serialize(baseURL)
     let response: Response
     try {
       signal.throwIfAborted()

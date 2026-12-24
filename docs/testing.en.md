@@ -25,6 +25,7 @@ Probes load the built `lib/`, so run `pnpm build` first, then `pnpm probe <targe
 | `cloudflare` | Hosted API | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | `CLOUDFLARE_MODEL`, default `clef-flash` |
 | `gemini` | Hosted API | `GEMINI_API_KEY` | `GEMINI_MODEL`, default `gemini-decision-2` |
 | `openrouter-ant` | Hosted API | `OPENROUTER_FREE_PROBE_API_KEY` | — |
+| `sensenova` | Local service | A running SenseNova HTTP server | `SENSENOVA_BASE_URL`, default `http://127.0.0.1:18777` |
 | `laya` | Local service | Python; prepared automatically on first run | `LAYA_BASE_URL`, `LAYA_MODEL` (default `auto`), `LAYA_TIMEOUT_MS`, `LAYA_API_KEY` |
 | `clef-local` | Local service | Python and Git LFS; prepared automatically on first run | `CLEF_LOCAL_PORT` (default `8765`), `CLEF_DEVICE` |
 
@@ -32,9 +33,9 @@ Every probe checks that:
 
 - the `noul`, `choice`, and `score` questions are all `ok`, with probabilities in [0, 1] and distributions summing to 1;
 - the service reports the provider and model that actually ran;
-- a pre-cancelled call returns `cancelled`, an unknown model returns `unsupported` before network I/O, and a 1 ms budget returns `timeout`. `clef-local` skips the timeout check to avoid leaving long CPU inference running; `gemini`, `nace`, `meragpt`, and `liquid` skip it to avoid an extra metered inference.
+- a pre-cancelled call returns `cancelled`, an unknown model returns `unsupported` before network I/O, and, where enabled, a 1 ms budget returns `timeout`. `sensenova` and `clef-local` skip the short timeout request to avoid leaving local inference running; `gemini`, `nace`, `meragpt`, and `liquid` skip it to avoid an extra metered inference.
 
-Local targets also check `/health`. `laya` requires the executed model to be a checkpoint loaded by the service and reports its revision and device; `clef-local` requires the pinned weight revision and reports quantization details.
+`laya` and `clef-local` also check `/health`. `laya` requires the executed model to be a checkpoint loaded by the service and reports its revision and device; `clef-local` requires the pinned weight revision and reports quantization details.
 
 Exit codes: `0` verified, `1` the result failed the contract or the call failed, `2` configuration is missing. A single response proves the integration path, not model quality or a latency benchmark.
 
@@ -51,7 +52,7 @@ On 2026-12-23 the following models passed yes/no, single-choice and score checks
 | `gemini-decision-2` | Text, PNG/JPEG/WebP, WAV/MP3, MP4/WebM, PDF | Identified the color transition and the 21-day refund window. |
 | `d1.3` | Text, PNG/JPEG/WebP, WAV/MP3 | Identified the image color and the animal named in synthetic speech. |
 
-Volcengine Ark, Microsoft Foundry, OpenAI Decisions, Baseten, HeyGen, and Liquid d1.3-ultra **through OpenRouter** remain candidates.
+Volcengine Ark, Microsoft Foundry, OpenAI Decisions, HeyGen, and Liquid d1.3-ultra **through OpenRouter** remain candidates.
 
 ## OpenRouter candidate discovery
 
@@ -100,6 +101,21 @@ llama-server -m clef-omni-Pollard-IQ2_XXS.gguf --mmproj mmproj-clef-omni-BF16.gg
 ```
 
 For `clef-omni-gguf`, pass `text png jpeg webp wav mp4 png-blue wav-elephant mp4-reverse`. The last three keep the questions and option order fixed: supply a blue `blue.png`, change “zebra” to “elephant” in `elephant.wav`, and reverse the video in `reverse.mp4`. All three decisions were correct in each of the nine requests. Reversing the video lowered the choice probability for green → blue from 98.6% to 2.6%.
+
+## SenseNova local probe
+
+Follow the [SenseNova provider setup](providers.en.md#sensenova-decision-4b) and wait for the local server to report readiness. The upstream server exposes `/health` at `http://127.0.0.1:18777/health` by default. Leave it running and, from this repository in another terminal, run:
+
+```sh
+pnpm build
+pnpm probe sensenova
+```
+
+With an upstream checkout, run `node scripts/probe/sensenova-media.mjs <upstream>/examples/assets`. The check requires both damage and refund labels for a Chinese support ticket, verifies the position and bounding box of the red parcel in `parcels.jpg`, then checks the color sequence and the red parcel’s interval in `conveyor.mp4` (about 2–6 seconds).
+
+Verified on 2026-12-24 with Windows, RTX 3080, upstream `757d60d` and Q4_K_M. The HTTP worker loaded the separate F16 projector, and FFmpeg 9 used `-fps_mode passthrough` in place of the removed `-vsync 0`. All three text checks, multi-select and both image box checks passed. The video sequence was blue, red, yellow; a separate Locate call returned 1.73–5.32 seconds.
+
+The probe checks `noul`, `choice`, and `score` on a synthetic text request through the DSH adapter and verifies the reported model ID. If the service uses a different loopback origin, set `SENSENOVA_BASE_URL` in `.env.local` or your environment. For a separate video check, run the [Locate example](locate.en.md#locate-an-event-in-one-video) on a short MP4 with a known event and compare the returned interval with playback. `pnpm test sensenova locate` exercises media and multi-select protocol fixtures without a model server.
 
 ## Hindsight local probe
 
@@ -171,6 +187,8 @@ On 2026-12-10, three requests to Liquid's direct endpoint returned `d1.3-ultra` 
 
 On 2026-12-23, `d1.3` and `d1.3-ultra` also passed live Locate checks: both found the invoice number after an emoji prefix with exact source offsets and located the red rectangle in a PNG.
 
+On 2026-12-23, all four direct Liquid routes passed multi-select and [typed extraction](extract.en.md). Each selected both billing and delivery and read the Chinese issuer, 1234.50 CNY, and 2026-04-03 from a synthetic invoice with a supplementary-plane character before the fields. The evidence spans matched the original text by Unicode code point, and a missing email field returned null.
+
 In a live multimodal check, each model received one synthetic ticket marked high priority, a solid red PNG, and a 2.8-second synthesized WAV saying “The animal I saw was a zebra.” Separate questions checked text scoring, image classification, and a yes/no judgment on the recording.
 
 | Model returned | High-priority score (out of 2) | Probability of red | Probability the recording says “zebra” | Elapsed |
@@ -190,6 +208,8 @@ pnpm probe:host <absolute-path-to-test-host/node_modules/@deepseek-ai/dsh/packag
 ```
 
 The probe loads `cordis.patch.yml` through the real Loader and checks built-in provider registration, English and Chinese component titles and descriptions, settings changes, pre-cancellation, and unload. In the host's tool registry it checks `system1_decide` activation and fallback results, toggles `system1_locate` independently through settings, and confirms that an image-only route skips text requests. By default it calls no external models.
+
+The probe also enables `system1_extract` through the real settings service and runs a typed number extraction against its local HTTP fixture. Run `pnpm test extract liquid` for offline extraction and multi-select coverage.
 
 For DSH `0.2.3-alpha.4`, `0.3.0-alpha.1`, `0.3.0-rc.1`, or `0.3.0-rc.4`, use Node.js 24.22.3 or later in the 24.x series, or 26.13.1 or later in the 26.x series. When installing the test host inside the repository, use pnpm's `--ignore-workspace`:
 
@@ -263,6 +283,6 @@ The [official documentation](https://docs.typesafe.ai/introduction/quickstart) o
 
 ## Locate validation
 
-Run `pnpm test locate` to replay the Nace and Liquid text and image fixtures without credentials. The suite checks repeated text after non-BMP characters, pixel coordinates for two boxes, empty versus missing result arrays, cancellation, fallback, and Agent tool withdrawal. These fixtures verify the plugin contract; hosted Locate inference requires a separate check on your account.
+Run `pnpm test locate` to replay the Nace and Liquid text and image fixtures without credentials. The suite checks repeated text after non-BMP characters, pixel coordinates for two boxes, empty versus missing result arrays, cancellation, fallback, and Agent tool withdrawal. It also exercises video routing, zero-based fractional timestamps, invalid intervals, and the video Agent call. See the [SenseNova local probe](#sensenova-local-probe) for a separate check against a running video backend.
 
 Before sending hosted probes, confirm that the source can be sent to the provider and that the account has approved credit or quota. Nace's free model-list request checks credentials, but does not run either Locate endpoint. For a small live check, enable Locate, select the intended model explicitly and run the [Locate plugin example](../examples/locate.ts) with synthetic text or one raster image.

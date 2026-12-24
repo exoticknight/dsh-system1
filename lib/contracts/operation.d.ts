@@ -133,7 +133,9 @@ export interface OperationCatalogEntry {
         readonly id: string;
         readonly models: {
             readonly kind: 'fixed';
-            readonly models: readonly Omit<OperationModel<never>, 'capabilities'>[];
+            readonly models: readonly (Omit<OperationModel<never>, 'capabilities'> & {
+                readonly multiChoice?: true;
+            })[];
         } | {
             readonly kind: 'deployment';
             readonly inputs: readonly string[];

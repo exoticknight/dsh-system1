@@ -10,7 +10,7 @@ export const connectionRequest = z.strictObject({
 export type ConnectionRequest = z.infer<typeof connectionRequest>
 
 const credential = z.enum(['present', 'missing', 'not_required', 'unknown'])
-const question = z.enum(['noul', 'choice', 'score', 'box'])
+const question = z.enum(['noul', 'choice', 'multi_choice', 'score', 'box'])
 const questionStatus = z.enum(['ok', 'invalid_answer', 'error', 'unsupported', 'not_run'])
 const status = z.enum([
   'ok', 'partial', 'invalid_response', 'authentication_rejected',

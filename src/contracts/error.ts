@@ -26,6 +26,9 @@ export class System1OperationDisabledError extends Error {
   }
 }
 
+// Providers and the host can load separate copies of the package in one process.
+const providerErrorBrand = Symbol.for('dsh-system1/System1ProviderError')
+
 /** A provider can report a classified, safe-to-display operational failure. */
 export class System1ProviderError extends Error {
   override readonly name = 'System1ProviderError'
@@ -41,5 +44,12 @@ export class System1ProviderError extends Error {
     readonly requestSent?: false,
   ) {
     super(detail.message)
+    Object.defineProperty(this, providerErrorBrand, { value: true })
   }
+}
+
+/** Check the brand independently of the untrusted operational detail. */
+export function hasProviderErrorBrand(error: unknown): error is Readonly<Record<'detail' | 'disposition' | 'requestSent', unknown>> {
+  return typeof error === 'object' && error !== null &&
+    Object.getOwnPropertyDescriptor(error, providerErrorBrand)?.value === true
 }

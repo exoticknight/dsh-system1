@@ -19,6 +19,12 @@ const wireAnswer = z.discriminatedUnion('type', [
     confidence: z.number().optional(),
   }),
   z.object({
+    type: z.literal('multi_choice'),
+    choices: z.array(z.string()),
+    probabilities: z.record(z.string(), z.number()),
+    confidence: z.number().optional(),
+  }),
+  z.object({
     type: z.literal('score'),
     score: z.number(),
     legend: z.union([z.array(z.unknown()), z.record(z.string(), z.unknown())]).optional(),
@@ -56,7 +62,7 @@ export interface SystemOneHttpProviderOptions extends JsonProviderConnection {
   readonly capabilities?:
     | ModelCapabilities
     | ((model: string) => ModelCapabilities)
-  readonly serializeRequest?: (request: ProviderRequest) => {
+  readonly serializeRequest?: (request: ProviderRequest, connection: { baseURL: string; signal: AbortSignal }) => {
     readonly body: Readonly<Record<string, unknown>>
     readonly headers?: Readonly<Record<string, string>>
   }
@@ -97,10 +103,15 @@ export function createSystemOneHttpProvider(
         request.model === selectedModel.id
           ? request
           : { ...request, model: selectedModel.id }
+      if (Object.values(request.questions).some(({ type }) => type === 'multi_choice') &&
+        !capabilitiesFor(options, selectedModel.id).primitives.includes('multi_choice'))
+        throw new System1ProviderError({
+          code: 'unsupported', message: `${options.providerName} does not support multi_choice.`,
+        }, 'fallback', false)
 
       let costUsd: number | undefined
-      const raw = await post(options.path ?? '/v1/systemone', () => {
-        const serialized = options.serializeRequest?.(canonicalRequest) ?? {
+      const raw = await post(options.path ?? '/v1/systemone', (baseURL) => {
+        const serialized = options.serializeRequest?.(canonicalRequest, { baseURL, signal }) ?? {
           body: { state: canonicalRequest.state, questions: canonicalRequest.questions },
         }
         return {
@@ -209,6 +220,16 @@ function normalizeAnswers(
           roundedProbabilities ? normalizeRoundedDistributionRecord(answer.probabilities) : answer.probabilities,
           answer.confidence,
         )]
+      if (answer.type === 'multi_choice')
+        return [id, {
+          status: 'ok',
+          answer: {
+            type: 'multi_choice',
+            values: answer.choices,
+            probabilities: answer.probabilities,
+            ...(answer.confidence !== undefined ? { confidence: answer.confidence } : {}),
+          },
+        }]
       if (answer.type === 'box')
         return [id, {
           status: 'ok',

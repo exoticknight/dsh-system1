@@ -2,7 +2,7 @@
 
 # dsh-system1
 
-**Structured decisions and evidence location for DSH agents and plugins.** Use `ctx.system1.decide()` or the `system1_decide` Agent tool to classify, filter, or score. Use [Locate](docs/locate.en.md) to highlight matching text or draw boxes over objects in one image, through `ctx.system1.locate()` or the opt-in `system1_locate` tool.
+**The ultimate System1 plugin for DeepSeek Harness.** Use `ctx.system1.decide()` to classify, filter, or score, [Locate](docs/locate.en.md) to find text passages, image regions, or video time ranges, and [Extract](docs/extract.en.md) to read named values from source text. Each operation also has an Agent tool.
 
 [![CI](https://github.com/exoticknight/dsh-system1/actions/workflows/check.yml/badge.svg)](https://github.com/exoticknight/dsh-system1/actions/workflows/check.yml) [![npm version](https://img.shields.io/npm/v/dsh-system1)](https://www.npmjs.com/package/dsh-system1) [![License](https://img.shields.io/github/license/exoticknight/dsh-system1)](LICENSE) [![Maintained with RED](https://img.shields.io/badge/maintained_with-RED-C1121F)](https://github.com/exoticknight/red)
 
@@ -23,8 +23,9 @@ Choose a provider component to route the request, then a model to answer it. For
 | Cloudflare (`cloudflare`) | `clef`, `clef-flash`, `clef-omni` | Workers AI or a compatible local Clef service; PNG/JPEG/WebP; `clef-omni` also accepts audio and video. |
 | Nace.AI (`nace`) | `drex-max-v2` | Hosted Drex; accepts images and up to 262,144 tokens per request. |
 | meraGPT (`meragpt`) | `decider-1`, `decider-1.1` | Hosted Decider 1.1; accepts PNG/JPEG/WebP and up to 32,768 tokens for state plus any one question. |
-| Liquid AI (`liquid`) | `d1.2`, `d1.2-ultra`, `d1.3`, `d1.3-ultra` | Direct hosted decisions on text, images, and WAV/MP3 audio. |
+| Liquid AI (`liquid`) | `d1.2`, `d1.2-ultra`, `d1.3`, `d1.3-ultra` | Hosted decisions, including multi-select, on text, images and WAV/MP3 audio, plus field extraction from text. |
 | Laya (`laya`) | `auto`, `english`, `multilingual`, `typed-decisions` | Self-hosted [Laya server](https://github.com/NandhaKishorM/laya); text only; API key optional. |
+| [SenseNova](docs/providers.en.md#sensenova-decision-4b) (`sensenova`) | `SenseNova-Decision` | Opt-in local component; text, JPEG/PNG and MP4 for Decision; image boxes and video time ranges for Locate. |
 | [Chinese Decision](docs/providers.en.md#chinese-decision) (`chinese-decision`) | `chinese-decision` | Opt-in desktop component; uses your server’s checkpoint for text decisions; no API key. |
 | [Gemini](docs/providers.en.md#google-gemini) (`gemini`) | `gemini-decision-2`, `gemini-decision-1` | Opt-in hosted API for text, images, audio, video, and PDF. |
 | [OpenRouter](docs/providers.en.md#choose-openrouter-for-one-call) (`openrouter`) | Perplexity Decider v1.3, Ant Digital LingDT Decision Fast 1.0, Perplexity Decider Flash v1.3 | Opt-in pinned free routes; choose Flash or the standard text-and-image preset for one PNG, JPEG, or WebP. |
@@ -35,7 +36,7 @@ Choose a provider component to route the request, then a model to answer it. For
 | Self-hosted System One (`local-systemone`) | `LemonDecider-4B-v3.2` (inclusionAI); enter your server’s model ID for a custom connection | LemonDecider takes text/JSON and one image; `compatible` is the generic text connection preset. |
 | Custom | — | Any backend implementing the public provider contract. |
 
-See [provider setup](docs/providers.en.md) for credentials, endpoints, and limits. The Liquid models passed [live text, image, and audio checks](docs/testing.en.md#liquid-ai-live-probe).
+See [provider setup](docs/providers.en.md) for credentials, endpoints, and limits. See [model-specific Liquid live results](docs/testing.en.md#liquid-ai-live-probe).
 
 [System One models](https://systemonemodels.org/guides/what-is-a-system-one-model/) are decision models that return typed answers with probabilities instead of generated text. The name borrows Kahneman's "fast thinking": they handle narrow judgments such as gating, routing, and scoring, while the main LLM writes and reasons.
 
@@ -43,6 +44,7 @@ See [provider setup](docs/providers.en.md) for credentials, endpoints, and limit
 | --------- | -------------------------------------------------------------------- |
 | `noul`    | Yes/no: probability that the proposition is true (`probabilityTrue`) |
 | `choice`  | Candidate key and the full probability distribution                  |
+| `multi_choice` | Zero or more keys and independent probabilities per option |
 | `score`   | Expected zero-based level and the probability distribution           |
 | `box`     | Normalized image coordinates for a located object (model-dependent)  |
 
@@ -64,11 +66,12 @@ dsh plugin --profile <profile> add dsh-system1
 
 The dsh plugin command requires a profile; installing into one profile does not activate the bundle in other profiles. To use the GitHub repository as the package source, replace `dsh-system1` in that command with `github:exoticknight/dsh-system1`.
 
-The bundled patch mounts the service and built-in providers. In **System One** settings, open **Decision** or **Locate** to enable the operation and choose its primary model and ordered fallbacks. Open the provider component from DSH's **Components** list to see that instance's models and edit its endpoint, credentials, or timeout. Saving a disabled operation keeps its settings for next time.
+The bundled patch mounts the service and built-in providers. In **System One** settings, open **Decision**, **Locate**, or **Extract** to enable the operation and choose its primary model and ordered fallbacks. Open the provider component from DSH's **Components** list to see that instance's models and edit its endpoint, credentials, or timeout. Saving a disabled operation keeps its settings for next time.
 
-Decision defaults to TypeSafe `jev-latest`; unconfigured Locate starts off. Each attempt uses the request's `timeoutMs` when supplied, then the provider's configured timeout or its own default: 800 ms for TypeSafe, Laya, and Cloudflare; 10,000 ms for meraGPT, Liquid AI, and Chinese Decision; 60,000 ms for Nace. Each fallback gets the full budget, so total request time can grow with the chain length. For connection and credential details, see [provider setup](docs/providers.en.md).
+Decision defaults to TypeSafe `jev-latest`; Locate and Extract start off until configured. Each attempt uses the request's `timeoutMs` when supplied, then the provider's configured timeout or its own default: 800 ms for TypeSafe, Laya, and Cloudflare; 10,000 ms for meraGPT, Liquid AI, and Chinese Decision; 60,000 ms for Nace; 120,000 ms for SenseNova. Each fallback gets the full budget, so total request time can grow with the chain length. For connection and credential details, see [provider setup](docs/providers.en.md).
 
-The Web settings page and agent tools have been verified on DSH `0.2.2-rc.5`, `0.2.3-alpha.4`, and `0.3.0-rc.1`. The Loader, settings service, and tool registry also passed on `0.3.0-rc.4`. To run a DSH 0.3 prerelease from npm, use Node.js 24.22.3 or later in the 24.x series, or 26.13.1 or later in the 26.x series. See [DSH runtime requirements](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/guide.md).
+
+The Web settings page and agent tools have been verified on DSH `0.2.2-rc.5`, `0.2.3-alpha.4`, and `0.3.0-rc.1`. The Loader, settings service, and tool registry also passed on `0.3.0-rc.4`. On that version, the Web settings retained Liquid AI / d1.3 as the Extract model and kept the Extract tool enabled after a reload. To run a DSH 0.3 prerelease from npm, use Node.js 24.22.3 or later in the 24.x series, or 26.13.1 or later in the 26.x series. See [DSH runtime requirements](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/guide.md).
 
 Under Operations → Decision, combine filters such as Free route and Image before choosing a default or fallback model. After saving provider settings, the workspace owner can select a model and confirm a connection test using synthetic data. Hosted providers may charge for the request.
 
@@ -82,7 +85,7 @@ The current browser stores only the last shown notice ID for the current DSH ori
 
 Once installed, the agent can call the `system1_decide` tool without a consumer plugin. The main model can hand yes/no checks, classification, and scoring to System One and decide the next step from the returned probabilities. The tool uses the default service and model configured above.
 
-The bundled `system1-tool` component is on by default and exposes `system1_decide` while Decision is enabled. To expose `system1_locate`, enable Locate, configure its primary model, and turn on its **Agent tool** switch. That switch leaves plugin calls available. Disable the shared component on the Plugins page, or set `disabled: true` on its entry in a headless profile, to remove the Agent tools without turning off the operations. See the [Decision tool API](docs/api.en.md#agent-tool) and [Locate setup](docs/locate.en.md).
+The bundled `system1-tool` component is on by default and exposes `system1_decide` while Decision is enabled. To add `system1_locate` or `system1_extract`, enable [Locate](docs/locate.en.md) or [Extract](docs/extract.en.md), choose a primary model, and turn on its **Agent tool** switch. Disable the shared component on the Plugins page, or set `disabled: true` on its entry in a headless profile, to remove Agent tools without turning off plugin calls. See the [Decision tool API](docs/api.en.md#agent-tool).
 
 ## Use from a consumer plugin
 
@@ -135,7 +138,7 @@ pnpm install --frozen-lockfile
 pnpm verify
 ```
 
-`pnpm test` runs the plugin and provider tests with local fixtures, as CI does; `pnpm test <plugin|providers|provider name>` runs a subset. Live model probes, `pnpm probe <typesafe|nace|meragpt|liquid|cloudflare|laya|clef-local>`, read credentials from `.env.local`, and local targets set up their own service on first use; hosted probes send real requests and can use account quota or prepaid credit. See [testing and live model validation](docs/testing.en.md).
+`pnpm test` runs the plugin and provider tests with local fixtures, as CI does; `pnpm test <plugin|providers|provider name>` runs a subset. Hosted probes use credentials from `.env.local` and can consume quota or prepaid credit. `pnpm probe laya` and `pnpm probe clef-local` prepare a local service on first use; [`pnpm probe sensenova`](docs/testing.en.md#sensenova-local-probe) connects to a server you start separately. See [testing and live model validation](docs/testing.en.md) for all targets.
 
 See the [contribution guide](CONTRIBUTING.md) and [release process](docs/releasing.en.md).
 
