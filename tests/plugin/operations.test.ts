@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Context } from '@deepseek-ai/cordis'
-import System1Service, { decideOperation, defineOperation, locateOperation, System1InputError, System1ProviderError } from '../../src/index.js'
+import System1Service, { decideOperation, defineOperation, extractOperation, locateOperation, System1InputError, System1ProviderError } from '../../src/index.js'
 import type { OperationImplementation } from '../../src/contracts/operation.js'
 import type { ModelCapabilities } from '../../src/contracts/provider.js'
 
@@ -49,7 +49,9 @@ function implementation(
 test('reloaded built-in contracts register and run through the host operation', async (t) => {
   const ctx = new Context()
   const fiber = await ctx.plugin(System1Service, {
-    defaultModel: model('reloaded-decision'), operations: { locate: { enabled: true } },
+    defaultModel: model('reloaded-decision'), operations: {
+      locate: { enabled: true }, extract: { defaultModel: model('reloaded-extract') },
+    },
   })
   t.after(() => fiber.dispose())
   const svc = ctx.system1
@@ -57,8 +59,11 @@ test('reloaded built-in contracts register and run through the host operation', 
     typeof import('../../src/contracts/decide.js')
   const locate = (await import(new URL('../../src/contracts/locate.js?hmr', import.meta.url).href)) as
     typeof import('../../src/contracts/locate.js')
+  const extract = (await import(new URL('../../src/contracts/extract.js?hmr', import.meta.url).href)) as
+    typeof import('../../src/contracts/extract.js')
   assert.notEqual(decision.decideOperation, decideOperation)
   assert.notEqual(locate.locateOperation, locateOperation)
+  assert.notEqual(extract.extractOperation, extractOperation)
   const capabilities: ModelCapabilities = { primitives: ['noul'], maxQuestions: 2, maxChoiceOptions: null, maxScoreLevels: null }
   const answer = { status: 'ok', answer: { type: 'noul', probabilityTrue: 0.75 } } as const
   const decideProvider = {
@@ -73,6 +78,13 @@ test('reloaded built-in contracts register and run through the host operation', 
     models: { kind: 'fixed', models: [{ id: 'one', inputs: ['text'], capabilities: {} }] },
     timeoutMs: () => 1000,
     execute: async () => ({ model: 'one', result: { matches: [] } }),
+  })
+  const field = { status: 'ok', answer: { type: 'text', value: null } } as const
+  svc.registerImplementation(extract.extractOperation, 'reloaded-extract', {
+    version: 1,
+    models: { kind: 'fixed', models: [{ id: 'one', inputs: ['text'], capabilities: { fieldTypes: ['text'] } }] },
+    timeoutMs: () => 1000,
+    execute: async () => ({ model: 'one', result: { fields: { q: field } } }),
   })
   const decisionResult = await svc.run(decision.decideOperation, {
     state: 'abc', questions: {
@@ -90,6 +102,11 @@ test('reloaded built-in contracts register and run through the host operation', 
     source: { type: 'text', text: 'abc' }, instructions: 'Find a match.',
   }, { model: model('reloaded-locate') })
   assert.equal(locateResult.status, 'ok')
+  const extractResult = await svc.run(extract.extractOperation, {
+    text: 'abc', fields: { q: { type: 'text', instructions: 'Read the issuer.' } },
+  })
+  assert.equal(extractResult.status, 'ok')
+  assert.deepEqual(extractResult.value.fields.q, field)
   assert.throws(() => svc.registerImplementation({ ...decideOperation, version: 2 }, 'incompatible', {
     ...decideProvider, version: 2,
   }), System1InputError)
@@ -154,7 +171,7 @@ test('route is operation-scoped, skips unsupported/duplicate candidates, and sto
   assert.equal(JSON.stringify(svc.getCatalog()).includes('not-in-catalog'), false)
   const tool = svc.getAgentTools()[0]!
   removeOperation()
-  assert.deepEqual(notification.at(-1), ['decide', 'locate'])
+  assert.deepEqual(notification.at(-1), ['decide', 'locate', 'extract'])
   assert.deepEqual(svc.getAgentTools(), [])
   await assert.rejects(tool.execute(text, new AbortController().signal), System1InputError)
   const replacement = defineOperation({ ...operation, version: 2 })
@@ -166,7 +183,10 @@ test('route is operation-scoped, skips unsupported/duplicate candidates, and sto
   assert.equal((await svc.run(replacement, text, { model: model('text') })).status, 'ok')
 })
 
-test('deployment resolves inside the attempt; invalid output can fall back but a stop error cannot forward input', async (t) => {
+test('deployment resolves inside the attempt and honors stop and fallback errors from a provider copy', async (t) => {
+  const { System1ProviderError: ForeignError } = (await import(new URL('../../src/contracts/error.js?provider-copy', import.meta.url).href)) as
+    typeof import('../../src/contracts/error.js')
+  assert.notEqual(ForeignError, System1ProviderError)
   const ctx = new Context()
   const fiber = await ctx.plugin(System1Service, {
     operations: {
@@ -195,9 +215,9 @@ test('deployment resolves inside the attempt; invalid output can fall back but a
       sent.push(model)
       input.source = 'mutated by first provider'
       if (mode === 'policy-refusal')
-        throw new System1ProviderError({ code: 'unavailable', message: 'Retention policy refused this request.' })
+        throw new ForeignError({ code: 'unavailable', message: 'Retention policy refused this request.' }, 'do-not-forward')
       if (mode === 'no-credential')
-        throw new System1ProviderError({ code: 'unavailable', message: 'Configure a credential.' }, 'fallback', false)
+        throw new ForeignError({ code: 'unavailable', message: 'Configure a credential.' }, 'fallback', false)
       return { model, result: ['invalid', 1] as unknown as Output }
     },
   })
@@ -211,7 +231,9 @@ test('deployment resolves inside the attempt; invalid output can fall back but a
   assert.deepEqual(sent, ['resolve', 'custom-name', 'backup'])
   mode = 'policy-refusal'
   const stopped = await svc.run(operation, text)
-  assert.equal(stopped.status === 'error' && stopped.reason, 'upstream_execution_failed')
+  assert.equal(stopped.status, 'error')
+  assert.equal(stopped.reason, 'upstream_execution_failed')
+  assert.deepEqual(stopped.error, { code: 'unavailable', message: 'Retention policy refused this request.' })
   assert.equal(sent.filter((step) => step === 'backup').length, 1)
   mode = 'no-credential'
   const skipped = await svc.run(operation, text)

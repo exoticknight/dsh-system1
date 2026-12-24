@@ -2,6 +2,8 @@ import { Service, type Context, type Volatile } from '@deepseek-ai/cordis'
 import Schema from '@deepseek-ai/schemastery'
 import { System1Engine } from './core/engine.js'
 import { locateOperation, toLocateResult } from './contracts/locate.js'
+import { extractOperation, toExtractResult } from './contracts/extract.js'
+import type { ExtractFields, ExtractInput, ExtractResult } from './contracts/extract.js'
 import { operationIdPattern } from './contracts/operation.js'
 import type { LocateInput, LocateResult, LocateSource } from './contracts/locate.js'
 import type {
@@ -17,6 +19,7 @@ import type {
 export type * from './contracts/index.js'
 export { defineOperation } from './contracts/operation.js'
 export { locateOperation, toUtf16Range } from './contracts/locate.js'
+export { extractOperation } from './contracts/extract.js'
 export { decideOperation } from './contracts/decide.js'
 export { System1InputError, System1OperationDisabledError, System1ProviderError } from './contracts/error.js'
 
@@ -75,6 +78,7 @@ export default class System1Service extends Service {
       }
     })
     this.registerOperation(locateOperation)
+    this.registerOperation(extractOperation)
     ctx.effect(() => () => this.engine.dispose())
     ctx.on('loader/volatile-update', () => this.engine.operations.registry.changed())
     // The settings bridge uses the host's Typert/Cordis pair. Standalone
@@ -96,6 +100,12 @@ export default class System1Service extends Service {
     options?: OperationRunOptions,
   ): Promise<LocateResult<S>> {
     return toLocateResult<S>(await this.run(locateOperation, input, options))
+  }
+  async extract<const F extends ExtractFields>(
+    input: ExtractInput<F>,
+    options?: OperationRunOptions,
+  ): Promise<ExtractResult<F>> {
+    return toExtractResult<F>(await this.run(extractOperation, input, options))
   }
   registerOperation<I, O, C>(operation: OperationDefinition<I, O, C>) {
     return this.engine.operations.registry.registerOperation(operation)

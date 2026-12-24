@@ -5,8 +5,10 @@ import { Context, Service } from '@deepseek-ai/cordis'
 import System1Service, {
   defineOperation,
   locateOperation,
+  System1InputError,
   System1OperationDisabledError,
   toUtf16Range,
+  type LocateMatch,
   type OperationRouteConfig,
 } from '../../src/index.js'
 import { createLiquidLocateProvider } from '../../src/providers/liquid/index.js'
@@ -279,6 +281,59 @@ class FakeTools extends Service {
     return () => this.registered.delete(definition.name)
   }
 }
+
+test('Video Locate routes to video models and returns time ranges through the API and Agent tool', async (t) => {
+  const video = {
+    source: { type: 'video', video: { mediaType: 'video/mp4', data: 'AAECAw==' } },
+    instructions: 'Find when the indicator lights up.',
+  } as const
+  const expected = [
+    { startSeconds: 0, endSeconds: 1.25 },
+    { startSeconds: 2.5, endSeconds: 3.75, locationConfidence: 0.82 },
+  ] satisfies LocateMatch<typeof video.source>[]
+  const videoModel = { provider: 'fixture', model: 'video' }
+  const ctx = await setup(t, { defaultModel: naceText, fallbackModels: [liquid, videoModel], agentEnabled: true })
+  const neverFetch: typeof fetch = async () => assert.fail('text and image providers must not receive a video')
+  ctx.system1.registerImplementation(locateOperation, 'nace', createNaceLocateProvider({ apiKey: 'fixture-nace', fetch: neverFetch }))
+  ctx.system1.registerImplementation(locateOperation, 'liquid', createLiquidLocateProvider({ apiKey: 'fixture-liquid', fetch: neverFetch }))
+  let returned = expected
+  let videoRequests = 0
+  ctx.system1.registerImplementation(locateOperation, videoModel.provider, {
+    version: 1,
+    models: { kind: 'fixed', models: [{ id: videoModel.model, inputs: ['video'], capabilities: {} }] },
+    timeoutMs: () => 800,
+    async execute(input, { model }) {
+      videoRequests++
+      assert.deepEqual(input, video)
+      return { model, result: { matches: returned } }
+    },
+  })
+
+  const result = await ctx.system1.locate(video)
+  assert.equal(result.status, 'ok')
+  assert.deepEqual(result.matches, expected)
+  assert.deepEqual(result.meta.attempts.map(({ kind, error }) => [kind, error?.code]), [
+    ['skipped', 'unsupported'], ['skipped', 'unsupported'], ['executed', undefined],
+  ])
+  await assert.rejects(ctx.system1.locate({ ...video, source: { type: 'video', video: {
+    mediaType: 'video/mp4', data: 'data:video/mp4;base64,AAECAw==',
+  } } }), System1InputError)
+  assert.equal(videoRequests, 1)
+
+  const mountedTools = await ctx.plugin(FakeTools)
+  const mountedBridge = await ctx.plugin(tool)
+  t.after(async () => { await mountedBridge.dispose(); await mountedTools.dispose() })
+  const definition = (ctx.get('tools') as unknown as FakeTools).registered.get('system1_locate')
+  assert.ok(definition)
+  const fromAgent = await definition.execute(video, { signal: new AbortController().signal })
+  assert.deepEqual((fromAgent as { matches: unknown }).matches, expected)
+
+  for (const [startSeconds, endSeconds] of [[-1, 1], [1, 1], [2, 1], [0, Infinity]] as const) {
+    returned = [{ startSeconds, endSeconds }]
+    const invalid = await ctx.system1.locate(video)
+    assert.equal(invalid.status === 'error' && invalid.error.code, 'invalid_response')
+  }
+})
 
 test('Agent mounts the catalog tool only with a valid enabled main model, then withdraws it', async (t) => {
   const ctx = await setup(t, { defaultModel: liquid, agentEnabled: true })

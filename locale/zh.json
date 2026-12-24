@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "System One",
-    "description": "让 Agent 和插件按你的标准处理内容，例如筛出符合条件的条目，或找出支持判断的原文。你可以按需启用功能，为不同任务选择模型。"
+    "description": "为 DeepSeek Harness 打造的全能 System1 插件。让 Agent 和插件调用本地或云端模型，完成内容分类、证据定位和字段提取。"
   }
 }

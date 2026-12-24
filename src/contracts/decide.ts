@@ -102,7 +102,7 @@ function checkCapabilities(
         message: `Model does not support ${q.type}.`,
       }
     if (
-      q.type === 'choice' &&
+      (q.type === 'choice' || q.type === 'multi_choice') &&
       c.maxChoiceOptions !== null &&
       Object.keys(q.criteria).length > c.maxChoiceOptions
     )

@@ -1,6 +1,7 @@
 import { System1InputError } from '../contracts/error.js'
 import { decideOperation } from '../contracts/decide.js'
 import { locateOperation } from '../contracts/locate.js'
+import { extractOperation } from '../contracts/extract.js'
 import { operationIdPattern } from '../contracts/operation.js'
 import type {
   OperationDefinition,
@@ -101,7 +102,8 @@ export class OperationRegistry {
     if (stored.definition !== definition as unknown) {
       // Desktop hot reload can give a provider another copy of a built-in definition.
       // Keep the host's authoritative definition; custom operations still need their exact descriptor.
-      const builtin = stored.definition === decideOperation as unknown || stored.definition === locateOperation as unknown
+      const builtin = stored.definition === decideOperation as unknown || stored.definition === locateOperation as unknown ||
+        stored.definition === extractOperation as unknown
       if (!builtin || stored.definition.version !== definition.version) return undefined
     }
     return stored as unknown as OperationRegistration<I, O, C>

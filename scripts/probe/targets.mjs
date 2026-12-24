@@ -6,6 +6,7 @@ import * as liquid from '../../lib/providers/liquid/index.js'
 import * as meragpt from '../../lib/providers/meragpt/index.js'
 import * as nace from '../../lib/providers/nace/index.js'
 import * as openrouter from '../../lib/providers/openrouter/index.js'
+import * as sensenova from '../../lib/providers/sensenova/index.js'
 import * as typesafe from '../../lib/providers/typesafe/index.js'
 import { CLEF_REVISION } from './local.mjs'
 
@@ -138,6 +139,17 @@ export const targets = {
       }),
   },
 
+  sensenova: {
+    kind: 'self-hosted',
+    requiredEnv: [],
+    model: () => sensenova.SENSENOVA_MODEL_ID,
+    timeoutMs: sensenova.SENSENOVA_DEFAULT_TIMEOUT_MS,
+    skipShortTimeout: true,
+    sample: chinese,
+    endpoint: () => process.env.SENSENOVA_BASE_URL || sensenova.SENSENOVA_BASE_URL,
+    mount: (ctx, baseURL) => ctx.plugin(sensenova, { id: 'sensenova', baseURL }),
+    verify: ({ result }) => { assert.equal(result.meta.executed.model, sensenova.SENSENOVA_MODEL_ID) },
+  },
   laya: {
     kind: 'local',
     requiredEnv: [],

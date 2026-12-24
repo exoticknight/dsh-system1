@@ -20,7 +20,7 @@ export const TOOL_NAME = 'system1_decide'
 // The bundle mounts this entry enabled; its row switch in DSH turns the tool off.
 export const inject = ['system1', 'tools']
 
-const PRIMITIVES = ['noul', 'choice', 'score', 'box'] as const
+const PRIMITIVES = ['noul', 'choice', 'multi_choice', 'score', 'box'] as const
 const ERROR_CODES = [
   'unavailable',
   'unsupported',
@@ -37,7 +37,7 @@ const ATTACHMENT_RESOURCE_LIMITS =
 
 const DESCRIPTION =
   'Ask System One for probabilistic judgments about shared text or JSON state, with optional images, audio, video, and PDF documents. ' +
-  'Use noul for yes/no checks, choice for categories, score for an ordered scale, and box to locate an object in an image; ' +
+  'Use noul for yes/no checks, choice for one category, multi_choice for zero or more categories on a supporting model, score for an ordered scale, and box to locate an object in an image; ' +
   'several questions about the same input can go in one call. ' +
   'Results are probabilities, not decisions: weigh them and decide the next step yourself. ' +
   'Probabilities are in the range 0-1; score.value is the zero-based expected level index matching a criteria position. ' +
@@ -93,7 +93,7 @@ const PARAMETERS = {
       type: 'array',
       maxItems: MAX_ATTACHMENT_COUNT_PER_TYPE,
       description:
-        `Optional videos (${ATTACHMENT_RESOURCE_LIMITS}). Cloudflare Clef-omni allows up to 2, 16 MiB each, 60 seconds each, sampled at 2 fps; audio and video share a 16 MiB decoded-size limit. Provider limits may be lower. Each data value is padded base64 without a data-URL prefix.`,
+        `Optional videos (${ATTACHMENT_RESOURCE_LIMITS}). SenseNova accepts one MP4 without images. Cloudflare Clef-omni allows up to 2, 16 MiB each, 60 seconds each, sampled at 2 fps; audio and video share a 16 MiB decoded-size limit. Provider limits may be lower. Each data value is padded base64 without a data-URL prefix.`,
       items: {
         type: 'object',
         additionalProperties: false,
@@ -136,7 +136,7 @@ const PARAMETERS = {
             type: 'string',
             enum: [...PRIMITIVES],
             description:
-              'noul: probability the statement is true; choice: pick one key of criteria; score: expected level over criteria.',
+              'noul: probability of true; choice: one key; multi_choice: independently score every key; score: expected level.',
           },
           instructions: {
             type: 'string',
@@ -144,7 +144,7 @@ const PARAMETERS = {
           },
           criteria: {
             description:
-              'choice: object mapping each candidate key to its description (required). ' +
+              'choice or multi_choice: object mapping each candidate key to its description (required). ' +
               'score: array of level descriptions from lowest to highest (required). ' +
               'noul: optional { "true": ..., "false": ... } meanings.',
           },
@@ -180,6 +180,7 @@ const OUTPUT_SCHEMA = {
         model: { type: 'string' },
       },
     },
+    approximate: { type: 'boolean', description: 'The provider marked this result as approximate.' },
     fallbacks: {
       type: 'array',
       description: 'Failed provider and model attempts, in order.',
@@ -365,6 +366,7 @@ function toOutput(response: DecideResponse) {
   }
   return {
     answers,
+    ...(response.meta.approximate !== undefined ? { approximate: response.meta.approximate } : {}),
     ...(response.meta.executed
       ? {
           model: {

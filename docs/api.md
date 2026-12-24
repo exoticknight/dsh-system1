@@ -6,9 +6,9 @@
 
 `decide({ state, questions, images?, audio?, videos?, documents?, longContext?, model?, signal?, timeoutMs? })` 接受具名问题集合。`model` 为 `{ provider, model }`；省略时按顺序尝试服务的 `defaultModel` 和 `fallbackModels`。没有可用模型时会抛出 `System1InputError`。`timeoutMs` 为正整数毫秒，优先级为：调用显式值、所选 provider 的 `timeoutMs` 配置、provider 自身默认值。TypeSafe、Laya 和 Cloudflare 默认 800 ms，meraGPT 和 Liquid AI 默认 10,000 ms，Nace 默认 60,000 ms。每次模型尝试都会获得完整预算，覆盖能力查询和后端调用。
 
-如果旧配置还有服务级 `timeoutMs`，请将需要的值移到对应 provider 设置页。维护第三方 provider 时请阅读[升级 provider 插件](#升级-provider-插件)。要获取文本片段或一张图中的多个框，请用[定位](locate.md)。
+如果旧配置还有服务级 `timeoutMs`，请将需要的值移到对应 provider 设置页。维护第三方 provider 时请阅读[升级 provider 插件](#升级-provider-插件)。要获取文本片段、图片区域或视频时间段，请用[定位](locate.md)；要读取原文中的具名字段，请用[提取](extract.md)。
 
-根入口导出服务、错误类和类型；`dsh-system1/contracts` 导出公开类型（含 `ProviderModel`）；`dsh-system1/providers` 导出 `findProviderModel`。内置 provider 的子路径 `dsh-system1/providers/<id>` 导出 Cordis 插件、`create…Provider` 工厂和模型目录；`<id>` 可用 `typesafe`、`laya`、`nace`、`meragpt`、`liquid` 或 `cloudflare`。连接参数与模型选择见[模型服务配置](providers.md)。
+根入口导出服务、错误类和类型；`dsh-system1/contracts` 导出公开类型（含 `ProviderModel`）；`dsh-system1/providers` 导出 `findProviderModel`。内置 provider 的子路径 `dsh-system1/providers/<id>` 导出 Cordis 插件、`create…Provider` 工厂和模型目录；例如，使用 `dsh-system1/providers/sensenova` 接入本机 SenseNova 服务，或用 `dsh-system1/providers/liquid` 接入 Liquid AI。连接参数与模型选择见[模型服务配置](providers.md)。
 
 也可以启用 [Chinese Decision 本地服务商](providers.md#chinese-decision)，或显式加载 [OpenRouter 免费路由](providers.md#按调用使用-openrouter)。
 
@@ -16,7 +16,7 @@
 
 ### 启用操作
 
-决策、定位及已安装的扩展操作在 **System One** 设置里各有一个标签页。启用开关控制该操作的新请求，显式选模的请求也受它控制。切换时保留已存路由、服务商连接和 Agent 工具开关偏好，正在运行的请求继续执行。调用已关闭的操作会抛出带 `operationId` 的 `System1OperationDisabledError`，请求不会发给服务商。
+决策、定位、提取及已安装的扩展操作在 **System One** 设置里各有一个标签页。启用开关控制该操作的新请求，显式选模的请求也受它控制。切换时保留已存路由、服务商连接和 Agent 工具开关偏好，正在运行的请求继续执行。调用已关闭的操作会抛出带 `operationId` 的 `System1OperationDisabledError`，请求不会发给服务商。
 
 在无界面 profile 中，可设置服务的 `operations.<id>.enabled`。省略该字段时，决策默认启用；已有主模型、备用模型或已开启 Agent 工具的新操作保留启用状态，未配置的新操作默认关闭。决策路由仍在服务顶层；例如，设置 `operations.decide.enabled: false` 可暂停决策，无需移动 `defaultModel` 或 `fallbackModels`。
 
@@ -46,9 +46,11 @@ if (result.answers.topic.status === 'ok') {
 
 `noul` 返回 `probabilityTrue`；`choice` 返回候选键与完整 `probabilities`；`score` 返回从 0 开始的期望等级，以及按 `criteria` 顺序排列的分布。`box` 问题返回 `{ type: 'box', box: { top, bottom, left, right }, confidence? }`，边缘是 0 到 1 之间的图片比例。概率和坐标都是模型输出，消费插件自行确定动作阈值。
 
+多个类别可以同时成立时，用 `{ type: 'multi_choice', instructions, criteria: { billing: '账单', delivery: '配送' } }`。结果的 `values` 可为空；`probabilities` 包含每项的独立概率，合计不必为 1。Liquid d1.2、d1.3 和各自的 Ultra 版本会选出概率至少为 0.5 的项。[SenseNova](#sensenova-decision-4b-能力与限制)将每个选项作为独立 `noul` 合批提交，再按同一阈值筛选。路由会跳过不支持 `multi_choice` 的模型。
+
 `images`、`audio`、`videos` 和 `documents` 对整份请求共享。每项为 `{ mediaType, data }`，其中 `data` 是带标准补位、不含 data URL 前缀的 Base64。通用层限制每类最多 16 项、单项最多 16 MiB、所有附件解码后合计最多 64 MiB。Provider 可以设置更严格的限制：
 
-- **图片**：PNG、JPEG 或 WebP。Nace 的两款 Max、meraGPT 和 Liquid 各最多 8 张；TypeSafe 和 Cloudflare 各最多 4 张，TypeSafe 只接受 PNG、JPEG。`box` 需要至少一张图片，并且所选模型必须支持该题型。
+- **图片**：PNG、JPEG 或 WebP。Nace Drex Max v2、meraGPT 和 Liquid 各最多 8 张；TypeSafe 和 Cloudflare 各最多 4 张，TypeSafe 只接受 PNG、JPEG。`box` 需要至少一张图片，并且所选模型必须支持该题型。
 - **音频**：WAV（`audio/wav`）或 MP3（`audio/mpeg`），在模型旁查看「音频」标签及其具体格式限制。
 - **视频**：MP4（`video/mp4`）或 WebM（`video/webm`），查看模型的「视频」标签；有些模型只接收 MP4。Cloudflare 的音频和视频共享解码后 16 MiB 预算，图片预算独立。
 - **PDF**：`documents: [{ mediaType: "application/pdf", data }]`，例如使用 [Gemini Decision 1](providers.md#google-gemini)。
@@ -94,7 +96,7 @@ TypeSafe 的 confidence 原样保留，可通过 `meta.executed` 确认 provider
 参数：
 
 - `state`：要判断的文本或 JSON 值。
-- `questions`：问题数组。每项包含 `id`（结果键，不可重复）、`type`（`noul`、`choice`、`score` 或 `box`）、字符串 `instructions`，以及与 `decide()` 相同的可选 `criteria`。`choice` 需要候选键到描述的对象，`score` 需要从低到高的等级数组，`box` 需要图片附件。
+- `questions`：问题数组。每项包含唯一 `id`、`type`（`noul`、`choice`、`multi_choice`、`score` 或 `box`）、字符串 `instructions`，以及对应题型的 `criteria`。`choice` 和 `multi_choice` 需要候选键到描述的对象，`score` 需要从低到高的等级数组，`box` 需要图片。
 - `images`：可选图片附件列表，格式与 `decide()` 的 `images` 相同。
 - `audio`、`videos`：可选音频和视频附件列表，格式与 `decide()` 相同。按模型的「音频」「视频」标签选择。
 - `documents`：可选 PDF 附件列表，格式与 `decide()` 相同。
@@ -103,7 +105,7 @@ TypeSafe 的 confidence 原样保留，可通过 `meta.executed` 确认 provider
 
 返回 `{ answers, model?, fallbacks? }`。`answers` 按 `id` 给出 `{ status: 'ok', answer }` 或 `{ status: 'error', error: { code, message } }`。有 provider 成功时，`model` 是实际执行的 provider 和模型；没有 provider 成功时省略。发生非取消的失败尝试时，`fallbacks` 按顺序列出 `{ provider, model, error: { code, message } }`。工具把调用取消信号传给 `decide()`，超时采用所选 provider 的配置或默认值。结构错误使整次工具调用失败，单题运行故障只体现在该题结果中。
 
-定位及带工具的扩展操作使用单独的 `agentEnabled` 控制是否向 Agent 发布工具。操作启用时，即使该开关关闭，插件仍可调用 API。发布工具还需要可用的主模型及已挂载的工具组件。参见[定位](locate.md)。
+[定位](locate.md)、[提取](extract.md)及带工具的扩展操作使用单独的 `agentEnabled` 控制是否向 Agent 发布工具。操作启用时，即使该开关关闭，插件仍可调用 API。发布工具还需要可用的主模型及已挂载的工具组件。
 
 决策工具描述的数值含义是：概率在 0–1；`score.value` 是从 0 开始、对应 criteria 位置的期望等级下标；`box` 的 `top`、`bottom`、`left`、`right` 是 0–1 图片比例；`confidence` 由后端定义，不能当作概率或跨后端比较。不同模型返回的概率也未相互校准。
 
@@ -167,7 +169,7 @@ provider 插件接受 `id`、`apiKeyEnv` 和可选的 `baseURL`；前两者默�
 
 ## Liquid AI 能力与限制
 
-`dsh-system1/providers/liquid` 导出 Cordis 插件、`createLiquidProvider`、`createLiquidLocateProvider`、`LiquidOptions` 和 `LIQUID_MODELS`（`d1.2`、`d1.2-ultra`、`d1.3`、`d1.3-ultra`）。四款决策模型都支持 `noul`、`choice`、`score`，每次最多 128 道题。state、共享媒体与任一单题合计最多 65,536 tokens。候选数量和评分等级由后端校验。
+`dsh-system1/providers/liquid` 导出 Cordis 插件、`createLiquidProvider`、`createLiquidLocateProvider`、`createLiquidExtractProvider`、`LiquidOptions` 和 `LIQUID_MODELS`（`d1.2`、`d1.2-ultra`、`d1.3`、`d1.3-ultra`）。四款决策模型都支持 `noul`、`choice`、`multi_choice`、`score`，每次最多 128 道题。state、共享媒体与任一单题合计最多 65,536 tokens。候选数量和评分等级由后端校验。
 
 用公共 `images` 和 `audio` 字段附加媒体。适配器在请求体达到 4.5 MB（含编码后的附件）时返回 `limit_exceeded`。连接参数与媒体限制见 [Liquid AI 模型服务配置](providers.md#liquid-ai)；实测结果见[真实文本、图片和音频验证](testing.md#liquid-ai-真实探针)。
 
@@ -185,6 +187,12 @@ const result = await ctx.system1.decide({
   },
 })
 ```
+
+## SenseNova Decision 4B 能力与限制
+
+`dsh-system1/providers/sensenova` 导出 Cordis 插件、`createSenseNovaProvider`、`createSenseNovaLocateProvider`、`SenseNovaOptions` 和 `SENSENOVA_MODELS`。使用随包组件时，选 `{ provider: 'sensenova', model: 'SenseNova-Decision' }`。决策支持 `noul`、`choice`、`score`、`box` 及适配后的 `multi_choice`。适配器在同一请求中为每个多选项发送一个 `noul`，并设置 `meta.approximate: true`。展开后每个选项各算一题，总计最多 256 题。`choice` 最多 255 项，带媒体时至少两项；`score` 最多 10 个等级。
+
+决策用 `images` 附加 JPEG/PNG，或用 `videos` 附加一段 MP4，图片和视频分开请求。`box` 需要且只接收一张图片。定位用 `source: { type: 'video', video }` 传 MP4，或用 `source: { type: 'image', image }` 传 JPEG/PNG，分别返回一个时间段或一个框。参见[服务配置](providers.md#sensenova-decision-4b)和[视频定位示例](locate.md#定位单个视频里的事件)。
 
 ## Cloudflare Clef 能力与限制
 

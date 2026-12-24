@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { System1ProviderError } from '../../contracts/error.js'
 import type { DecisionError } from '../../contracts/error.js'
 import { locateOperation } from '../../contracts/locate.js'
-import type { LocateCapabilities, LocateInput, LocateOutput } from '../../contracts/locate.js'
+import type { ImageLocateSource, LocateCapabilities, LocateInput, LocateOutput, TextLocateSource } from '../../contracts/locate.js'
 import type { OperationImplementation } from '../../contracts/operation.js'
 import { createJsonPost, invalidProviderResponse } from '../http.js'
 import type { LiquidOptions } from './adapter.js'
@@ -12,6 +12,9 @@ import {
 
 const NAME = 'Liquid AI'
 const IMAGE_STATE = 'The source is the attached image.'
+const UNSUPPORTED_SOURCE = {
+  code: 'unsupported', message: 'Liquid AI Locate supports text and image sources.',
+} satisfies DecisionError
 
 const probability = z.number().min(0).max(1)
 const point = z.number().int().nonnegative()
@@ -59,13 +62,14 @@ export function createLiquidLocateProvider(
       })),
     },
     timeoutMs: () => options.resolveTimeoutMs?.() ?? options.timeoutMs ?? LIQUID_TIMEOUT_MS,
-    async execute(input, { model, signal }) {
-      const raw = await post('/v1/systemone', () => ({ body: wireBody(input, model) }), signal, mapHttpError)
+    async execute({ source, instructions }, { model, signal }) {
+      if (source.type === 'video') throw new System1ProviderError(UNSUPPORTED_SOURCE, 'fallback', false)
+      const raw = await post('/v1/systemone', () => ({ body: wireBody(source, instructions, model) }), signal, mapHttpError)
       const parsed = response.safeParse(raw)
       if (!parsed.success) throw invalidProviderResponse(NAME)
       const q = parsed.data.answers.q
       const completeness = q.at_least === undefined ? {} : { mayHaveMore: q.at_least }
-      if (q.type === 'spans' && input.source.type === 'text') {
+      if (q.type === 'spans' && source.type === 'text') {
         if (q.count !== undefined && q.count !== q.spans.length)
           throw invalidProviderResponse(NAME)
         const matches = q.spans.map(({ text, span: [start, end], found }) => ({
@@ -73,7 +77,7 @@ export function createLiquidLocateProvider(
         }))
         return { model: parsed.data.model, result: { matches, ...completeness } }
       }
-      if (q.type === 'boxes' && input.source.type === 'image') {
+      if (q.type === 'boxes' && source.type === 'image') {
         if (q.count !== undefined && q.count !== q.boxes.length)
           throw invalidProviderResponse(NAME)
         const matches = q.boxes.map(({ box, found, confidence }) => ({
@@ -88,7 +92,7 @@ export function createLiquidLocateProvider(
   }
 }
 
-function wireBody({ source, instructions }: LocateInput, model: string) {
+function wireBody(source: TextLocateSource | ImageLocateSource, instructions: string, model: string) {
   if (source.type === 'text')
     return { model, state: source.text, questions: { q: { type: 'spans', instructions } } }
   return {
@@ -99,11 +103,12 @@ function wireBody({ source, instructions }: LocateInput, model: string) {
   }
 }
 
-function checkInput(input: LocateInput, model: string): DecisionError | undefined {
-  const state = input.source.type === 'text' ? input.source.text : IMAGE_STATE
-  if (Buffer.byteLength(state) + Buffer.byteLength(input.instructions) > LIQUID_MAX_QUESTION_TEXT_BYTES)
+function checkInput({ source, instructions }: LocateInput, model: string): DecisionError | undefined {
+  if (source.type === 'video') return UNSUPPORTED_SOURCE
+  const state = source.type === 'text' ? source.text : IMAGE_STATE
+  if (Buffer.byteLength(state) + Buffer.byteLength(instructions) > LIQUID_MAX_QUESTION_TEXT_BYTES)
     return { code: 'limit_exceeded', message: 'Liquid AI Locate exceeds 250,000 bytes of text for one question.' }
-  if (Buffer.byteLength(JSON.stringify(wireBody(input, model))) >= LIQUID_MAX_BODY_BYTES)
+  if (Buffer.byteLength(JSON.stringify(wireBody(source, instructions, model))) >= LIQUID_MAX_BODY_BYTES)
     return { code: 'limit_exceeded', message: 'Liquid AI requires an encoded request body under 4.5 MB.' }
 }
 

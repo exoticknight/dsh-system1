@@ -1,7 +1,7 @@
 {
   "name": "dsh-system1",
-  "version": "0.10.0",
-  "description": "Let agents and plugins classify content and locate supporting evidence using decision models.",
+  "version": "0.11.0",
+  "description": "The ultimate System1 plugin for DeepSeek Harness. Classify content, locate evidence, and extract fields with local or hosted models.",
   "icon": "./icon.png",
   "license": "Apache-2.0",
   "keywords": [
@@ -62,6 +62,12 @@
     },
     "./providers/laya/locale/*.json": "./locale/providers/laya/*.json",
     "./providers/laya/icon": "./assets/provider-icons/laya.png",
+    "./providers/sensenova": {
+      "types": "./lib/providers/sensenova/index.d.ts",
+      "import": "./lib/providers/sensenova/index.js"
+    },
+    "./providers/sensenova/locale/*.json": "./locale/providers/sensenova/*.json",
+    "./providers/sensenova/icon": "./assets/provider-icons/sensenova.svg",
     "./providers/chinese-decision": {
       "types": "./lib/providers/chinese-decision/index.d.ts",
       "import": "./lib/providers/chinese-decision/index.js"
@@ -146,9 +152,19 @@
   },
   "files": [
     "lib",
+    "!lib/providers/baseten/**",
+    "!lib/providers/heygen/**",
+    "!lib/providers/microsoft/**",
+    "!lib/providers/openai/**",
+    "!lib/providers/volcengine/**",
     "!lib/types/contracts/**",
     "!lib/types/providers/**",
     "locale",
+    "!locale/providers/baseten/**",
+    "!locale/providers/heygen/**",
+    "!locale/providers/microsoft/**",
+    "!locale/providers/openai/**",
+    "!locale/providers/volcengine/**",
     "icon.png",
     "assets/provider-icons",
     "LICENSE",

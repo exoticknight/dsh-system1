@@ -65,7 +65,8 @@ const credentials = {
 
 const primitives = {
   noul: ['Yes / No', '是非判断'],
-  choice: ['Choice', '选项判断'],
+  choice: ['Single choice', '单选'],
+  multi_choice: ['Multi-select', '多选'],
   score: ['Score', '评分'],
   box: ['Bounding box', '定位框'],
 } as const

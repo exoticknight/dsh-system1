@@ -4,14 +4,16 @@ import {
   credentialRef,
   isCredentialRefName,
 } from '@deepseek-ai/dsh-credentials'
-import { decideOperation, locateOperation } from '../../index.js'
+import { decideOperation, extractOperation, locateOperation } from '../../index.js'
 import { createLiquidProvider } from './adapter.js'
 import type { LiquidOptions } from './adapter.js'
 import { createLiquidLocateProvider } from './locate.js'
+import { createLiquidExtractProvider } from './extract.js'
 import { LIQUID_BASE_URL } from './models.js'
 
 export { createLiquidProvider, type LiquidOptions } from './adapter.js'
 export { createLiquidLocateProvider } from './locate.js'
+export { createLiquidExtractProvider } from './extract.js'
 export { LIQUID_MODELS } from './models.js'
 
 export interface Config {
@@ -61,6 +63,7 @@ export function apply(ctx: Context, config: Config | RuntimeConfig) {
   const locate = createLiquidLocateProvider(options)
   ctx.effect(() => ctx.system1.registerImplementation(decideOperation, config.id, decide))
   ctx.effect(() => ctx.system1.registerImplementation(locateOperation, config.id, locate))
+  ctx.effect(() => ctx.system1.registerImplementation(extractOperation, config.id, createLiquidExtractProvider(options)))
 }
 
 function readConfigValue<T>(value: T | Volatile<T> | undefined): T | undefined {

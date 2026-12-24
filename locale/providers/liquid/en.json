@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Liquid AI",
-    "description": "Connects to Liquid AI models for structured decisions and text/image location."
+    "description": "Connects to Liquid AI models for decisions, text/image location, and typed text extraction."
   }
 }

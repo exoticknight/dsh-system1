@@ -58,6 +58,8 @@ system1Entry.config = {
 const compose = () => composeEntries([patches], (message) => {
   throw new Error(message)
 })
+const senseNova = patches[0].insert.find(({ id }) => id === 'system1-sensenova')
+assert.equal(senseNova?.disabled, true, 'SenseNova must be opt-in.')
 const chineseDecision = patches[0].insert.find(({ id }) => id === 'system1-chinese-decision')
 const gemini = patches[0].insert.find(({ id }) => id === 'system1-gemini')
 assert.equal(gemini?.disabled, true)
@@ -130,6 +132,19 @@ const toolNames = () => (usesRootRegistry ? ctx.tools.getAll() : ctx.tools.schem
 let fixtureModel = 'chinese-decision-2b'
 const probeRequests = []
 const fixture = createServer(async (req, res) => {
+  if (req.method === 'POST' && req.url === '/extract/v1/systemone') {
+    assert.equal(req.headers.authorization, 'Bearer host-extract-offline-fixture')
+    const chunks = []
+    for await (const chunk of req) chunks.push(chunk)
+    assert.deepEqual(JSON.parse(Buffer.concat(chunks).toString()), {
+      model: 'd1.3', state: '😀Total: 12 EUR',
+      questions: { total: { type: 'number', instructions: 'Read the total.', unit: 'EUR' } },
+    })
+    return res.writeHead(200, { 'content-type': 'application/json' })
+      .end(JSON.stringify({ model: 'd1.3', answers: {
+        total: { type: 'number', number: 12, unit: 'EUR', text: '12 EUR', span: [8, 14], found: 0.99 },
+      } }))
+  }
   const model = req.url?.startsWith('/switch/') ? fixtureModel : 'chinese-decision-0.8b'
   if (req.method === 'POST' && req.url?.endsWith('/v1/systemone')) {
     const chunks = []
@@ -161,12 +176,17 @@ try {
   assert.equal(chineseModels(), undefined)
   assert.equal(decisionModels('gemini'), undefined, 'Gemini must start disabled')
   assert.equal(decisionModels('openrouter'), undefined, 'OpenRouter must start disabled')
+  assert.equal(decisionModels('sensenova'), undefined)
   assert.equal(decisionModels('hindsight'), undefined, 'Hindsight must start disabled')
   fixture.listen(0, '127.0.0.1')
   await once(fixture, 'listening')
   const fixtureURL = `http://127.0.0.1:${fixture.address().port}`
+  const liquid = patches[0].insert.find(({ id }) => id === 'system1-liquid')
+  liquid.config = { ...liquid.config, baseURL: `${fixtureURL}/extract`, apiKeyEnv: 'SYSTEM1_HOST_EXTRACT_FIXTURE_KEY' }
+  process.env.SYSTEM1_HOST_EXTRACT_FIXTURE_KEY = 'host-extract-offline-fixture'
   chineseDecision.config = { ...chineseDecision.config, baseURL: `${fixtureURL}/switch`, model: 'chinese-decision-0.8b' }
   chineseDecision.disabled = false
+  senseNova.disabled = false
   gemini.disabled = false
   patches[0].insert.find(({ id }) => id === 'system1-openrouter').disabled = false
   await ctx.loader.root.update(compose())
@@ -177,6 +197,12 @@ try {
     const { value } = await catalog.next()
     const models = (operationId, providerId) => value.operations.find(({ id }) => id === operationId)
       .providers.find(({ id }) => id === providerId).models.models
+    assert.deepEqual(models('decide', 'sensenova').map(({ id, inputs }) => [id, inputs]),
+      [['SenseNova-Decision', ['text', 'image', 'video']]])
+    assert.deepEqual(models('locate', 'sensenova')[0].inputs, ['image', 'video'])
+    assert.deepEqual(value.providerComponents.find(({ rowId }) => rowId === senseNova.id), {
+      rowId: senseNova.id, moduleName: senseNova.name, providerId: 'sensenova',
+    })
     assert.deepEqual(models('decide', 'openrouter').map(({ id }) => id), [
       'perplexity/pplx-decider-v1.3:free',
       'antdigital/lingdt-decision-fast-1.0:free',
@@ -190,7 +216,10 @@ try {
     assert.ok(models('decide', 'nace')[0].aliases.includes('drex-max-finance'))
     assert.deepEqual(models('locate', 'nace').map(({ id }) => id), ['drex-max-locate', 'drex-max-box'])
     assert.ok(models('decide', 'liquid').some(({ id }) => id === 'd1.3'))
+    assert.deepEqual(models('decide', 'liquid').filter(model => model.multiChoice).map(model => model.id),
+      ['d1.2', 'd1.2-ultra', 'd1.3', 'd1.3-ultra'])
     assert.deepEqual(models('locate', 'liquid').map(({ id }) => id), ['d1.2', 'd1.2-ultra', 'd1.3', 'd1.3-ultra'])
+    assert.deepEqual(models('extract', 'liquid').map(({ id }) => id), ['d1.2', 'd1.2-ultra', 'd1.3', 'd1.3-ultra'])
     assert.deepEqual(value.providerComponents?.find(({ rowId }) => rowId === chineseDecision.id), {
       rowId: chineseDecision.id,
       moduleName: chineseDecision.name,
@@ -230,6 +259,7 @@ try {
       assert.deepEqual(result.questions, [
         { primitive: 'noul', status: 'ok' },
         { primitive: 'choice', status: 'ok' },
+        { primitive: 'multi_choice', status: 'unsupported' },
         { primitive: 'score', status: 'ok' },
         { primitive: 'box', status: 'unsupported' },
       ])
@@ -338,7 +368,7 @@ try {
     cancelled.answers.q.status === 'error' ? cancelled.answers.q.error.code : undefined,
     'cancelled',
   )
-  for (const provider of ['typesafe', 'laya', 'nace', 'cloudflare', 'meragpt', 'liquid', 'chinese-decision']) {
+  for (const provider of ['typesafe', 'laya', 'nace', 'cloudflare', 'meragpt', 'liquid', 'chinese-decision', 'sensenova']) {
     const result = await ctx.system1.decide({
       state: 'fixture',
       questions: { q: { type: 'noul', instructions: 'yes?' } },
@@ -420,6 +450,22 @@ try {
   assert.equal(locateCall.isError, false, JSON.stringify(locateCall))
   assert.equal(locateCall.value.reason, 'no_applicable_model')
   assert.equal(locateCall.value.meta.attempts[0].kind, 'skipped')
+  const extract = { enabled: true, agentEnabled: true, defaultModel: { provider: 'liquid', model: 'd1.3' } }
+  await changeCatalog(system1Entry.id, 'operations', { locate, extract })
+  assert.deepEqual(toolNames().sort(), ['system1_decide', 'system1_extract', 'system1_locate'])
+  const extractCall = await executeTool({
+    callId: 'host-probe-extract',
+    name: 'system1_extract',
+    arguments: { text: '😀Total: 12 EUR', fields: { total: { type: 'number', instructions: 'Read the total.', unit: 'EUR' } } },
+    signal: new AbortController().signal,
+  })
+  assert.equal(extractCall.isError, false, JSON.stringify(extractCall))
+  assert.equal(extractCall.value.status, 'ok')
+  assert.deepEqual(extractCall.value.fields.total.answer, {
+    type: 'number', value: 12, unit: 'EUR',
+    evidence: { text: '12 EUR', start: 8, end: 14 }, presenceProbability: 0.99,
+  })
+  assert.deepEqual(extractCall.value.meta.executed, extract.defaultModel)
   await changeCatalog(system1Entry.id, 'operations', { locate: { ...locate, agentEnabled: false } })
   assert.deepEqual(toolNames(), ['system1_decide'])
   agentTool.disabled = true
@@ -466,12 +512,13 @@ try {
     }, null, 2))
   }
   console.log(
-    `Installed dsh ${manifest.version} loader mounted the service and bundled providers; provider settings, Decision fallback and Locate tool registration and routing passed.`,
+    `Installed dsh ${manifest.version} loader mounted the service and bundled providers; provider settings, Decision fallback, Locate routing and Extract tool execution passed.`,
   )
   await ctx.loader.root.stop()
   assert.equal(ctx.get('system1'), undefined)
   assert.deepEqual(toolNames(), [])
 } finally {
+  delete process.env.SYSTEM1_HOST_EXTRACT_FIXTURE_KEY
   await fiber.dispose()
   if (fixture.listening) await new Promise((resolve) => fixture.close(resolve))
 }

@@ -1,6 +1,7 @@
 /** Loader row IDs are stable even when a user renames a runtime instance. */
 export declare const bundledProviderModules: {
     readonly typesafe: 'dsh-system1/providers/typesafe';
+    readonly sensenova: 'dsh-system1/providers/sensenova';
     readonly laya: 'dsh-system1/providers/laya';
     readonly 'chinese-decision': 'dsh-system1/providers/chinese-decision/desktop';
     readonly meragpt: 'dsh-system1/providers/meragpt';

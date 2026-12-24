@@ -15,6 +15,9 @@ const IMAGE_MODEL = 'drex-max-box'
 const MAX_STATE_POINTS = 28_000
 const MAX_INSTRUCTION_POINTS = 4_000
 const MAX_DATA_URL_LENGTH = 4_000_000
+const UNSUPPORTED_SOURCE = {
+  code: 'unsupported', message: 'Nace model does not support this Locate source.',
+} satisfies DecisionError
 
 const score = z.number().min(0).max(1)
 const point = z.number().int().nonnegative()
@@ -80,15 +83,13 @@ export function createNaceLocateProvider(
         }))
         return { model: parsed.data.model, result: { matches } }
       }
-      throw new System1ProviderError({
-        code: 'unsupported',
-        message: 'Nace model does not support this Locate source.',
-      }, 'fallback')
+      throw new System1ProviderError(UNSUPPORTED_SOURCE, 'fallback', false)
     },
   }
 }
 
 function checkInput({ source, instructions }: LocateInput): DecisionError | undefined {
+  if (source.type === 'video') return UNSUPPORTED_SOURCE
   if (exceedsCodePoints(instructions.trim(), MAX_INSTRUCTION_POINTS))
     return { code: 'limit_exceeded', message: 'Nace Locate instructions exceed 4,000 Unicode code points.' }
   if (source.type === 'text') {

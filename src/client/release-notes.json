@@ -1,40 +1,40 @@
 {
-  "0.10.0": {
-    "id": "0.10.0",
-    "version": "0.10.0",
+  "0.11.0": {
+    "id": "0.11.0",
+    "version": "0.11.0",
     "highlights": {
       "zh": [
         {
           "kind": "added",
-          "title": "在提供商设置中测试连接",
-          "description": "保存配置后，选定模型并确认发送合成样例，查看各项决策结果、耗时和上游报告的费用。"
+          "title": "在本机使用 SenseNova Decision 4B",
+          "description": "启动本机服务后，在「组件」中启用 SenseNova。可处理文本、图片和视频，也能在「定位」中框选图片目标，或返回视频事件的起止秒数。"
         },
         {
           "kind": "added",
-          "title": "按能力筛选模型",
-          "description": "组合免费线路、本地部署、输入类型和定位能力，筛选主备模型。"
+          "title": "从原文提取字段",
+          "description": "在「操作 → 提取」中启用提取并选择 Liquid AI 主模型，提取文本、数值和日期，并查看对应的原文片段。提取工具可单独启用。"
         },
         {
           "kind": "added",
-          "title": "用 OpenRouter 免费线路做图文决策",
-          "description": "选择 Perplexity Decider Flash v1.3 或 Perplexity Decider v1.3（图文），即可用文本或单张 PNG、JPEG、WebP 图片做是非判断、分类和评分。原有标准版选项仍仅支持文本，主备设置不变。"
+          "title": "一次选择多个标签",
+          "description": "在「操作 → 决策」中按「多选」筛选模型。Liquid AI 原生支持多选。SenseNova 在一次请求中逐项判断，结果标记为近似。"
         }
       ],
       "en": [
         {
           "kind": "added",
-          "title": "Test a connection in provider settings",
-          "description": "Save your settings, select a model and confirm a synthetic request to see results by primitive, latency and any reported cost."
+          "title": "Run SenseNova Decision 4B locally",
+          "description": "Start the local server and enable SenseNova under Components. Make decisions on text, images and video, or use Locate to find an object in an image or an event’s start and end times in seconds."
         },
         {
           "kind": "added",
-          "title": "Filter models by capability",
-          "description": "Combine free routes, local deployment, input types and Locate compatibility to narrow your default and fallback choices."
+          "title": "Extract fields from text",
+          "description": "Under Operations → Extract, enable Extract and choose a default Liquid AI model to read text, numbers and dates with supporting excerpts. Enable the Extract tool separately."
         },
         {
           "kind": "added",
-          "title": "Text and image decisions on free OpenRouter routes",
-          "description": "Choose Perplexity Decider Flash v1.3 or Perplexity Decider v1.3 (text and image) for yes/no questions, classification, and scoring on text or one PNG, JPEG, or WebP image. The existing standard option remains text-only, and your primary and fallback settings stay the same."
+          "title": "Select multiple labels",
+          "description": "Filter models by Multi-select under Operations → Decision. Liquid AI supports multi-select natively. SenseNova checks each option in one request and marks the result as approximate."
         }
       ]
     }

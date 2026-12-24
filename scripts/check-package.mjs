@@ -51,8 +51,8 @@ try {
   const consumer = `import { Context, Service as CordisService } from '@deepseek-ai/cordis'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
-import Service, { decideOperation, System1OperationDisabledError } from 'dsh-system1'
-import { defineOperation, toUtf16Range, type DecideImplementation, type LocateResult, type Questions, type TextLocateSource } from 'dsh-system1/contracts'
+import Service, { decideOperation, extractOperation, System1OperationDisabledError } from 'dsh-system1'
+import { defineOperation, toUtf16Range, type DecideImplementation, type ExtractInput, type LocateResult, type Questions, type TextLocateSource } from 'dsh-system1/contracts'
 import type {} from 'dsh-system1/client'
 import { findProviderModel } from 'dsh-system1/providers'
 import * as providers from 'dsh-system1/providers'
@@ -79,6 +79,10 @@ for (const {id} of LOCAL_SYSTEMONE_MODELS)
 const publicBundle=readFileSync(new URL('../cordis.patch.yml',import.meta.resolve('dsh-system1')),'utf8')
 for (const id of ['volcengine','microsoft','openai','baseten','heygen']) {
   assert.ok(!publicBundle.includes('id: system1-'+id), 'Pending provider is bundled: '+id)
+  for (const dir of ['lib', 'locale']) {
+    const path = new URL('../'+dir+'/providers/'+id+'/', import.meta.resolve('dsh-system1'))
+    assert.ok(!existsSync(path), 'Unpublished provider files found: '+path)
+  }
   assert.throws(
     ()=>import.meta.resolve('dsh-system1/providers/'+id),
     {code:'ERR_PACKAGE_PATH_NOT_EXPORTED'},
@@ -88,6 +92,7 @@ const newProviders: Record<string, string> = {
   gemini: 'gemini-decision-2',
   openrouter: 'antdigital/lingdt-decision-fast-1.0:free',
   ollama: 'tev1:0.8b', 'llama-cpp': 'd1-2b-gguf', omai: 'vlx-decide-1.0-2b',
+  sensenova: 'SenseNova-Decision',
   hindsight: 'hs-decide-1-flash', 'local-systemone': 'compatible',
 }
 for (const [providerId, model] of Object.entries(newProviders)) {
@@ -102,6 +107,10 @@ for (const [providerId, model] of Object.entries(newProviders)) {
     assert.ok(manifest.models.some(({id})=>id===model), 'Missing model '+model)
   if (providerId==='gemini' && manifest.kind==='fixed')
     assert.deepEqual(manifest.models.find(({id})=>id===model)?.inputs,['text','image','audio','video','document'])
+  if (providerId==='sensenova' && manifest.kind==='fixed') {
+    assert.deepEqual(manifest.models[0]?.inputs,['text','image','video'])
+    assert.ok(ctx.system1.getCatalog().operations.find(({id})=>id==='locate')?.providers.some(({id})=>id===providerId))
+  }
   if (providerId==='hindsight' && manifest.kind==='fixed')
     assert.deepEqual(manifest.models.find(({id})=>id===model)?.inputs,['text'])
   for(const locale of ['en','zh']) {
@@ -126,7 +135,7 @@ const value:'a'|'b'=result.answers.topic.answer.value
 if(value!=='a'||typeof typesafe.apply!=='function')throw new Error('Invalid TypeSafe public entry')
 if(!TYPESAFE_MODELS.some(({id})=>id==='jev-latest')||!LAYA_MODELS.some(({id})=>id==='auto'))throw new Error('Missing provider model catalog')
 if(typeof chineseDecision.apply!=='function'||typeof chineseDecision.createChineseDecisionProvider!=='function'||chineseDecision.CHINESE_DECISION_MODELS[0]?.id!=='chinese-decision-0.8b')throw new Error('Missing Chinese Decision opt-in provider entry')
-if(typeof liquid.apply!=='function'||typeof liquid.createLiquidProvider!=='function'||liquid.LIQUID_MODELS[0]?.id!=='d1.2')throw new Error('Missing Liquid AI provider entry')
+if(typeof liquid.apply!=='function'||typeof liquid.createLiquidProvider!=='function'||typeof liquid.createLiquidExtractProvider!=='function'||liquid.LIQUID_MODELS[0]?.id!=='d1.2')throw new Error('Missing Liquid AI provider entry')
 for(const provider of ['liquid','chinese-decision/desktop']) {
   for(const entry of ['icon','locale/en.json','locale/zh.json']) {
     const url=import.meta.resolve('dsh-system1/providers/'+provider+'/'+entry)
@@ -144,7 +153,7 @@ const switchedService=await switches.plugin(Service,{operations:{
   decide:{enabled:false},
   locate:{enabled:true},
 }})
-assert.deepEqual(Object.fromEntries(switches.system1.getCatalog().operations.map(({id,route})=>[id,route.enabled])),{decide:false,locate:true})
+assert.deepEqual(Object.fromEntries(switches.system1.getCatalog().operations.map(({id,route})=>[id,route.enabled])),{decide:false,locate:true,extract:false})
 await assert.rejects(switches.system1.decide({state:'fixture',questions,model:{provider:'test',model:'fixture'}}),System1OperationDisabledError)
 const noLocateRoute=await switches.system1.locate({source:{type:'text',text:'fixture'},instructions:'Find fixture'})
 assert.ok(noLocateRoute.status==='error'&&noLocateRoute.reason==='no_applicable_model')
@@ -185,8 +194,13 @@ globalThis.fetch=async (resource,init)=>{
     return Response.json({model:'drex-max-locate',answers:{q:{type:'locate',spans:[{start:3,end:4,text:'乙',score:0.8}]}}})
   }
   const model=typeof body.model==='string'?(id==='cloudflare'?undefined:body.model):id==='laya'?'laya-fixture':undefined
-  const answers=Object.fromEntries(Object.entries(body.questions as Record<string,{type:string}>).flatMap(([key,question])=>{
+  const answers=Object.fromEntries(Object.entries(body.questions as Record<string,{type:string}>).flatMap<readonly [string,unknown]>(([key,question])=>{
     if(key==='bad')return []
+    if(question.type==='number'){
+      assert.equal(id,'liquid')
+      assert.equal(body.state,'Total: 12 EUR')
+      return [[key,{type:'number',number:12,unit:'EUR',text:'12 EUR',span:[7,13],found:0.98}]]
+    }
     const value=question.type==='box'
       ? {type:'box',box:{top:0.1,bottom:0.9,left:0.2,right:0.8}}
       : question.type==='boxes'
@@ -274,6 +288,7 @@ const combinedService=await combined.plugin(Service,{
   fallbackModels:[{provider:'typesafe',model:'jev-preview'}],
   operations:{
     'example.count-words':{defaultModel:{provider:'example',model:'local-v1'},agentEnabled:true},
+    extract:{defaultModel:{provider:'liquid',model:'d1.3'},agentEnabled:true},
     locate:{
       defaultModel:{provider:'nace',model:'drex-max-locate'},
       fallbackModels:[{provider:'liquid',model:'d1.2'}],
@@ -317,6 +332,13 @@ assert.equal(imageResult.matches[0].right,0.4)
 assert.equal(imageResult.mayHaveMore,true)
 assert.equal(imageResult.meta.attempts[0]?.kind,'skipped')
 assert.deepEqual(traffic.slice(beforeImage).map(({provider})=>provider),['liquid'])
+const extraction={text:'Total: 12 EUR',fields:{total:{type:'number',instructions:'Read the total.'}}} as const satisfies ExtractInput
+const extracted=await combined.system1.extract(extraction)
+assert.ok(extracted.status==='ok' && extracted.fields.total.status==='ok')
+const amount:number|null=extracted.fields.total.answer.value
+assert.equal(amount,12)
+assert.deepEqual(extracted.meta.executed,{provider:'liquid',model:'d1.3'})
+assert.equal(combined.system1.getCatalog().operations.find(({id})=>id===extractOperation.id)?.agentAvailable,true)
 const decideTool=tools.registered.get('system1_decide')
 assert.ok(decideTool)
 const toolResult=await decideTool.execute({
@@ -346,11 +368,12 @@ assert.equal(traffic.length,beforeCancel+1)
 await toolPlugin.dispose()
 assert.equal(tools.registered.has('system1_decide'),false)
 assert.equal(tools.registered.has('system1_locate'),false)
+assert.equal(tools.registered.has('system1_extract'),false)
 assert.equal(combined.system1.getCatalog().operations.find(({id})=>id==='locate')?.agentAvailable,false)
 await toolHost.dispose()
 await combinedProviders.dispose()
 await combinedService.dispose()
-console.log('Packed entry points, standalone (including opt-in OpenRouter) and bundled mounts, decision and locate calls, and dynamic Agent tools passed against offline fixtures.')
+console.log('Packed entry points, standalone and bundled mounts, Decision, Locate and Extract, and dynamic Agent tools passed against offline fixtures.')
 `
   writeFileSync(join(work, 'consumer.ts'), consumer)
   writeFileSync(join(work, 'operation.ts'), readFileSync(join(work, 'node_modules/dsh-system1/examples/operation.ts')))

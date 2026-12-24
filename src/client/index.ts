@@ -16,6 +16,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import { CHINESE_DECISION_DESKTOP_MODEL, CHINESE_DECISION_DEFAULT_BASE_URL } from '../providers/chinese-decision/models.js'
 import { bundledProviderId, bundledProviderModules, isLocalProvider } from '../bundled-providers.js'
 import type { BundledProviderId } from '../bundled-providers.js'
+import { normalizeSenseNovaBaseURL, SENSENOVA_BASE_URL } from '../providers/sensenova/config-fields.js'
 import { LIQUID_BASE_URL } from '../providers/liquid/models.js'
 import {
   COMPATIBLE_OMAI, HINDSIGHT_LOCAL_BASE_URL, SUPPORTED_OMAI, VERIFIED_HINDSIGHT, VERIFIED_LEMONDECIDER, VERIFIED_LLAMA_CPP, VERIFIED_OLLAMA,
@@ -96,6 +97,7 @@ const en = {
   freeRoute: 'Free route',
   filterModels: 'Filter models',
   filterLocal: 'Local',
+  filterMulti: 'Multi-select',
   filterLocate: 'Also supports Locate',
   clearFilters: 'Clear filters',
   matches: 'Providers: {providers} · Models: {models}',
@@ -199,11 +201,16 @@ const en = {
   keyUnavailable: 'The DSH credential service is unavailable.',
   typesafeSummary: 'Configure the TypeSafe endpoint and its API Key.',
   layaSummary: 'Configure the Laya endpoint and optional API Key.',
+  providerSenseNova: 'SenseNova',
+  senseNovaSummary: 'Use SenseNova Decision 4B for local decisions, object detection and video time ranges.',
+  senseNovaEndpointHint: 'Start the local server, then enter its root URL, for example http://127.0.0.1:18777.',
+  senseNovaTimeoutHint: 'Milliseconds. Defaults to 120,000. Longer videos may need more time.',
+  senseNovaInvalid: 'Enter a loopback HTTP or HTTPS address without a path.',
   chineseDecisionSummary: 'Connect a self-hosted Chinese Decision server.',
   chineseDecisionEndpoint: 'Service base URL',
   chineseDecisionEndpointHint: 'Enter the server base URL. DSH uses the model deployed there. No API key is required.',
   chineseDecisionTimeoutHint: 'Milliseconds. Defaults to 10,000; increase it for larger checkpoints or batches.',
-  liquidSummary: 'Configure Liquid AI and its API Key.',
+  liquidSummary: 'Use Liquid AI for decisions (including multi-select), location, and typed text extraction.',
   liquidEndpoint: 'Liquid AI API base URL',
   liquidEndpointHint: 'Include /decisions in the base URL. The plugin appends /v1/systemone.',
   timeoutLiquidHint: 'Leave blank to use Liquid AI’s 10,000 ms default.',
@@ -262,6 +269,7 @@ const zh = {
   freeRoute: '免费线路',
   filterModels: '筛选模型',
   filterLocal: '本地部署',
+  filterMulti: '多选',
   filterLocate: '兼容定位',
   clearFilters: '清除筛选',
   matches: '{providers} 个提供商 · {models} 个选项',
@@ -365,11 +373,16 @@ const zh = {
   keyUnavailable: 'DSH 凭据服务暂不可用。',
   typesafeSummary: '配置 TypeSafe 接口地址和 API Key。',
   layaSummary: '配置 Laya 接口地址和可选 API Key。',
+  providerSenseNova: 'SenseNova',
+  senseNovaSummary: '使用本机 SenseNova Decision 4B 处理文本、图片和视频决策，框选图片目标或定位视频事件。',
+  senseNovaEndpointHint: '请先启动本机服务，再填写根地址，例如 http://127.0.0.1:18777。',
+  senseNovaTimeoutHint: '单位为毫秒，默认 120,000；视频较长时可适当增加。',
+  senseNovaInvalid: '请输入本机回环 HTTP 或 HTTPS 地址，不要附加路径。',
   chineseDecisionSummary: '接入自托管的 Chinese Decision 服务。',
   chineseDecisionEndpoint: '服务根地址',
   chineseDecisionEndpointHint: '填写服务根地址。DSH 使用该地址部署的模型，无需 API Key。',
   chineseDecisionTimeoutHint: '单位为毫秒，默认 10,000；较大模型或多题请求可以适当加长。',
-  liquidSummary: '配置 Liquid AI 服务和 API Key。',
+  liquidSummary: '用 Liquid AI 做决策（含多选）、定位和文本字段提取。',
   liquidEndpoint: 'Liquid AI API 根地址',
   liquidEndpointHint: '根地址包含 /decisions；插件会自动拼接 /v1/systemone。',
   timeoutLiquidHint: '留空使用 Liquid AI 的 10,000 ms 默认值。',
@@ -475,6 +488,16 @@ const PROVIDERS: ReadonlyArray<ProviderSettings> = [
     endpointHint: 'layaEndpointHint',
     timeoutHint: 'timeoutLayaHint',
     baseURL: 'http://127.0.0.1:8000',
+  },
+  {
+    id: 'sensenova',
+    rowId: 'system1-sensenova',
+    label: 'providerSenseNova',
+    summary: 'senseNovaSummary',
+    endpointLabel: 'chineseDecisionEndpoint',
+    endpointHint: 'senseNovaEndpointHint',
+    timeoutHint: 'senseNovaTimeoutHint',
+    baseURL: SENSENOVA_BASE_URL,
   },
   {
     id: 'chinese-decision',
@@ -804,6 +827,7 @@ function modelLabel(t: Copy, provider: string, id: string) {
     if (id === OPENROUTER_FLASH_FREE_MODEL) return 'Perplexity Decider Flash v1.3'
     if (id === OPENROUTER_ANT_FREE_MODEL) return 'Ant Digital LingDT Decision Fast 1.0'
   }
+  if (provider === 'sensenova' && id === 'SenseNova-Decision') return 'SenseNova Decision 4B'
   if (id === CHINESE_DECISION_DESKTOP_MODEL) return t('providerChineseDecision')
   const key = provider === 'laya' && Object.hasOwn(LAYA_MODEL_LABELS, id) ? LAYA_MODEL_LABELS[id] : undefined
   return key ? `${t(key)} (${id})` : id
@@ -982,7 +1006,7 @@ function OperationSettings(props: {
   const [filters, setFilters] = useState<ModelFilter[]>([])
   const options = filterModelOptions(entry, props.providerKinds, filters, props.locate)
   const filterChoices: [ModelFilter, string][] = []
-  if (decide) filterChoices.push(['free', t('freeRoute')], ['local', t('filterLocal')])
+  if (decide) filterChoices.push(['free', t('freeRoute')], ['local', t('filterLocal')], ['multi_choice', t('filterMulti')])
   for (const input of entry.inputKinds) {
     if (!decide || input.id !== 'text') filterChoices.push([`input:${input.id}`, inputLabel(ctx, input)])
   }
@@ -1031,7 +1055,7 @@ function OperationSettings(props: {
           checked: enabled, label: enableLabel, disabled,
           onChange: (checked: boolean) => actions.edit('enabled', String(checked)),
         })),
-      (decide || entry.id === 'locate') && h('section', { key: 'filters', style: catalogHeadingStyle, 'aria-label': t('filterModels') },
+      (decide || entry.id === 'locate') && h('section', { key: 'filters', style: { ...catalogHeadingStyle, marginBlockStart: 16 }, 'aria-label': t('filterModels') },
         h('div', { style: { ...modelUsageStyle, alignItems: 'center' } },
           h('span', { style: { ...fieldLabelStyle, flex: 'none', marginInlineEnd: 4 } }, t('filterModels')),
           ...filterChoices.map(([id, label]) => {
@@ -1391,7 +1415,7 @@ function ProviderSettingsForm(props: {
   }, [ctx, keyRef, refresh])
   const specs = useMemo(
     () => [
-      ...(provider.endpointLabel ? [endpointSpec] : []),
+      ...(provider.endpointLabel ? [provider.id === 'sensenova' ? senseNovaEndpointSpec : endpointSpec] : []),
       ...(provider.accountId ? [accountIdSpec] : []),
       ...(provider.localModels ? [
         connectionTextSpec('model', provider.localModels),
@@ -1440,7 +1464,7 @@ function ProviderSettingsForm(props: {
         ...(provider.endpointHint ? { hint: t(provider.endpointHint) } : {}),
         overriddenLabel: t('overridden'),
         resetLabel: t('reset'),
-        invalidLabel: t('invalidEndpoint'),
+        invalidLabel: t(provider.id === 'sensenova' ? 'senseNovaInvalid' : 'invalidEndpoint'),
         ...(provider.baseURL ? { placeholder: provider.baseURL } : {}),
         disabled,
         ...view.fields.baseURL!,
@@ -1554,6 +1578,15 @@ const endpointSpec: SettingsFieldSpec = {
     if (text.trim() === '') return { kind: 'clear' }
     const normalized = normalizeEndpoint(text)
     return normalized ? { kind: 'set', value: normalized } : undefined
+  },
+}
+
+const senseNovaEndpointSpec: SettingsFieldSpec = {
+  ...endpointSpec,
+  parse: (text) => {
+    if (!text.trim()) return { kind: 'clear' }
+    const value = normalizeSenseNovaBaseURL(text)
+    return value ? { kind: 'set', value } : undefined
   },
 }
 

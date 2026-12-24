@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import { System1ProviderError } from '../../contracts/error.js'
+import type { ProviderRequest } from '../../contracts/provider.js'
+import { probeOmissions } from '../../core/decision-observation.js'
 import { findProviderModel } from '../models.js'
 import { createSystemOneDecisionImplementation } from '../systemone.js'
 import { LIQUID_BASE_URL, LIQUID_MAX_BODY_BYTES, LIQUID_MODELS, LIQUID_TIMEOUT_MS } from './models.js'
@@ -7,6 +9,12 @@ import { LIQUID_BASE_URL, LIQUID_MAX_BODY_BYTES, LIQUID_MODELS, LIQUID_TIMEOUT_M
 // Upper bound before Base64 expansion; the exact JSON limit is checked below.
 const MAX_DECODED_BYTES = LIQUID_MAX_BODY_BYTES * 3 / 4
 const billing = z.object({ usage: z.object({ cost: z.number().nonnegative() }) })
+const envelope = z.looseObject({ answers: z.record(z.string(), z.unknown()) })
+const multiChoiceWire = z.object({
+  type: z.literal('choice'),
+  choices: z.array(z.string()),
+  probabilities: z.record(z.string(), z.number()),
+})
 
 export interface LiquidOptions {
   apiKey?: string
@@ -33,7 +41,7 @@ export function createLiquidProvider(options: LiquidOptions = {}) {
     ...(options.resolveBaseURL ? { resolveBaseURL: options.resolveBaseURL } : {}),
     resolveModel: (model) => findProviderModel(LIQUID_MODELS, model),
     capabilities: {
-      primitives: ['noul', 'choice', 'score'],
+      primitives: ['noul', 'choice', 'multi_choice', 'score'],
       maxQuestions: 128,
       maxChoiceOptions: null,
       maxScoreLevels: null,
@@ -55,12 +63,19 @@ export function createLiquidProvider(options: LiquidOptions = {}) {
       },
     },
     roundedProbabilities: true,
-    serializeRequest: ({ model, state, questions, images, audio }) => {
+    serializeRequest: ({ model, state, questions, images, audio }, { baseURL, signal }) => {
       const media = (items: readonly { mediaType: string; data: string }[]) =>
         items.map(({ mediaType, data }) => ({ content_type: mediaType, base64: data }))
+      // Compatibility servers may reject the entire batch when a new question type is present.
+      const omitted = baseURL !== LIQUID_BASE_URL ? probeOmissions(signal) : undefined
       const body = {
         state,
-        questions,
+        questions: Object.fromEntries(Object.entries(questions).flatMap<readonly [string, object]>(([id, question]) => {
+          if (question.type !== 'multi_choice') return [[id, question]]
+          if (!omitted) return [[id, { ...question, type: 'choice', multiple: true }]]
+          omitted.add(id)
+          return []
+        })),
         ...(images?.length ? { images: media(images) } : {}),
         ...(audio?.length ? { audio: media(audio) } : {}),
       }
@@ -71,6 +86,26 @@ export function createLiquidProvider(options: LiquidOptions = {}) {
         })
       return { body }
     },
+    unwrapResponse: unwrapMultiChoice,
     ...(options.fetch ? { fetch: options.fetch } : {}),
   })
+}
+
+function unwrapMultiChoice(raw: unknown, request: ProviderRequest): unknown {
+  if (!Object.values(request.questions).some(({ type }) => type === 'multi_choice')) return raw
+  const parsed = envelope.safeParse(raw)
+  if (!parsed.success) return raw
+  const answers = Object.fromEntries(Object.entries(parsed.data.answers).map(([id, answer]) => {
+    if (!Object.hasOwn(request.questions, id) || request.questions[id]?.type !== 'multi_choice')
+      return [id, answer]
+    const multi = multiChoiceWire.safeParse(answer)
+    if (!multi.success) return [id, null]
+    const { choices, probabilities } = multi.data
+    // This threshold belongs to Liquid; other native multi-select models can choose differently.
+    const selected = new Set(choices)
+    if (Object.entries(probabilities).some(([key, probability]) => selected.has(key) !== (probability >= 0.5)))
+      return [id, null]
+    return [id, { ...multi.data, type: 'multi_choice' }]
+  }))
+  return { ...parsed.data, answers }
 }

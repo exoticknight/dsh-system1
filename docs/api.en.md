@@ -6,9 +6,9 @@
 
 `decide({ state, questions, images?, audio?, videos?, documents?, longContext?, model?, signal?, timeoutMs? })` accepts a named set of questions. `model` has the shape `{ provider, model }`; when omitted, the service tries its `defaultModel` and `fallbackModels` in order. If no model is available, the call throws `System1InputError`. `timeoutMs` is a positive integer in milliseconds. Its precedence is the per-call value, the selected provider's `timeoutMs` setting, then that provider's own default. TypeSafe, Laya, and Cloudflare default to 800 ms; meraGPT and Liquid AI default to 10,000 ms, and Nace to 60,000 ms. Each model attempt gets the full budget, including capability checks and the backend call.
 
-Move any legacy service-level `timeoutMs` to the corresponding provider settings. If you maintain a third-party provider, see [upgrading provider plugins](#upgrading-provider-plugins). For text passages or multiple boxes in one image, use [Locate](locate.en.md).
+Move any legacy service-level `timeoutMs` to the corresponding provider settings. If you maintain a third-party provider, see [upgrading provider plugins](#upgrading-provider-plugins). For text passages, image regions, or a video time range, use [Locate](locate.en.md). For named values grounded in source text, use [Extract](extract.en.md).
 
-The package root exports the service, error classes, and types. `dsh-system1/contracts` exports the public types, including `ProviderModel`; `dsh-system1/providers` exports `findProviderModel`. Each `dsh-system1/providers/<id>` subpath exports the Cordis plugin, a `create…Provider` factory, and its model catalog. Use `typesafe`, `laya`, `nace`, `meragpt`, `liquid`, or `cloudflare` for `<id>`. See [provider setup](providers.en.md) for connection details and model selection.
+The package root exports the service, error classes, and types. `dsh-system1/contracts` exports the public types, including `ProviderModel`; `dsh-system1/providers` exports `findProviderModel`. Each `dsh-system1/providers/<id>` subpath exports the Cordis plugin, a `create…Provider` factory, and its model catalog. For example, use `dsh-system1/providers/sensenova` for a local SenseNova server or `dsh-system1/providers/liquid` for Liquid AI. See [provider setup](providers.en.md) for connection details and model selection.
 
 You can also enable the [Chinese Decision local provider](providers.en.md#chinese-decision) or explicitly load the [OpenRouter free route](providers.en.md#choose-openrouter-for-one-call).
 
@@ -16,7 +16,7 @@ Consumer plugins declare `inject: ['system1']`. See the [consumer example](../ex
 
 ### Enable an operation
 
-Decision, Locate, and installed extension operations each have a tab in **System One** settings. The enable switch controls new calls to that operation, including calls with an explicit model. Changing it keeps the saved route, provider connections, and Agent tool preference. Requests already running continue. A disabled call rejects with `System1OperationDisabledError` carrying `operationId` before reaching a provider.
+Decision, Locate, Extract, and installed extension operations each have a tab in **System One** settings. The enable switch controls new calls to that operation, including calls with an explicit model. Changing it keeps the saved route, provider connections, and Agent tool preference. Requests already running continue. A disabled call rejects with `System1OperationDisabledError` carrying `operationId` before reaching a provider.
 
 In a headless profile, set `operations.<id>.enabled` on the service. When omitted, Decision is enabled and a newer operation stays enabled if it already has a primary model, fallbacks, or Agent tool enabled. An unconfigured newer operation starts off. Decision's route remains at the top level; for example, `operations.decide.enabled: false` pauses Decision without moving `defaultModel` or `fallbackModels`.
 
@@ -48,6 +48,8 @@ if (result.answers.topic.status === 'ok') {
 ```
 
 `noul` returns `probabilityTrue`; `choice` returns the candidate key and full `probabilities`; `score` returns an expected zero-based level and a distribution ordered by `criteria`. A `box` question returns `{ type: 'box', box: { top, bottom, left, right }, confidence? }`, with edges as fractions from 0 to 1. Probabilities and coordinates are model outputs, so consumers choose their own action thresholds.
+
+Use `{ type: 'multi_choice', instructions, criteria: { billing: 'Charges', delivery: 'Shipping' } }` when more than one category may apply. The answer has `values` (possibly empty) and independent `probabilities` covering every criterion; the probabilities need not sum to 1. Liquid d1.2/d1.3 and their Ultra variants select keys with probabilities of at least 0.5. [SenseNova](#sensenova-decision-4b-capabilities-and-limits) uses the same threshold with a batch of independent `noul` questions. The router skips models that do not advertise `multi_choice`.
 
 `images`, `audio`, `videos`, and `documents` are shared across all questions in a request. Each attachment is `{ mediaType, data }`, with standard padded Base64 in `data` and no data-URL prefix. The shared layer allows up to 16 items per type, 16 MiB per item, and 64 MiB decoded across all attachments. Providers can impose tighter limits:
 
@@ -97,7 +99,7 @@ The `dsh-system1/tool` component injects `system1` and the DSH `tools` registry 
 Arguments:
 
 - `state`: the text or JSON value to judge.
-- `questions`: an array of questions. Each has an `id` (the unique result key), a `type` (`noul`, `choice`, `score`, or `box`), string `instructions`, and the same optional `criteria` as `decide()`. `choice` requires an object mapping candidate keys to descriptions; `score` requires an array of levels from lowest to highest; `box` requires an image attachment.
+- `questions`: an array of questions with a unique `id`, a `type` (`noul`, `choice`, `multi_choice`, `score`, or `box`), string `instructions`, and the appropriate `criteria`. `choice` and `multi_choice` map option keys to descriptions; `score` takes levels from lowest to highest; `box` requires an image.
 - `images`: an optional list of image attachments in the same format as `decide()`.
 - `audio`, `videos`: optional audio and video attachment lists in the same format as `decide()`. Choose a model with the Audio or Video tag.
 - `documents`: optional PDFs in the same format as `decide()`.
@@ -106,7 +108,7 @@ Arguments:
 
 The tool returns `{ answers, model?, fallbacks? }`. `answers` maps each `id` to `{ status: 'ok', answer }` or `{ status: 'error', error: { code, message } }`. When a provider succeeds, `model` identifies the provider and actual model that ran; it is omitted when none succeeds. `fallbacks`, when present, lists non-cancelled failed attempts as `{ provider, model, error: { code, message } }` in order. The tool forwards the call's cancellation signal to `decide()` and uses the selected provider's configured or default timeout. A malformed structure fails the whole tool call; a runtime failure appears only in the affected question's result.
 
-For Locate and extension operations with a tool, `agentEnabled` controls publication to agents separately from execution. While the operation is enabled, a plugin can use the API even when `agentEnabled` is off. Publishing also requires an available primary model and the mounted tool component. See [Locate](locate.en.md).
+For [Locate](locate.en.md), [Extract](extract.en.md), and extension operations with a tool, `agentEnabled` controls publication to agents separately from execution. While the operation is enabled, a plugin can use the API even when `agentEnabled` is off. Publishing also requires an available primary model and the mounted tool component.
 
 The Decision tool description tells models that probabilities range from 0 to 1, `score.value` is a zero-based expected criteria index, `box` edges are normalized image coordinates, confidence is backend-defined and not comparable across backends, and probabilities from different models are not calibrated against each other.
 
@@ -170,7 +172,7 @@ Send up to 64 `noul`, `choice`, or `score` questions. The maximums are 255 choic
 
 ## Liquid AI capabilities and limits
 
-`dsh-system1/providers/liquid` exports the Cordis plugin, `createLiquidProvider`, `createLiquidLocateProvider`, `LiquidOptions`, and `LIQUID_MODELS` (`d1.2`, `d1.2-ultra`, `d1.3`, `d1.3-ultra`). All four Decision models support `noul`, `choice`, and `score` in requests with up to 128 questions. The state, shared media, and any one question can use up to 65,536 tokens. The backend enforces option and level counts.
+`dsh-system1/providers/liquid` exports the Cordis plugin, `createLiquidProvider`, `createLiquidLocateProvider`, `createLiquidExtractProvider`, `LiquidOptions`, and `LIQUID_MODELS` (`d1.2`, `d1.2-ultra`, `d1.3`, `d1.3-ultra`). All four Decision models support `noul`, `choice`, `multi_choice`, and `score` in requests with up to 128 questions. The state, shared media, and any one question can use up to 65,536 tokens. The backend enforces option and level counts.
 
 Pass media in `images` and `audio`. The adapter returns `limit_exceeded` if the encoded JSON body reaches 4.5 MB. See [Liquid AI setup](providers.en.md#liquid-ai) for connection and media limits and [live text, image, and audio results](testing.en.md#liquid-ai-live-probe).
 
@@ -188,6 +190,12 @@ const result = await ctx.system1.decide({
   },
 })
 ```
+
+## SenseNova Decision 4B capabilities and limits
+
+`dsh-system1/providers/sensenova` exports the Cordis plugin, `createSenseNovaProvider`, `createSenseNovaLocateProvider`, `SenseNovaOptions`, and `SENSENOVA_MODELS`. Use `{ provider: 'sensenova', model: 'SenseNova-Decision' }` in the bundled profile. Decision supports `noul`, `choice`, `score`, `box`, and adapted `multi_choice`. The adapter submits one `noul` per option in the same request and sets `meta.approximate: true`. The 256-question budget counts each expanded option separately. Choice allows up to 255 options, with at least two for media input; Score allows up to 10 levels.
+
+Use `images` for JPEG/PNG or `videos` for one MP4, in separate Decision requests. `box` requires exactly one image. For Locate, use `source: { type: 'video', video }` with MP4 or `source: { type: 'image', image }` with JPEG/PNG. These calls return one interval or one box respectively. See [provider setup](providers.en.md#sensenova-decision-4b) and the [video Locate example](locate.en.md#locate-an-event-in-one-video).
 
 ## Cloudflare Clef capabilities and limits
 

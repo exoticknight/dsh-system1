@@ -25,7 +25,7 @@ import { NACE_MODELS } from '../../src/providers/nace/models.js'
 import { createTypesafeProvider } from '../../src/providers/typesafe/adapter.js'
 import { TYPESAFE_MODELS } from '../../src/providers/typesafe/models.js'
 
-const allPrimitives: readonly Primitive[] = ['noul', 'choice', 'score', 'box']
+const allPrimitives: readonly Primitive[] = ['noul', 'choice', 'score', 'box', 'multi_choice']
 
 interface ProviderSuite {
   id: string
@@ -39,14 +39,14 @@ const suites: readonly ProviderSuite[] = [
     id: 'typesafe',
     models: TYPESAFE_MODELS,
     create: (fetch) => createTypesafeProvider({ apiKey: 'fixture-only', fetch }),
-    supports: (model, primitive) => primitive !== 'box' ||
-      ['jev-1.16.0', 'jev-1.14.0', 'jev-preview'].includes(model),
+    supports: (model, primitive) => primitive !== 'multi_choice' &&
+      (primitive !== 'box' || ['jev-1.16.0', 'jev-1.14.0', 'jev-preview'].includes(model)),
   },
   {
     id: 'laya',
     models: LAYA_MODELS,
     create: (fetch) => createLayaProvider({ fetch }),
-    supports: (_model, primitive) => primitive !== 'box',
+    supports: (_model, primitive) => primitive !== 'box' && primitive !== 'multi_choice',
   },
   {
     id: 'liquid',
@@ -58,13 +58,13 @@ const suites: readonly ProviderSuite[] = [
     id: 'meragpt',
     models: MERAGPT_MODELS,
     create: (fetch) => createMeraGptProvider({ apiKey: 'fixture-only', fetch }),
-    supports: (_model, primitive) => primitive !== 'box',
+    supports: (_model, primitive) => primitive !== 'box' && primitive !== 'multi_choice',
   },
   {
     id: 'nace',
     models: NACE_MODELS,
     create: (fetch) => createNaceProvider({ apiKey: 'fixture-only', fetch }),
-    supports: (_model, primitive) => primitive !== 'box',
+    supports: (_model, primitive) => primitive !== 'box' && primitive !== 'multi_choice',
   },
   {
     id: 'cloudflare',
@@ -74,7 +74,7 @@ const suites: readonly ProviderSuite[] = [
       accountId: 'fixture-account',
       fetch,
     }),
-    supports: (_model, primitive) => primitive !== 'box',
+    supports: (_model, primitive) => primitive !== 'box' && primitive !== 'multi_choice',
   },
 ]
 
@@ -233,6 +233,8 @@ function createFixtureFetch(provider: string) {
 }
 
 function fixtureQuestion(primitive: Primitive): ProviderRequest['questions'][string] {
+  if (primitive === 'multi_choice')
+    return { type: 'multi_choice', instructions: 'Choose every applicable option.', criteria: { a: 'A', b: 'B' } }
   if (primitive === 'choice')
     return { type: 'choice', instructions: 'Choose one.', criteria: { a: 'A', b: 'B' } }
   if (primitive === 'score')
@@ -243,6 +245,8 @@ function fixtureQuestion(primitive: Primitive): ProviderRequest['questions'][str
 }
 
 function fixtureAnswer(question: Record<string, unknown>, nace: boolean): unknown {
+  if (question.type === 'choice' && question.multiple === true)
+    return { type: 'choice', choices: ['a', 'b'], probabilities: { a: 0.75, b: 0.82 } }
   if (question.type === 'choice')
     return {
       type: 'choice',

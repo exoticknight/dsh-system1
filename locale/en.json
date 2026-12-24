@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "System One",
-    "description": "Let agents and plugins apply your criteria to content—for example, to filter for matching items or find passages that support a judgment. Enable features as needed and choose models for different tasks."
+    "description": "The ultimate System1 plugin for DeepSeek Harness. Classify content, locate evidence, and extract fields with local or hosted models."
   }
 }

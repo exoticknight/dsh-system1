@@ -329,6 +329,7 @@ test('agent tool forwards audio and video attachments to decide', async (t) => {
       assert.deepEqual(request.videos, videos)
       return {
         model: 'actual',
+        approximate: true,
         answers: {
           q: { status: 'ok', answer: { type: 'noul', probabilityTrue: 0.8 } },
         },
@@ -343,7 +344,9 @@ test('agent tool forwards audio and video attachments to decide', async (t) => {
     questions: [{ id: 'q', type: 'noul', instructions: 'Does the audio match the video?' }],
   }, { signal: new AbortController().signal }) as {
     answers: Record<string, { status: string }>
+    approximate?: boolean
   }
+  assert.equal(value.approximate, true)
   assert.deepEqual(value.answers.q, {
     status: 'ok',
     answer: { type: 'noul', probabilityTrue: 0.8 },

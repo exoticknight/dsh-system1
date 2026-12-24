@@ -25,6 +25,7 @@
 | `cloudflare` | 托管 API | `CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID` | `CLOUDFLARE_MODEL`，默认 `clef-flash` |
 | `gemini` | 托管 API | `GEMINI_API_KEY` | `GEMINI_MODEL`，默认 `gemini-decision-2` |
 | `openrouter-ant` | 托管 API | `OPENROUTER_FREE_PROBE_API_KEY` | — |
+| `sensenova` | 本地服务 | 已启动的 SenseNova HTTP 服务 | `SENSENOVA_BASE_URL`，默认 `http://127.0.0.1:18777` |
 | `laya` | 本地服务 | Python；首次运行自动准备 | `LAYA_BASE_URL`、`LAYA_MODEL`（默认 `auto`）、`LAYA_TIMEOUT_MS`、`LAYA_API_KEY` |
 | `clef-local` | 本地服务 | Python、Git LFS；首次运行自动准备 | `CLEF_LOCAL_PORT`（默认 `8765`）、`CLEF_DEVICE` |
 
@@ -32,9 +33,9 @@
 
 - `noul`、`choice`、`score` 三道题均为 `ok`，概率在 [0, 1] 内，分布之和为 1；
 - 服务报告实际执行的 provider 与模型；
-- 预取消返回 `cancelled`，未知模型在网络调用前返回 `unsupported`，1 ms 预算返回 `timeout`。`clef-local` 跳过超时检查以免留下长时间运行的 CPU 推理；`gemini`、`nace`、`meragpt` 和 `liquid` 跳过此检查，避免额外使用额度。
+- 预取消返回 `cancelled`，未知模型在网络调用前返回 `unsupported`；启用短超时检查时，1 ms 预算返回 `timeout`。`sensenova` 和 `clef-local` 不发短超时请求，以免服务端留下仍在运行的推理；`gemini`、`nace`、`meragpt` 和 `liquid` 跳过此检查，避免额外使用额度。
 
-本地服务还会检查 `/health`：`laya` 要求实际模型是服务已加载的 checkpoint，并输出 revision 与设备；`clef-local` 要求固定的权重 revision 并输出量化信息。
+`laya` 和 `clef-local` 还会检查 `/health`。`laya` 要求实际模型是服务已加载的 checkpoint，并输出 revision 与设备；`clef-local` 要求固定的权重 revision 并输出量化信息。
 
 退出码：`0` 通过，`1` 结果不符合契约或调用失败，`2` 缺少配置。单次响应只证明调用链路可用，不代表模型质量或延迟基准。
 
@@ -51,7 +52,7 @@
 | `gemini-decision-2` | 文本、PNG/JPEG/WebP、WAV/MP3、MP4/WebM、PDF | 识别视频变色顺序和 21 天退款期限。 |
 | `d1.3` | 文本、PNG/JPEG/WebP、WAV/MP3 | 识别了图片颜色和合成语音中提及的动物。 |
 
-火山方舟、Microsoft Foundry、OpenAI Decisions、Baseten、HeyGen，以及 **经 OpenRouter 调用**的 Liquid d1.3-ultra 仍待实测。
+火山方舟、Microsoft Foundry、OpenAI Decisions、HeyGen，以及 **经 OpenRouter 调用**的 Liquid d1.3-ultra 仍待实测。
 
 ## OpenRouter 候选线路
 
@@ -100,6 +101,21 @@ llama-server -m clef-omni-Pollard-IQ2_XXS.gguf --mmproj mmproj-clef-omni-BF16.gg
 ```
 
 选择 `clef-omni-gguf`，探针参数用 `text png jpeg webp wav mp4 png-blue wav-elephant mp4-reverse`。后三项保持问题和选项顺序不变，只替换附件：纯蓝的 `blue.png`、将 zebra 改读为 elephant 的 `elephant.wav`、蓝屏接绿屏的 `reverse.mp4`。九次请求的三种决策均正确；正放和倒放时，模型选择“绿→蓝”的概率从 98.6% 降到 2.6%。
+
+## SenseNova 本地探针
+
+按 [SenseNova 服务配置](providers.md#sensenova-decision-4b)启动服务并等待就绪。上游服务默认在 `http://127.0.0.1:18777/health` 提供健康检查。保持服务运行，另开终端，在本仓库中执行：
+
+```sh
+pnpm build
+pnpm probe sensenova
+```
+
+如已下载上游仓库，运行 `node scripts/probe/sensenova-media.mjs <上游仓库路径>/examples/assets`。它要求中文工单同时命中破损与退款，检查 `parcels.jpg` 中红色包裹的位置和边界框，再核对 `conveyor.mp4` 的颜色顺序和红色包裹出现的时段（约第 2–6 秒）。
+
+2026-12-24 实测：Windows、RTX 3080、上游 `757d60d`、Q4_K_M + F16 视觉投影器。HTTP worker 另加载投影器，FFmpeg 9 使用 `-fps_mode passthrough` 替代已移除的 `-vsync 0`。文本三题、多选和两种图片框检查通过；视频顺序为蓝、红、黄，独立定位返回 1.73–5.32 秒。
+
+探针通过 DSH 适配器发送合成文本，检查 `noul`、`choice`、`score` 和实际返回的模型 ID。若使用不同的回环根地址，在 `.env.local` 或进程环境中设置 `SENSENOVA_BASE_URL`。要检查视频定位，另用[定位示例](locate.md#定位单个视频里的事件)提交一段事件时间已知的短 MP4，对照实际画面核对返回区间。`pnpm test sensenova locate` 使用离线样例检查媒体和多选协议，无须启动模型服务。
 
 ## Hindsight 本地探针
 
@@ -169,6 +185,8 @@ curl --fail-with-body https://console.nace.ai/v1/models \
 
 2026-12-10 通过 Liquid 官方端点实测 `d1.3-ultra`。三次合成请求分别覆盖纯文本、PNG + WAV、JPEG + WebP + MP3，共 10 题全部正确，服务均回报 `d1.3-ultra`。用不同颜色分别检验 JPEG、WebP 是否被正确读取。服务共报告 536 个输入 token、0 个输出 token。这三次请求验证的是决策。定位目录另有 `d1.2`、`d1.2-ultra`、`d1.3` 和 `d1.3-ultra`，验证方式见下文的定位探针。
 
+2026-12-23，四条 Liquid 直连线路均通过多选及[类型化提取](extract.md)验证。四款模型均选中账单与配送，并从一份字段前含补充平面字符的合成发票中读出中文开票方、1234.50 CNY 和 2026-04-03。证据区间按 Unicode 码点切片与原文一致，缺失的邮件地址返回 null。
+
 一次多模态验收中，两款模型各收到一份标记为高优先级的合成工单、一张纯红 PNG 和一段 2.8 秒的英文合成 WAV，内容是「我看见的是一只斑马」。同一请求中分别验证了文本评分、图片分类和音频的是非判断。
 
 | 实际返回的模型 | 高优先级评分（满分 2） | 红色概率 | 录音说「斑马」的概率 | 本次耗时 |
@@ -189,7 +207,9 @@ pnpm build
 pnpm probe:host <绝对路径到测试宿主/node_modules/@deepseek-ai/dsh/package.json>
 ```
 
-探针通过真实 Loader 加载 `cordis.patch.yml`，检查内置 provider 注册、组件中英文标题和描述、设置变更、预取消和卸载。在宿主的工具注册表中，它验证 `system1_decide` 的启停与回退结果，并通过设置单独启停 `system1_locate`，确认纯图片路由会跳过文本请求。默认不调用外部模型。
+探针通过真实 Loader 加载 `cordis.patch.yml`，检查内置 provider 注册、组件中英文标题和描述、设置变更、预取消和卸载。在宿主的工具注册表中，它验证 `system1_decide` 的启停与回退结果，并通过设置单独启停 `system1_locate`，确认纯图片路由会跳过文本请求。探针也通过设置启用 `system1_extract`，再调用本地 HTTP 样例服务读取数值字段。默认不调用外部模型。
+
+运行 `pnpm test extract liquid` 可离线检查提取和多选。
 
 测试 DSH `0.2.3-alpha.4`、`0.3.0-alpha.1`、`0.3.0-rc.1` 或 `0.3.0-rc.4` 时，请使用 Node.js 24.22.3 或以上的 24.x，或 26.13.1 或以上的 26.x。仓库内安装测试宿主时使用 pnpm 的 `--ignore-workspace`：
 
@@ -263,6 +283,6 @@ CPU 加载约 1 分钟，单次推理约 1 分钟，探针最长等待 300 秒�
 
 ## 定位验证
 
-运行 `pnpm test locate` 即可在无凭据的环境重放 Nace 和 Liquid 的文本、图片响应样例。测试覆盖非 BMP 字符后的重复原文、两个框的像素坐标、合法空结果与缺失结果列表、取消与兜底以及撤下 Agent 工具。样例用于验证插件契约；托管定位推理仍需用实际账户单独验证。
+运行 `pnpm test locate` 即可在无凭据的环境重放 Nace 和 Liquid 的文本、图片响应样例。测试覆盖非 BMP 字符后的重复原文、两个框的像素坐标、合法空结果与缺失结果列表、取消与兜底以及撤下 Agent 工具，也检查视频路由、从 0 开始的小数秒、非法时间段和 Agent 视频调用。实际视频推理可按 [SenseNova 本地探针](#sensenova-本地探针)另行核对。
 
 发送托管探针前，先确认材料允许发给该 provider，且账号有授权的额度。Nace 的免费模型列表请求可检查凭据，但不会运行定位端点。要做一次小型实测，请先启用定位，再显式选定模型，用[定位消费插件示例](../examples/locate.ts)发送合成文本或一张栅格图片。

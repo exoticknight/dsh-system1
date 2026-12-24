@@ -11,6 +11,10 @@ export const probeImage: ImageInput = {
 export const probeQuestions = {
   noul: { type: 'noul', instructions: 'Is the square red?' },
   choice: { type: 'choice', instructions: 'What color is the square?', criteria: { red: 'Red', blue: 'Blue' } },
+  multi_choice: {
+    type: 'multi_choice', instructions: 'Select everything shown in the scene.',
+    criteria: { square: 'A square', white_background: 'A white background', blue_circle: 'A blue circle' },
+  },
   score: { type: 'score', instructions: 'How centered is the square?', criteria: ['Off center', 'Centered'] },
   box: { type: 'box', instructions: 'Draw a bounding box around the red square in the image.' },
 } as const satisfies Questions
